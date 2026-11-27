@@ -10,7 +10,7 @@ import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { KPICard } from "@/components/shared/kpi-card";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useGetData, usePostData, type Paginated } from "@/lib/api";
-import { humanizeEnum } from "@/lib/utils";
+import { humanizeEnum, formatDateTime } from "@/lib/utils";
 import {
   ALERT_LEVELS,
   ALERT_STATUSES,
@@ -88,7 +88,7 @@ export function AlertsPage() {
         </div>
       ),
     },
-    { key: "created", header: "Raised", render: (a) => new Date(a.created_at).toLocaleString() },
+    { key: "created", header: "Raised", render: (a) => formatDateTime(a.created_at) },
     {
       key: "status",
       header: "Status",

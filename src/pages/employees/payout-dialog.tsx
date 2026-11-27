@@ -151,7 +151,7 @@ export function PayoutDialog({ open, onOpenChange, employeeId, record = null, bo
           <DialogTitle>Record payout</DialogTitle>
           <DialogDescription>
             {record
-              ? `${formatTk(record.total_pay)} for ${new Date(record.month).toLocaleDateString(undefined, { year: "numeric", month: "long" })}.`
+              ? `${formatTk(record.total_pay)} for ${new Date(record.month).toLocaleDateString(undefined, { year: "numeric", month: "long", timeZone: "UTC" })}.`
               : bonus
                 ? `${formatTk(bonus.amount)} festival bonus, ${bonus.event_name}.`
                 : ""}{" "}

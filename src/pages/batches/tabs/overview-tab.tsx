@@ -7,7 +7,7 @@ import { SectionHeader } from "@/components/shared/section-header";
 import { useAllRows } from "@/lib/api";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 import { liveBirdCount, type Batch, type HouseBalance, type MortalityLog, type WeightRecord } from "@/pages/batches/types";
-import { cycleDay } from "@/pages/batches/cycle-day";
+import { batchAge } from "@/pages/batches/cycle-day";
 import { useStartWeight } from "@/pages/batches/use-start-weight";
 
 /** Overview stat: icon chip + label on one line, value, then a hint line that always takes
@@ -106,7 +106,7 @@ export function OverviewTab({ batch }: { batch: Batch }) {
           isLoading={weightLoading}
           hint={latestWeight ? `sampled ${formatDate(latestWeight.date)}` : "no samples yet"}
         />
-        <Stat label="Age" value={`Day ${cycleDay(batch.starting_date)}`} icon={CalendarDays} hint={`placed ${formatDate(batch.starting_date)}`} />
+        <Stat label={batch.status === "RUNNING" ? "Age" : "Final age"} value={`Day ${batchAge(batch)}`} icon={CalendarDays} hint={`placed ${formatDate(batch.starting_date)}`} />
         <Stat
           label={batch.status === "RUNNING" && daysToSelling < 0 ? "Past selling date" : "Days to selling"}
           value={batch.status === "RUNNING" ? Math.abs(daysToSelling) : "—"}

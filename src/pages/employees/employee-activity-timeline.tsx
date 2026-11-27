@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useAllRows } from "@/lib/api";
-import { formatTk } from "@/lib/utils";
+import { formatTk, formatDate } from "@/lib/utils";
 import type { PayrollPayout, PayrollRecord, PerformanceScoreEntry } from "@/pages/employees/types";
 
 type TimelineRow = {
@@ -82,7 +82,7 @@ export function EmployeeActivityTimeline({
               <li key={r.id} className="flex items-center gap-3 text-sm">
                 <r.icon className="size-4 shrink-0 text-muted-foreground" />
                 <span className="w-24 shrink-0 text-xs text-muted-foreground">
-                  {new Date(r.date).toLocaleDateString()}
+                  {formatDate(r.date)}
                 </span>
                 <span className="flex-1">{r.label}</span>
                 <span className={`font-medium tabular-nums ${r.amountClassName}`}>{r.amount}</span>

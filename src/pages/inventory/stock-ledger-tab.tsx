@@ -8,7 +8,7 @@ import { PaginationBar } from "@/components/shared/pagination-bar";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useGetData, type Paginated, useAllRows } from "@/lib/api";
-import { formatTk, humanizeEnum } from "@/lib/utils";
+import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import { STOCK_DIRECTIONS, STOCK_REASONS, type Item, type StockDirection, type StockLedgerEntry, type StockReason } from "@/pages/inventory/types";
 import { TransferFormDialog } from "@/pages/inventory/transfer-form-dialog";
 import { formatStock } from "@/pages/inventory/stock-qty";
@@ -59,7 +59,7 @@ export function StockLedgerTab() {
     {
       key: "date",
       header: "Date",
-      render: (e) => new Date(e.occurred_at).toLocaleDateString(),
+      render: (e) => formatDate(e.occurred_at),
       sortValue: (e) => new Date(e.occurred_at).getTime(),
     },
     { key: "item", header: "Item", render: (e) => <TruncatedText text={e.item.name} className="max-w-48" />, sortValue: (e) => e.item.name },

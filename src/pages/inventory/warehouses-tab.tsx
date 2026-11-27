@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDate } from "@/lib/utils";
 import { Boxes, Home, Layers, Package, PackageOpen, Pencil, Plus, Trash2, Warehouse as WarehouseIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
@@ -67,7 +68,7 @@ export function WarehousesTab() {
 
   const columns: Column<Warehouse>[] = [
     { key: "name", header: "Name", render: (w) => <span className="font-medium">{w.name}</span> },
-    { key: "created", header: "Added", render: (w) => new Date(w.created_at).toLocaleDateString() },
+    { key: "created", header: "Added", render: (w) => formatDate(w.created_at) },
     {
       key: "actions",
       header: "",

@@ -10,7 +10,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useGetData, type Paginated, useAllRows } from "@/lib/api";
-import { formatTk, humanizeEnum } from "@/lib/utils";
+import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import { paymentStatus } from "@/pages/sales/types";
 import type { Purchase } from "@/pages/purchases/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
@@ -57,7 +57,7 @@ export function PurchasesListPage() {
   const purchases = data?.results ?? [];
 
   const columns: Column<Purchase>[] = [
-    { key: "date", header: "Date", render: (p) => new Date(p.purchase_date).toLocaleDateString() },
+    { key: "date", header: "Date", render: (p) => formatDate(p.purchase_date) },
     { key: "supplier", header: "Supplier", render: (p) => supplierName(p.supplier_id) },
     { key: "invoice", header: "Invoice", render: (p) => p.invoice_no ?? "—" },
     { key: "items", header: "Lines", render: (p) => p.items.length, numeric: true },

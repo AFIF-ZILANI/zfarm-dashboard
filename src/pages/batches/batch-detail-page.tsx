@@ -26,7 +26,7 @@ import { VaccineTab } from "@/pages/batches/tabs/vaccine-tab";
 import { DiseasesTab } from "@/pages/batches/tabs/diseases-tab";
 import { FinancialsTab } from "@/pages/batches/tabs/financials-tab";
 import { ConsumptionTab } from "@/pages/batches/tabs/consumption-tab";
-import { cycleDay } from "@/pages/batches/cycle-day";
+import { batchAge } from "@/pages/batches/cycle-day";
 import { useStartWeight } from "@/pages/batches/use-start-weight";
 
 const STATUS_TONE: Record<BatchStatus, Tone> = { RUNNING: "success", CLOSED: "neutral", SOLD: "neutral" };
@@ -92,7 +92,7 @@ export function BatchDetailPage() {
   }
 
   const SectionPage = SECTION_PAGES[active.value];
-  const age = cycleDay(batch.starting_date);
+  const age = batchAge(batch);
   const cycleLength = Math.max(daysBetween(batch.starting_date, batch.expected_selling_date), 1);
   const progress = Math.min(Math.max(age / cycleLength, 0), 1);
   const daysToSelling = cycleLength - age;
@@ -142,7 +142,7 @@ export function BatchDetailPage() {
             <Fact label="Live birds" value={liveBirdCount(batch).toLocaleString()} />
             <Fact label="Initial chicks" value={batch.initial_chick_count.toLocaleString()} />
             <Fact label="Start weight" value={startWeight === undefined ? "—" : `${startWeight.toLocaleString()} g avg`} />
-            <Fact label="Age" value={`Day ${age}`} />
+            <Fact label={batch.status === "RUNNING" ? "Age" : "Final age"} value={`Day ${age}`} />
             <Fact label="Expected selling" value={formatDate(batch.expected_selling_date)} />
           </div>
 

@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useGetData, usePostData, type Paginated, useAllRows } from "@/lib/api";
-import { humanizeEnum } from "@/lib/utils";
+import { humanizeEnum, formatDate } from "@/lib/utils";
 import type { Item, PurchaseItemOption, StockUnit } from "@/pages/inventory/types";
 import type { PurchaseItemLine } from "@/pages/purchases/types";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
@@ -87,7 +87,7 @@ export function BindCodeDialog({ open, onOpenChange, scopedLots, unit }: BindCod
     ? scopedLots.map((lot) => ({ id: lot.id, label: `${lot.item.name} — qty ${lot.quantity} ${unitLabel(lot.unit)}` }))
     : (purchaseItems?.results ?? []).map((lot) => ({
         id: lot.id,
-        label: `${new Date(lot.purchase.purchase_date).toLocaleDateString()} — qty ${lot.quantity}`,
+        label: `${formatDate(lot.purchase.purchase_date)} — qty ${lot.quantity}`,
       }));
 
   const onSubmit = (values: BindFormValues) => {

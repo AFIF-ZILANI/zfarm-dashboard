@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePostData, useAllRows } from "@/lib/api";
-import { formatTk, humanizeEnum } from "@/lib/utils";
+import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { Customer } from "@/pages/customers/types";
 import { BIRD_GRADES, type BirdGrade } from "@/pages/sales/types";
@@ -172,8 +172,8 @@ function ConfirmForm({ row, onOpenChange }: { row: IngestedSale; onOpenChange: (
               {clockSkewed && (
                 <p className="flex items-center gap-1.5">
                   <AlertTriangle className="size-3.5" />
-                  Dated {new Date(row.device_sale_date).toLocaleDateString()} on the phone but
-                  received {new Date(row.received_at).toLocaleDateString()}.
+                  Dated {formatDate(row.device_sale_date)} on the phone but
+                  received {formatDate(row.received_at)}.
                 </p>
               )}
             </div>

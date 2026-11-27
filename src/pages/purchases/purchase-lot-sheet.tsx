@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { STOCK_UNIT_STATUS_TONE } from "@/components/shared/status-tone";
 import { useAllRows } from "@/lib/api";
-import { formatTk, humanizeEnum } from "@/lib/utils";
+import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import type { StockUnit } from "@/pages/inventory/types";
 import type { PurchaseItemLine } from "@/pages/purchases/types";
 import { BindCodeDialog } from "@/pages/inventory/bind-code-dialog";
@@ -67,10 +67,10 @@ export function PurchaseLotSheet({ lot, landedUnitCost, onOpenChange }: Purchase
               <Fact label="Unit price" value={formatTk(lot.unit_price)} />
               <Fact label="Total" value={formatTk(lot.total_price)} />
               {landedUnitCost !== undefined && <Fact label="Real unit cost" value={formatTk(landedUnitCost)} />}
-              <Fact label="Mfg date" value={lot.mfg_date ? new Date(lot.mfg_date).toLocaleDateString() : "—"} />
+              <Fact label="Mfg date" value={lot.mfg_date ? formatDate(lot.mfg_date) : "—"} />
               <Fact
                 label="Expires"
-                value={lot.expiration_date ? new Date(lot.expiration_date).toLocaleDateString() : "—"}
+                value={lot.expiration_date ? formatDate(lot.expiration_date) : "—"}
               />
             </div>
 

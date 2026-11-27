@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { formatTk } from "@/lib/utils";
+import { formatTk, formatDate } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { BatchPerformance } from "@/pages/analytics/types";
 
@@ -38,7 +38,7 @@ export function BatchPerformanceRow({ batch, performance }: { batch: Batch; perf
       </TableCell>
       <TableCell>
         <span className="flex items-center gap-2">
-          {performance.expected_selling_date ? new Date(performance.expected_selling_date).toLocaleDateString() : "—"}
+          {performance.expected_selling_date ? formatDate(performance.expected_selling_date) : "—"}
           {isOverdue(performance) && <StatusBadge tone="warning" label="Overdue" />}
         </span>
       </TableCell>

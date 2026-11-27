@@ -13,7 +13,7 @@ import { useGetData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import { BATCH_STATUSES, BIRD_BREEDS, PHASES, liveBirdCount, type Batch, type BatchStatus, type BirdBreed, type Phase } from "@/pages/batches/types";
 import type { BatchPerformance } from "@/pages/analytics/types";
-import { cycleDay } from "@/pages/batches/cycle-day";
+import { batchAge } from "@/pages/batches/cycle-day";
 
 const STATUS_TONE: Record<BatchStatus, Tone> = { RUNNING: "success", CLOSED: "neutral", SOLD: "neutral" };
 
@@ -81,7 +81,7 @@ export function BatchesListPage() {
     // the chosen sort is.
     if ((a.status === "RUNNING") !== (b.status === "RUNNING"))
       return a.status === "RUNNING" ? -1 : 1;
-    if (sortBy === "days_running") return cycleDay(b.starting_date) - cycleDay(a.starting_date);
+    if (sortBy === "days_running") return batchAge(b) - batchAge(a);
     if (sortBy === "mortality_rate") {
       const rateA = performanceByBatch.get(a.id)?.cumulative_mortality_rate ?? 0;
       const rateB = performanceByBatch.get(b.id)?.cumulative_mortality_rate ?? 0;
@@ -99,7 +99,7 @@ export function BatchesListPage() {
     },
     { key: "breed", header: "Breed", render: (b) => humanizeEnum(b.breed) },
     { key: "phase", header: "Phase", render: (b) => humanizeEnum(b.phase) },
-    { key: "days", header: "Day", render: (b) => cycleDay(b.starting_date), numeric: true },
+    { key: "days", header: "Day", render: (b) => batchAge(b), numeric: true, sortValue: (b) => batchAge(b) },
     { key: "live", header: "Live birds", render: (b) => liveBirdCount(b).toLocaleString(), numeric: true },
     {
       key: "status",

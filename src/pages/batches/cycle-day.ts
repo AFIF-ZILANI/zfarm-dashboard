@@ -15,3 +15,13 @@ export function dayStart(startingDate: string, day: number): Date {
   d.setUTCDate(d.getUTCDate() + day - 1);
   return d;
 }
+
+/** A batch's age in batch days. A running batch counts to today; a sold or closed one stops on its end
+ *  date -- otherwise a batch finished in October kept "ageing" (Day 110) on every screen. */
+export function batchAge(
+  batch: { starting_date: string; status: string; actual_end_date: string | null },
+  now: Date = new Date(),
+): number {
+  const end = batch.status !== "RUNNING" && batch.actual_end_date ? new Date(batch.actual_end_date) : now;
+  return cycleDay(batch.starting_date, end < now ? end : now);
+}

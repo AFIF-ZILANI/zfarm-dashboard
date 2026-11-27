@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { formatDateTime } from "@/lib/utils";
 import { BatchReadOnly } from "@/pages/batches/batch-read-only";
 import { Pencil, Plus, Skull } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -18,10 +19,8 @@ import { cycleDay } from "@/pages/batches/cycle-day";
 import { farmToday } from "@/lib/farm-day";
 import { CHART_HEIGHT, chartAxisProps, chartGridProps, chartTooltipContentStyle, SINGLE_SERIES_STROKE } from "@/pages/analytics/chart-theme";
 
-/** "6/9/2026, 14:30" in the farm's (browser's) zone. Mortality is an instant, unlike the UTC-midnight
- * dates formatDate handles. Web logs made before the time field existed show 06:00 (UTC midnight in BD). */
-const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short", hourCycle: "h23" });
+// Mortality is an instant: shown with its time on farm (Dhaka) time. Logs made before the time field
+// existed show 06:00 (UTC midnight in Bangladesh).
 
 export function MortalityTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);

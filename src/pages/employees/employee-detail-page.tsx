@@ -14,7 +14,7 @@ import { usePageTitle } from "@/components/layout/use-page-title";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { useGetData, usePatchData, usePostData, useAllRows } from "@/lib/api";
 import { toast } from "sonner";
-import { formatTk, humanizeEnum } from "@/lib/utils";
+import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import { EmployeeActivityTimeline } from "@/pages/employees/employee-activity-timeline";
 import { ScoreEntryDialog } from "@/pages/employees/score-entry-dialog";
 import { PayrollRunDialog } from "@/pages/employees/payroll-run-dialog";
@@ -152,7 +152,7 @@ export function EmployeeDetailPage() {
     .reduce((sum, e) => sum + e.points, 0);
 
   const scoreColumns: Column<PerformanceScoreEntry>[] = [
-    { key: "date", header: "Incident", render: (e) => new Date(e.incident_date).toLocaleDateString() },
+    { key: "date", header: "Incident", render: (e) => formatDate(e.incident_date) },
     { key: "criterion", header: "Criterion", render: (e) => humanizeEnum(e.criterion) },
     {
       key: "points",
@@ -172,7 +172,7 @@ export function EmployeeDetailPage() {
     {
       key: "month",
       header: "Month",
-      render: (p) => new Date(p.month).toLocaleDateString(undefined, { year: "numeric", month: "long" }),
+      render: (p) => new Date(p.month).toLocaleDateString(undefined, { year: "numeric", month: "long", timeZone: "UTC" }),
     },
     { key: "fixed", header: "Fixed wage", render: (p) => formatTk(p.fixed_wage), numeric: true },
     { key: "score_sum", header: "Score sum", render: (p) => p.score_sum, numeric: true },
@@ -380,7 +380,7 @@ export function EmployeeDetailPage() {
             // available -- the server refuses only months after their last day.
             title={
               employee.terminated_at
-                ? `Last day ${new Date(employee.terminated_at).toLocaleDateString()} — only that month and earlier can be generated`
+                ? `Last day ${formatDate(employee.terminated_at)} — only that month and earlier can be generated`
                 : undefined
             }
           >

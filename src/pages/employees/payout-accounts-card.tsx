@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDate } from "@/lib/utils";
 import { Banknote, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,7 +75,7 @@ export function PayoutAccountsCard({ employeeId }: { employeeId: string }) {
                     {PAYOUT_METHOD_LABELS[a.method]} · {a.account_number}
                   </span>
                   <span className="shrink-0 text-xs">
-                    closed {new Date(a.active_to!).toLocaleDateString()}
+                    closed {formatDate(a.active_to!)}
                   </span>
                 </li>
               ))}

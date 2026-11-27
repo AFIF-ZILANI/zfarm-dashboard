@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
 import { useAllRows } from "@/lib/api";
-import { cn, daysAgoMs } from "@/lib/utils";
+import { cn, daysAgoMs, formatDate } from "@/lib/utils";
 import type { InventoryAdjustment } from "@/pages/inventory/types";
 import { AdjustmentFormDialog } from "@/pages/inventory/adjustment-form-dialog";
 import { useFormatStock } from "@/pages/inventory/use-format-stock";
@@ -35,7 +35,7 @@ export function AdjustmentsTab() {
     {
       key: "date",
       header: "Date",
-      render: (a) => new Date(a.created_at).toLocaleDateString(),
+      render: (a) => formatDate(a.created_at),
       sortValue: (a) => new Date(a.created_at).getTime(),
     },
     { key: "item", header: "Item", render: (a) => <TruncatedText text={a.item.name} className="max-w-48" />, sortValue: (a) => a.item.name },

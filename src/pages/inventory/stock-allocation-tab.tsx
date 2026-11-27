@@ -9,7 +9,7 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ALLOCATION_TYPE_TONE } from "@/components/shared/status-tone";
 import { useGetData, type Paginated, useAllRows } from "@/lib/api";
-import { daysAgoMs, humanizeEnum } from "@/lib/utils";
+import { daysAgoMs, humanizeEnum, formatDate } from "@/lib/utils";
 import { ALLOCATION_TYPES, type AllocationType, type StockHouseAllocationEntry } from "@/pages/inventory/types";
 import type { House } from "@/pages/houses/types";
 import { StockAllocationFormDialog } from "@/pages/inventory/stock-allocation-form-dialog";
@@ -51,7 +51,7 @@ export function StockAllocationTab() {
     {
       key: "date",
       header: "Date",
-      render: (e) => new Date(e.occurred_at).toLocaleDateString(),
+      render: (e) => formatDate(e.occurred_at),
       sortValue: (e) => new Date(e.occurred_at).getTime(),
     },
     {
