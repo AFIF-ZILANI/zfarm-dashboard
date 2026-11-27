@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { farmToday } from "@/lib/farm-day";
 import { Loader2, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -14,8 +15,8 @@ import type { Consumption, StockUnit } from "@/pages/inventory/types";
 import { formatEntered } from "@/pages/inventory/stock-qty";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
 
-// Local calendar day: toISOString() is UTC, which is still "yesterday" until 06:00 in Bangladesh.
-const localDay = (d: Date) => d.toLocaleDateString("en-CA");
+// The farm day an instant belongs to (Bangladesh time and the farm's day-start hour), as "YYYY-MM-DD".
+const localDay = (d: Date) => farmToday(d);
 
 /** GET /consumptions/:id: the record plus what the form needs to know before offering a fix. */
 type ConsumptionDetail = Consumption & {

@@ -213,6 +213,7 @@ export function ScoreEntryDialog({ open, onOpenChange, employeeId }: ScoreEntryD
               <Input
                 id="incident_date"
                 type="date"
+                max={farmToday()}
                 {...register("incident_date")}
                 aria-invalid={!!errors.incident_date}
               />

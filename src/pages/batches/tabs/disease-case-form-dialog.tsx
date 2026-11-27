@@ -227,7 +227,7 @@ export function DiseaseCaseFormDialog({ batch, existing, open, onOpenChange }: P
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="noticed_on">First noticed</Label>
-                  <Input id="noticed_on" type="date" {...register("noticed_on")} aria-invalid={!!errors.noticed_on} />
+                  <Input id="noticed_on" type="date" max={farmToday()} {...register("noticed_on")} aria-invalid={!!errors.noticed_on} />
                   {errors.noticed_on && <p className="text-xs text-destructive">{errors.noticed_on.message}</p>}
                 </div>
               </div>

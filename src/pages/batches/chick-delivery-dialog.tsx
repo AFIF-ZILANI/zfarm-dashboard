@@ -30,7 +30,7 @@ export function ChickDeliveryDialog({ batch, onClose }: { batch: Batch; onClose:
   const chickPurchase = useChickPurchase(chicks.supplier_id);
 
   const save = async () => {
-    const issue = chickProblem(chicks, 0, chickPurchase.hasWarehouse, chickPurchase.held) ?? (date ? null : "Pick the delivery date.");
+    const issue = chickProblem(chicks, 0, chickPurchase.hasWarehouse, chickPurchase.held) ?? (!date ? "Pick the delivery date." : date > farmToday() ? "The delivery date can't be in the future." : null);
     setProblem(issue);
     if (issue) return;
     setSaving(true);
@@ -58,7 +58,7 @@ export function ChickDeliveryDialog({ batch, onClose }: { batch: Batch; onClose:
 
         <div className="flex flex-col gap-1.5 sm:w-1/2">
           <Label htmlFor="delivery_date">Delivery date</Label>
-          <Input id="delivery_date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Input id="delivery_date" type="date" max={farmToday()} value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
 
         <ChickPurchaseFields

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { farmToday } from "@/lib/farm-day";
 import { Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -17,7 +18,8 @@ import { useGetData, usePostData, type Paginated } from "@/lib/api";
 import type { StockUnit } from "@/pages/inventory/types";
 
 // Local calendar day: toISOString() is UTC, which is still "yesterday" until 06:00 in Bangladesh.
-const today = () => new Date().toLocaleDateString("en-CA");
+// The farm's day (Settings → Farm day), not the browser's calendar date.
+const today = () => farmToday();
 
 type BatchHouseBalance = { batch_id: string; house_id: string; quantity: number; batch?: { batch_code: string } };
 

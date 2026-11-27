@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
+import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -62,7 +64,7 @@ export function ItemFormPage() {
     handleSubmit,
     reset,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<ItemFormInput, unknown, ItemFormValues>({
     resolver: zodResolver(itemSchema),
     defaultValues: {
@@ -75,6 +77,7 @@ export function ItemFormPage() {
       is_farm_made: false,
     },
   });
+  const { blocker, allowLeave } = useUnsavedGuard(isDirty);
 
   const [unitRows, setUnitRows] = useState<UnitDraft[]>([]);
   const [stagedUnit, setStagedUnit] = useState(EMPTY_STAGED);
@@ -250,6 +253,7 @@ export function ItemFormPage() {
     }
 
     toast.success(isEdit ? "Item updated" : "Item created");
+    allowLeave();
     navigate("/inventory?tab=items");
   };
 
@@ -535,6 +539,7 @@ export function ItemFormPage() {
           </Button>
         </div>
       </form>
+      <UnsavedChangesDialog blocker={blocker} />
     </div>
   );
 }

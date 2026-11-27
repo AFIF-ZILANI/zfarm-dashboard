@@ -1,4 +1,5 @@
 import type { Tone } from "@/components/shared/status-badge";
+import { farmDaysSince } from "@/lib/farm-day";
 import type { HouseListRow, HousePhase } from "@/pages/houses/types";
 
 export const PHASE_LABEL: Record<HousePhase, string> = {
@@ -36,6 +37,6 @@ export function houseStatus(house: HouseListRow): HouseStatus {
 
 function emptyFor(lastVacatedAt: string | null): string | undefined {
   if (!lastVacatedAt) return undefined;
-  const days = Math.floor((Date.now() - new Date(lastVacatedAt).getTime()) / 86_400_000);
-  return days === 0 ? "flock out today" : `${days} days since flock out`;
+  const days = farmDaysSince(lastVacatedAt);
+  return days === 0 ? "flock out today" : `${days} ${days === 1 ? "day" : "days"} since flock out`;
 }

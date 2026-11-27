@@ -125,7 +125,7 @@ export function PurchaseChargeDialog({ purchaseId, open, onOpenChange }: Purchas
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="charge-date">Date</Label>
-              <Input id="charge-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input id="charge-date" type="date" max={farmToday()} value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="charge-remarks">Remarks (optional)</Label>

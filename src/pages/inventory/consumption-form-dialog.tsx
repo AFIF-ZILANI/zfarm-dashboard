@@ -1,4 +1,5 @@
 import { Controller, useForm, useWatch } from "react-hook-form";
+import { farmToday } from "@/lib/farm-day";
 import { Loader2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,7 +25,8 @@ import type { House } from "@/pages/houses/types";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
 
 // Local calendar day: toISOString() is UTC, which is still "yesterday" until 06:00 in Bangladesh.
-const today = () => new Date().toLocaleDateString("en-CA");
+// The farm's day (Settings → Farm day), not the browser's calendar date.
+const today = () => farmToday();
 
 const consumptionSchema = z.object({
   house_id: z.string().min(1, "Select a house"),

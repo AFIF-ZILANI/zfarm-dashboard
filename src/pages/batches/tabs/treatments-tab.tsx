@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BatchReadOnly } from "@/pages/batches/batch-read-only";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { Plus, Pill } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,10 +37,14 @@ export function TreatmentsTab({ batch }: { batch: Batch }) {
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
         <SectionHeader title="Medications" description="Treatments given to this batch, and who administered them.">
-          <Button size="sm" onClick={() => setMedicationOpen(true)}>
-            <Plus />
-            Log medication
-          </Button>
+          {batch.status === "RUNNING" ? (
+            <Button size="sm" onClick={() => setMedicationOpen(true)}>
+              <Plus />
+              Log medication
+            </Button>
+          ) : (
+            <BatchReadOnly status={batch.status} />
+          )}
         </SectionHeader>
         <DataTable
           columns={medicationColumns}
@@ -53,7 +58,7 @@ export function TreatmentsTab({ batch }: { batch: Batch }) {
             icon: Pill,
             title: "No medications logged for this batch",
             description: "Record a treatment to keep the health history complete.",
-            action: { label: "Log medication", onClick: () => setMedicationOpen(true) },
+            action: batch.status === "RUNNING" ? { label: "Log medication", onClick: () => setMedicationOpen(true) } : undefined,
           }}
           footer={
             medications && medications.total > medications.results.length

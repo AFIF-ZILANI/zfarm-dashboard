@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/input";
+import { farmToday } from "@/lib/farm-day";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NumericInput, PositiveIntegerInput } from "@/components/utils/NumaricInput";
@@ -147,7 +148,7 @@ export function ChickPaymentFields({
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Payment date</Label>
-        <Input type="date" value={chicks.payment_date} onChange={(e) => setChick({ payment_date: e.target.value })} />
+        <Input type="date" value={chicks.payment_date} max={farmToday()} onChange={(e) => setChick({ payment_date: e.target.value })} />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Transaction ref (optional)</Label>

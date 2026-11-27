@@ -16,3 +16,21 @@ export const farmDayNumber = (d: Date) =>
 
 /** Today's farm date as "YYYY-MM-DD", the default for a date field. */
 export const farmToday = (now: Date = new Date()) => new Date(farmDayNumber(now) * DAY_MS).toISOString().slice(0, 10);
+
+/** A stored farm date ("2026-12-01T00:00:00Z" = that calendar day) as a farm day number. */
+const storedFarmDay = (iso: string) => Math.round(Date.parse(iso.slice(0, 10)) / DAY_MS);
+
+/** Farm days from today until a stored farm date: 0 = today, negative = that many days ago. */
+export const farmDaysUntil = (dateIso: string, now: Date = new Date()) => storedFarmDay(dateIso) - farmDayNumber(now);
+
+/** Whole farm days since an instant (a timestamp, not a stored date): 0 = earlier today. */
+export const farmDaysSince = (instantIso: string, now: Date = new Date()) =>
+  farmDayNumber(now) - farmDayNumber(new Date(instantIso));
+
+/** "today", "in 1 day", "in 3 days", "1 day overdue", "4 days overdue". */
+export function dueLabel(daysUntil: number): string {
+  if (daysUntil === 0) return "today";
+  const n = Math.abs(daysUntil);
+  const unit = n === 1 ? "day" : "days";
+  return daysUntil > 0 ? `in ${n} ${unit}` : `${n} ${unit} overdue`;
+}

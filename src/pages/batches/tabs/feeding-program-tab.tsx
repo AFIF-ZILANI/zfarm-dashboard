@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BatchReadOnly } from "@/pages/batches/batch-read-only";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { Plus, Wheat } from "lucide-react";
 import { toast } from "sonner";
@@ -139,10 +140,14 @@ export function FeedingProgramTab({ batch }: { batch: Batch }) {
         title="Feeding program"
         description="Which feed this batch gets, over which days of the cycle, against what was actually consumed."
       >
-        <Button size="sm" onClick={() => setFormOpen(true)}>
-          <Plus />
-          Add feed phase
-        </Button>
+        {batch.status === "RUNNING" ? (
+          <Button size="sm" onClick={() => setFormOpen(true)}>
+            <Plus />
+            Add feed phase
+          </Button>
+        ) : (
+          <BatchReadOnly status={batch.status} />
+        )}
       </SectionHeader>
 
       <DataTable
@@ -157,7 +162,7 @@ export function FeedingProgramTab({ batch }: { batch: Batch }) {
           icon: Wheat,
           title: "No feeding program defined for this batch yet",
           description: "Add a feed phase to plan what these birds eat and when.",
-          action: { label: "Add feed phase", onClick: () => setFormOpen(true) },
+          action: batch.status === "RUNNING" ? { label: "Add feed phase", onClick: () => setFormOpen(true) } : undefined,
         }}
         footer={
           consumptions && consumptions.total > consumptions.results.length

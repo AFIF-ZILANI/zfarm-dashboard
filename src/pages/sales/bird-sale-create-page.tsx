@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from "react";
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
+import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
@@ -148,6 +150,9 @@ export function BirdSaleCreatePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [f, setF] = useState<Form>(() => blankForm());
+  // What "untouched" looks like; moved forward when "Save and add another" starts the next truck.
+  const [pristine, setPristine] = useState(() => JSON.stringify(f));
+  const { blocker, allowLeave } = useUnsavedGuard(JSON.stringify(f) !== pristine);
   const [finalDraft, setFinalDraft] = useState<string | null>(null);
   const [dueDraft, setDueDraft] = useState<string | null>(null);
   const [showErrors, setShowErrors] = useState(false);
@@ -260,10 +265,13 @@ export function BirdSaleCreatePage() {
         toast.success(`Bird sale recorded: ${num(f.birds)} birds, ${formatTk(s.final)}`);
         if (another) {
           // Next truck from the same shed: keep where, when and the price; clear the load itself.
-          setF(blankForm({ batch_id: f.batch_id, houses: f.houses.map((h) => ({ house_id: h.house_id, birds: "" })), sale_date: f.sale_date, price: f.price, crate_size: f.crate_size, round_crates: f.round_crates, deduction_g: f.deduction_g }));
+          const next = blankForm({ batch_id: f.batch_id, houses: f.houses.map((h) => ({ house_id: h.house_id, birds: "" })), sale_date: f.sale_date, price: f.price, crate_size: f.crate_size, round_crates: f.round_crates, deduction_g: f.deduction_g });
+          setF(next);
+          setPristine(JSON.stringify(next));
           setShowErrors(false);
           window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
+          allowLeave();
           navigate(`/sales/birds/${sale.id}`);
         }
       },
@@ -283,6 +291,7 @@ export function BirdSaleCreatePage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <UnsavedChangesDialog blocker={blocker} />
       <div className="flex flex-col gap-1">
         <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales?tab=birds")}>
           <ArrowLeft />
