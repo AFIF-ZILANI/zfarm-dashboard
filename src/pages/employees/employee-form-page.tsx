@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
+import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -230,11 +232,12 @@ export function EmployeeFormPage() {
     handleSubmit,
     reset,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<EmployeeFormInput, unknown, EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
     defaultValues: blank(),
   });
+  const { blocker, allowLeave } = useUnsavedGuard(isDirty);
 
   // Loads the employee into the form once it arrives. Adjusted during render
   // rather than in an effect, per React's "reset state on prop change" pattern —
@@ -366,6 +369,7 @@ export function EmployeeFormPage() {
     const mutation = isEdit ? updateEmployee : createEmployee;
     return mutation.mutate(payload, {
       onSuccess: (saved: Employee & { temp_password?: string }) => {
+        allowLeave();
         toast.success(isEdit ? "Employee updated" : `${values.name} hired`);
         if (!isEdit && saved.temp_password) {
           setHired({
@@ -914,6 +918,7 @@ export function EmployeeFormPage() {
         </div>
       </form>
 
+      <UnsavedChangesDialog blocker={blocker} />
       <TempPasswordDialog
         credentials={hired}
         onClose={() => {

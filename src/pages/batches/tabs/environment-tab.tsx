@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BatchReadOnly } from "@/pages/batches/batch-read-only";
 import { Plus, Thermometer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
@@ -33,10 +34,14 @@ export function EnvironmentTab({ batch }: { batch: Batch }) {
   return (
     <div className="flex flex-col gap-3">
       <SectionHeader title="Environment readings" description="Temperature, humidity, and air quality logged per house.">
-        <Button size="sm" onClick={() => setFormOpen(true)}>
-          <Plus />
-          Log reading
-        </Button>
+        {batch.status === "RUNNING" ? (
+          <Button size="sm" onClick={() => setFormOpen(true)}>
+            <Plus />
+            Log reading
+          </Button>
+        ) : (
+          <BatchReadOnly status={batch.status} />
+        )}
       </SectionHeader>
 
       <DataTable
@@ -51,7 +56,7 @@ export function EnvironmentTab({ batch }: { batch: Batch }) {
           icon: Thermometer,
           title: "No environment readings logged for this batch",
           description: "Log a reading to start tracking house conditions.",
-          action: { label: "Log reading", onClick: () => setFormOpen(true) },
+          action: batch.status === "RUNNING" ? { label: "Log reading", onClick: () => setFormOpen(true) } : undefined,
         }}
         footer={data && data.total > data.results.length ? `Showing the latest ${data.results.length} of ${data.total} readings.` : undefined}
       />

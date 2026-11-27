@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BatchReadOnly } from "@/pages/batches/batch-read-only";
 import { ArrowLeftRight, ArrowRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
@@ -41,10 +42,14 @@ export function AllocationsTab({ batch }: { batch: Batch }) {
   return (
     <div className="flex flex-col gap-3">
       <SectionHeader title="House allocations" description="Every placement, transfer, and adjustment for this batch.">
-        <Button size="sm" onClick={() => setFormOpen(true)}>
-          <Plus />
-          Record allocation
-        </Button>
+        {batch.status === "RUNNING" ? (
+          <Button size="sm" onClick={() => setFormOpen(true)}>
+            <Plus />
+            Record allocation
+          </Button>
+        ) : (
+          <BatchReadOnly status={batch.status} />
+        )}
       </SectionHeader>
 
       <DataTable
@@ -59,7 +64,7 @@ export function AllocationsTab({ batch }: { batch: Batch }) {
           icon: ArrowLeftRight,
           title: "No allocations beyond the initial placement",
           description: "Move birds between houses to see the history here.",
-          action: { label: "Record allocation", onClick: () => setFormOpen(true) },
+          action: batch.status === "RUNNING" ? { label: "Record allocation", onClick: () => setFormOpen(true) } : undefined,
         }}
         footer={data && data.total > data.results.length ? `Showing the latest ${data.results.length} of ${data.total} allocations.` : undefined}
       />

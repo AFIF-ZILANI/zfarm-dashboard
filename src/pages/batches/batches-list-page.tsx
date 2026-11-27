@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { farmDaysUntil } from "@/lib/farm-day";
 import { useNavigate } from "react-router";
 import { Bird, CalendarClock, Coins, Plus, Scale, Skull, TrendingUp, Wheat, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,9 +17,7 @@ import { cycleDay } from "@/pages/batches/cycle-day";
 
 const STATUS_TONE: Record<BatchStatus, Tone> = { RUNNING: "success", CLOSED: "neutral", SOLD: "neutral" };
 
-function daysUntil(dateStr: string): number {
-  return Math.ceil((new Date(dateStr).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-}
+const daysUntil = (dateStr: string) => farmDaysUntil(dateStr);
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 

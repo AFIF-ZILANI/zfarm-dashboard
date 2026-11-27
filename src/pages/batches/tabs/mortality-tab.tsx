@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BatchReadOnly } from "@/pages/batches/batch-read-only";
 import { Pencil, Plus, Skull } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
@@ -105,10 +106,14 @@ export function MortalityTab({ batch }: { batch: Batch }) {
               : `${totalDied.toLocaleString()} birds lost so far · ${rate.toFixed(1)}% of the ${batch.initial_chick_count.toLocaleString()} placed`
           }
         >
-          <Button size="sm" onClick={() => setFormOpen(true)}>
-            <Plus />
-            Log mortality
-          </Button>
+          {batch.status === "RUNNING" ? (
+            <Button size="sm" onClick={() => setFormOpen(true)}>
+              <Plus />
+              Log mortality
+            </Button>
+          ) : (
+            <BatchReadOnly status={batch.status} />
+          )}
         </SectionHeader>
 
         <Card>
@@ -175,7 +180,7 @@ export function MortalityTab({ batch }: { batch: Batch }) {
           icon: Skull,
           title: "No mortality recorded for this batch",
           description: "Good news — log an entry here when birds are lost.",
-          action: { label: "Log mortality", onClick: () => setFormOpen(true) },
+          action: batch.status === "RUNNING" ? { label: "Log mortality", onClick: () => setFormOpen(true) } : undefined,
         }}
         footer={
           data && data.total > data.results.length

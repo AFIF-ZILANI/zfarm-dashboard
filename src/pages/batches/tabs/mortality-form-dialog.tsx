@@ -204,7 +204,7 @@ export function MortalityFormDialog({ open, onOpenChange, batch }: MortalityForm
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="date">Date & time</Label>
-            <Input id="date" type="datetime-local" {...register("date")} aria-invalid={!!errors.date} />
+            <Input id="date" type="datetime-local" max={nowLocal()} {...register("date")} aria-invalid={!!errors.date} />
             {errors.date && <p className="text-xs text-destructive">{errors.date.message}</p>}
           </div>
 

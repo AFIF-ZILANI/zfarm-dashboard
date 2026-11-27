@@ -1,4 +1,5 @@
 import { advanceToUse } from "../suppliers/supplier-split";
+import { farmToday } from "../../lib/farm-day";
 
 // Apart from chick-purchase.ts so `bun test` can load it: that one imports the API hooks.
 
@@ -65,6 +66,8 @@ export function chickProblem(chicks: ChickPurchase, defaultBilled: number, hasWa
     if (chicks.status === "PARTIAL" && paymentAmount >= total)
       return 'A partial payment must be less than the total — pick "Paid in full" instead.';
     if (!chicks.from_instrument_id) return "Select which account the payment came from.";
+    // ISO dates compare as strings; the button-driven forms don't get the browser's own date check.
+    if (chicks.payment_date && chicks.payment_date > farmToday()) return "The payment date can't be in the future.";
   }
   return null;
 }

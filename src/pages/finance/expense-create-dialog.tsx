@@ -204,7 +204,7 @@ export function ExpenseCreateDialog({ open, onOpenChange }: ExpenseCreateDialogP
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="date">Date</Label>
-              <Input id="date" type="date" {...register("date")} aria-invalid={!!errors.date} />
+              <Input id="date" type="date" max={farmToday()} {...register("date")} aria-invalid={!!errors.date} />
               {errors.date && <p className="text-xs text-destructive">{errors.date.message}</p>}
             </div>
           </div>

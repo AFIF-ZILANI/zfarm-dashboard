@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { farmToday } from "@/lib/farm-day";
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
+import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { Alert } from "@/components/ui/alert";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -28,6 +31,15 @@ const batchSchema = z.object({
   initial_chick_count: z.coerce.number().int().positive("Must be a positive number"),
   init_chicks_avg_wt: z.coerce.number().positive("Must be a positive number"),
   house_id: z.string().min(1, "Select the initial house"),
+}).refine((v) => !v.starting_date || v.expected_selling_date > v.starting_date, {
+  // ISO dates compare as strings. A selling date on or before the start would give a zero/negative cycle.
+  path: ["expected_selling_date"],
+  message: "Expected selling must be after the start date",
+  // Check the two dates as soon as they parse, not only once every other field is valid (zod's default).
+  when: (payload) => {
+    const v = payload.value as { starting_date?: unknown; expected_selling_date?: unknown };
+    return typeof v.expected_selling_date === "string" && (v.starting_date === undefined || typeof v.starting_date === "string");
+  },
 });
 
 // z.coerce fields split input/output types — same pattern as Houses.
@@ -58,7 +70,8 @@ function addDays(dateInput: string, days: number): string {
 export function BatchCreatePage() {
   usePageTitle("New batch");
   const navigate = useNavigate();
-  const today = toDateInput(new Date());
+  // The farm's day (Settings → Farm day), not the browser's: before the day-start hour it's still yesterday.
+  const today = farmToday();
 
   const {
     control,
@@ -66,7 +79,7 @@ export function BatchCreatePage() {
     handleSubmit,
     setError,
     setValue,
-    formState: { errors, isSubmitting, dirtyFields },
+    formState: { errors, isSubmitting, dirtyFields, isDirty },
   } = useForm<BatchFormInput, unknown, BatchFormValues>({
     resolver: zodResolver(batchSchema),
     defaultValues: {
@@ -99,6 +112,7 @@ export function BatchCreatePage() {
   const createBatch = usePostData<Batch, BatchFormValues>("/batches", ["batches"]);
   const chickPurchase = useChickPurchase(chicks.supplier_id);
 
+  const { blocker, allowLeave } = useUnsavedGuard(isDirty || !!chicks.supplier_id);
   const placed = Number(useWatch({ control, name: "initial_chick_count" })) || 0;
 
   const onSubmit = async (values: BatchFormValues) => {
@@ -139,12 +153,14 @@ export function BatchCreatePage() {
         toast.warning(
           `Batch created, but the chick purchase wasn't saved: ${(e as ApiError).message}. Add it with "Add chick delivery" on the batch page.`,
         );
+        allowLeave();
         navigate(`/batches/${batch.id}`);
         return;
       }
     }
 
     toast.success(chicksEnabled ? "Batch and chick purchase recorded" : "Batch created");
+    allowLeave();
     navigate(`/batches/${batch.id}`);
   };
 
@@ -313,6 +329,7 @@ export function BatchCreatePage() {
           </Button>
         </div>
       </form>
+      <UnsavedChangesDialog blocker={blocker} />
     </div>
   );
 }

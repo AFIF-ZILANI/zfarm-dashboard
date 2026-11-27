@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { BatchReadOnly } from "@/pages/batches/batch-read-only";
 import { Plus, Scale } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
@@ -106,10 +107,14 @@ export function WeightTab({ batch }: { batch: Batch }) {
               : "Sample birds regularly to track the growth curve."
           }
         >
-          <Button size="sm" onClick={() => setFormOpen(true)}>
-            <Plus />
-            Log weight
-          </Button>
+          {batch.status === "RUNNING" ? (
+            <Button size="sm" onClick={() => setFormOpen(true)}>
+              <Plus />
+              Log weight
+            </Button>
+          ) : (
+            <BatchReadOnly status={batch.status} />
+          )}
         </SectionHeader>
 
         <Card>
@@ -218,7 +223,7 @@ export function WeightTab({ batch }: { batch: Batch }) {
           icon: Scale,
           title: "No weight samples logged for this batch",
           description: "Log a sample to start the growth curve.",
-          action: { label: "Log weight", onClick: () => setFormOpen(true) },
+          action: batch.status === "RUNNING" ? { label: "Log weight", onClick: () => setFormOpen(true) } : undefined,
         }}
         footer={data && data.total > data.results.length ? `Showing the latest ${data.results.length} of ${data.total} samples.` : undefined}
       />

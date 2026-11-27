@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { dueLabel, farmDaysSince, farmDaysUntil } from "@/lib/farm-day";
 import { Link, useNavigate } from "react-router";
 import { Bird, CheckCircle2, Home, Plus, Warehouse } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -98,11 +99,12 @@ export function HousesListPage() {
       render: (h) => {
         const since = h.occupants.map((o) => o.since).sort()[0];
         if (!since) return <span className="text-muted-foreground">—</span>;
-        const days = Math.floor((Date.now() - new Date(since).getTime()) / 86_400_000);
+        // Same rule as a batch's age: the placement day is Day 1, counted in farm days.
+        const day = farmDaysSince(since) + 1;
         return (
           <div className="flex flex-col">
             <span>{formatDate(since)}</span>
-            <span className="text-xs text-muted-foreground">day {days}</span>
+            <span className="text-xs text-muted-foreground">Day {day}</span>
           </div>
         );
       },
@@ -115,12 +117,12 @@ export function HousesListPage() {
         // The last batch out is the one that frees the house.
         const free = h.occupants.map((o) => o.expected_selling_date).sort().at(-1);
         if (!free) return <span className="text-muted-foreground">—</span>;
-        const days = Math.ceil((new Date(free).getTime() - Date.now()) / 86_400_000);
+        const days = farmDaysUntil(free);
         return (
           <div className="flex flex-col">
             <span>{formatDate(free)}</span>
             <span className={days < 0 ? "text-xs text-warning" : "text-xs text-muted-foreground"}>
-              {days < 0 ? `${Math.abs(days)} days overdue` : `in ${days} days`}
+              {dueLabel(days)}
             </span>
           </div>
         );

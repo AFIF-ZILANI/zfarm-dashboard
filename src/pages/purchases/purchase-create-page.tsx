@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
+import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -146,7 +148,7 @@ export function PurchaseCreatePage() {
     register,
     handleSubmit,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<PurchaseFormInput, unknown, PurchaseFormValues>({
     resolver: zodResolver(purchaseSchema),
     defaultValues: {
@@ -232,6 +234,8 @@ export function PurchaseCreatePage() {
   /** The amount that will actually be posted as a Payment. "Paid in full" always tracks the live
    * net total rather than a stored number, so it can't go stale if a line or discount changes after picking it. */
   const paymentAmount = payment.status === "PAID" ? toCents(netTotalPreview - advanceUsed) : Number(payment.amount);
+  // Anything typed counts: the lines (RHF), a payment or a charge.
+  const { blocker, allowLeave } = useUnsavedGuard(isDirty || charges.length > 0 || payment.status !== "UNPAID");
   const chargesTotal = charges.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
 
   const onSubmit = (values: PurchaseFormValues) => {
@@ -305,6 +309,7 @@ export function PurchaseCreatePage() {
 
     return createPurchase.mutate(payload, {
       onSuccess: (purchase) => {
+        allowLeave();
         refreshSupplierMoney();
         toast.success(paying ? `Purchase recorded and ${formatTk(paymentAmount)} paid` : "Purchase recorded");
         const hasCodedItems = purchase.items.some((line) => CODED_CATEGORIES.includes(line.item.category));
@@ -402,6 +407,7 @@ export function PurchaseCreatePage() {
               <Input
                 id="purchase_date"
                 type="date"
+                max={farmToday()}
                 {...register("purchase_date")}
                 aria-invalid={!!errors.purchase_date}
               />
@@ -438,6 +444,8 @@ export function PurchaseCreatePage() {
                   const lineItemId = watchedItems?.[index]?.item_id;
                   const lineUnits = lineItemId ? allowedUnitsFor(lineItemId) : [];
                   const lineErrors = errors.items?.[index];
+                  const line = watchedItems?.[index];
+                  const hasDetails = !!(line?.discount_type || line?.mfg_date || line?.expiration_date);
                   return (
                     <TableRow key={field.id}>
                       <TableCell>
@@ -509,10 +517,14 @@ export function PurchaseCreatePage() {
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            aria-label="More details"
+                            aria-label={hasDetails ? "More details (set)" : "More details"}
+                            title={hasDetails ? "Discount or dates set on this line" : "Discount, mfg and expiry dates"}
+                            className="relative"
                             onClick={() => setDetailsIndex(index)}
                           >
                             <MoreHorizontal />
+                            {/* Discount and dates live behind this button; the dot says something is set. */}
+                            {hasDetails && <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary" />}
                           </Button>
                           {fields.length > 1 && (
                             <Button
@@ -540,13 +552,21 @@ export function PurchaseCreatePage() {
                   control={control}
                   name="discount_type"
                   render={({ field: f }) => (
-                    <Select value={f.value ?? ""} onValueChange={(v) => f.onChange(v || undefined)}>
+                    <Select
+                      value={f.value ?? ""}
+                      onValueChange={(v) => {
+                        f.onChange(v || undefined);
+                        // "None" clears the amount too, or the form would still demand a matching type.
+                        if (!v) setValue("discount_value", undefined);
+                      }}
+                    >
                       <SelectTrigger className="w-36">
                         <SelectValue>
                           {(v: DiscountType) => (v ? DISCOUNT_TYPE_LABELS[v] : "None")}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="">None</SelectItem>
                         {DISCOUNT_TYPES.map((t) => (
                           <SelectItem key={t} value={t}>
                             {DISCOUNT_TYPE_LABELS[t]}
@@ -650,6 +670,7 @@ export function PurchaseCreatePage() {
                 <Label>Payment date</Label>
                 <Input
                   type="date"
+                  max={farmToday()}
                   value={payment.payment_date}
                   onChange={(e) => setPayment((p) => ({ ...p, payment_date: e.target.value }))}
                 />
@@ -783,13 +804,20 @@ export function PurchaseCreatePage() {
                   control={control}
                   name={`items.${detailsIndex}.discount_type`}
                   render={({ field: f }) => (
-                    <Select value={f.value ?? ""} onValueChange={(v) => f.onChange(v || undefined)}>
+                    <Select
+                      value={f.value ?? ""}
+                      onValueChange={(v) => {
+                        f.onChange(v || undefined);
+                        if (!v) setValue(`items.${detailsIndex}.discount_value`, undefined);
+                      }}
+                    >
                       <SelectTrigger className="w-36">
                         <SelectValue>
                           {(v: DiscountType) => (v ? DISCOUNT_TYPE_LABELS[v] : "None")}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="">None</SelectItem>
                         {DISCOUNT_TYPES.map((t) => (
                           <SelectItem key={t} value={t}>
                             {DISCOUNT_TYPE_LABELS[t]}
@@ -827,6 +855,7 @@ export function PurchaseCreatePage() {
         </DialogContent>
       </Dialog>
 
+      <UnsavedChangesDialog blocker={blocker} />
       <BindCodesPrompt
         purchase={bindPromptPurchase}
         onDone={() => {

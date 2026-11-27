@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
+import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog";
 import { Alert } from "@/components/ui/alert";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -244,6 +246,7 @@ export function SaleCreatePage() {
     };
     createSale.mutate(payload, {
       onSuccess: (sale) => {
+        allowLeave();
         // The Overview charts are cached under ["analytics", ...], which the ["sales"] key never touches.
         void queryClient.invalidateQueries({ queryKey: ["analytics"] });
         toast.success(paying ? `Sale recorded and ${formatTk(paymentAmount)} received` : "Sale recorded");
@@ -255,6 +258,13 @@ export function SaleCreatePage() {
     });
   };
 
+  const typed =
+    lines.some((l) => l.item_id || l.quantity || l.unit_price) ||
+    !!customerId ||
+    !!batchId ||
+    discountType !== undefined ||
+    payment.status !== "UNPAID";
+  const { blocker, allowLeave } = useUnsavedGuard(typed);
   const saving = createSale.isPending;
   const disabled = kind === null;
   const detailsLine = lines.find((l) => l.key === detailsKey);
@@ -460,10 +470,14 @@ export function SaleCreatePage() {
                               type="button"
                               variant="ghost"
                               size="icon-sm"
-                              aria-label="Line discount"
+                              aria-label={line.discount_type ? "Line discount (set)" : "Line discount"}
+                              title={line.discount_type ? "This line has a discount" : "Add a line discount"}
+                              className="relative"
                               onClick={() => setDetailsKey(line.key)}
                             >
                               <MoreHorizontal />
+                              {/* The discount lives behind this button; the dot says one is set. */}
+                              {line.discount_type && <span className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-primary" />}
                             </Button>
                             {lines.length > 1 && (
                               <Button
@@ -674,6 +688,7 @@ export function SaleCreatePage() {
         </DialogContent>
       </Dialog>
       {confirmDialog}
+      <UnsavedChangesDialog blocker={blocker} />
     </div>
   );
 }
