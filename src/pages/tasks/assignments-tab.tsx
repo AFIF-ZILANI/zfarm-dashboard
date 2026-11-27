@@ -46,7 +46,7 @@ export function AssignmentsTab() {
   // Overdue is pending-and-late, worked out here: the API filters by stored status only.
   if (statusFilter !== "ALL") query.set("status", statusFilter === "OVERDUE" ? "PENDING" : statusFilter);
   if (employeeFilter !== ALL_EMPLOYEES) query.set("employee_id", employeeFilter);
-  const { data, isLoading } = useGetData<Paginated<TaskAssignment>>(`/task-assignments?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<TaskAssignment>>(`/task-assignments?${query}`, [
     "task-assignments",
     statusFilter,
     employeeFilter,
@@ -182,6 +182,8 @@ export function AssignmentsTab() {
         totalCount={data?.total}
         rowKey={(a) => a.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
         onRowClick={setSelected}
         empty={{
           icon: ClipboardList,

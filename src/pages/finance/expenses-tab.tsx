@@ -53,7 +53,7 @@ export function ExpensesTab() {
   if (dateFrom) query.set("date_from", dateFrom);
   if (dateTo) query.set("date_to", dateTo);
 
-  const { data, isLoading } = useGetData<Paginated<Expense>>(`/expenses?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Expense>>(`/expenses?${query}`, [
     "expenses",
     category,
     costType,
@@ -280,6 +280,11 @@ export function ExpensesTab() {
         totalCount={data?.total}
         rowKey={(e) => e.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={category !== "ALL" || costType !== "ALL" || batchId !== "ALL" || dateFrom !== "" || dateTo !== ""}
+        onClearFilters={() => { setCategory("ALL"); setCostType("ALL"); setBatchId("ALL"); setDateFrom(""); setDateTo(""); }}
+        noun="expenses"
         empty={{
           icon: Receipt,
           title: "No expenses recorded yet",

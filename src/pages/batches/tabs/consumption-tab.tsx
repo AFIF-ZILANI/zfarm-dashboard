@@ -247,7 +247,7 @@ function ItemHousesSheet({ item, stays, onClose }: { item: ItemRow | null; stays
 export function ConsumptionTab({ batch }: { batch: Batch }) {
   const [selected, setSelected] = useState<ItemRow | null>(null);
   const [feedView, setFeedView] = useState<FeedView>("weekly");
-  const { data, isLoading, isError } = useGetData<BatchStock>(`/analytics/batches/${batch.id}/stock`, [
+  const { data, isLoading, error: listError, refetch: refetchList, isError } = useGetData<BatchStock>(`/analytics/batches/${batch.id}/stock`, [
     "analytics",
     "batch-stock",
     batch.id,
@@ -338,23 +338,26 @@ export function ConsumptionTab({ batch }: { batch: Batch }) {
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KPICard label="Stock cost" money={data?.total_cost} isLoading={isLoading} hint="used + in use" />
+        <KPICard label="Stock cost" money={data?.total_cost} isLoading={isLoading} isError={!!listError} hint="used + in use" />
         <KPICard
           label="Cost per bird"
           money={data && placed > 0 ? data.total_cost / placed : null}
           isLoading={isLoading}
+          isError={!!listError}
           hint={`of ${placed.toLocaleString()} placed`}
         />
         <KPICard
           label="Feed used"
           value={feed(feedKg)}
           isLoading={isLoading}
+          isError={!!listError}
           hint={placed > 0 ? `${((feedKg * 1000) / placed).toFixed(0)} g per bird placed` : undefined}
         />
         <KPICard
           label="Open stock"
           money={openValue}
           isLoading={isLoading}
+          isError={!!listError}
           hint="left in opened bottles, counted in cost"
         />
       </div>
@@ -365,6 +368,9 @@ export function ConsumptionTab({ batch }: { batch: Batch }) {
           rows={items}
           rowKey={(i) => i.item_id}
           isLoading={isLoading}
+          error={listError}
+          onRetry={refetchList}
+          noun="stock used by this batch"
           onRowClick={setSelected}
           exportable
           exportName={`${batch.batch_code}-consumption`}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -74,7 +75,7 @@ export function LoginPage() {
                 <p className="text-xs text-destructive">{errors.password.message}</p>
               )}
             </div>
-            {formError && <p className="text-sm text-destructive">{formError}</p>}
+            {formError && <Alert title="Couldn't sign you in">{formError}</Alert>}
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Signing in…" : "Sign in"}
             </Button>

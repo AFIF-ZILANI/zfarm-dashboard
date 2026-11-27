@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -52,7 +53,7 @@ function RefundForm({ supplierId, supplierName, advance, onOpenChange }: Props) 
           toast.success(`${formatTk(value)} refunded by ${supplierName}`);
           onOpenChange(false);
         },
-        onError: (error) => toast.error(Object.values(error.fields ?? {})[0] ?? error.message),
+        onError: (error) => toast.error(error.message),
       }
     );
   };
@@ -83,11 +84,7 @@ function RefundForm({ supplierId, supplierName, advance, onOpenChange }: Props) 
           <Input id="rf_ref" value={ref} onChange={(e) => setRef(e.target.value)} />
         </div>
       </div>
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert>{problem}</Alert>}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
           Cancel

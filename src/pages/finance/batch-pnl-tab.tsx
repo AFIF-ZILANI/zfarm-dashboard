@@ -34,7 +34,7 @@ const profitPerBird = (s: BatchStatement) => (s.batch.status === "RUNNING" ? nul
 
 export function BatchPnlTab() {
   const [params, setParams] = useSearchParams();
-  const { data, isLoading } = useGetData<BatchStatement[]>("/analytics/batches-pnl", ["analytics", "batches-pnl"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<BatchStatement[]>("/analytics/batches-pnl", ["analytics", "batches-pnl"]);
   const statements = data ?? [];
   // Default to the most recent batch that has sold birds: a running one with no sales has little to say yet.
   const selectedId =
@@ -97,6 +97,9 @@ export function BatchPnlTab() {
             rows={statements}
             rowKey={(s) => s.batch.id}
             isLoading={isLoading}
+            error={listError}
+            onRetry={refetchList}
+            noun="batches"
             onRowClick={(s) => select(s.batch.id)}
             empty={{ icon: Coins, title: "No batches yet", description: "A batch's profit and loss appears here once it starts." }}
           />

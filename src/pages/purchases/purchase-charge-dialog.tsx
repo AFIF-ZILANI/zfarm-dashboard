@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -79,7 +80,7 @@ export function PurchaseChargeDialog({ purchaseId, open, onOpenChange }: Purchas
       },
       {
         onSuccess: () => handleClose(false),
-        onError: (err) => setError(Object.values(err.fields ?? {})[0] ?? err.message),
+        onError: (err) => setError(err.message),
       }
     );
   };
@@ -139,7 +140,7 @@ export function PurchaseChargeDialog({ purchaseId, open, onOpenChange }: Purchas
             Paid on the spot
           </label>
           {paid && <FarmAccountSelect value={instrumentId} onChange={setInstrumentId} />}
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          {error && <Alert title="Charge not saved">{error}</Alert>}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleClose(false)}>

@@ -27,7 +27,7 @@ export function MortalityTab({ batch }: { batch: Batch }) {
   const [fixing, setFixing] = useState<MortalityLog | null>(null);
   const [chart, setChart] = useState<"cumulative" | "age">("cumulative");
 
-  const { data, isLoading } = useGetData<Paginated<MortalityLog>>(
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<MortalityLog>>(
     `/mortality-logs?batch_id=${batch.id}&limit=100`,
     ["mortality-logs", batch.id]
   );
@@ -171,6 +171,9 @@ export function MortalityTab({ batch }: { batch: Batch }) {
         rows={logs.slice().sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())}
         rowKey={(m) => m.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="mortality logs"
         empty={{
           icon: Skull,
           title: "No mortality recorded for this batch",

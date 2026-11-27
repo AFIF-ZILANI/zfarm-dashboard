@@ -1,4 +1,5 @@
-import { AlertCircle, LineChart as LineChartIcon } from "lucide-react";
+import { LineChart as LineChartIcon } from "lucide-react";
+import { LoadError } from "@/components/shared/load-error";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,7 +21,7 @@ import type { PurchasesTrendPoint } from "@/pages/analytics/types";
 type PurchaseSpendTrendChartProps = { days: number };
 
 export function PurchaseSpendTrendChart({ days }: PurchaseSpendTrendChartProps) {
-  const { data, isLoading, isError } = useGetData<PurchasesTrendPoint[]>(`/analytics/purchases/trend?days=${days}`, [
+  const { data, isLoading, isError, error, refetch } = useGetData<PurchasesTrendPoint[]>(`/analytics/purchases/trend?days=${days}`, [
     "analytics",
     "purchases",
     "trend",
@@ -36,7 +37,7 @@ export function PurchaseSpendTrendChart({ days }: PurchaseSpendTrendChartProps) 
       <CardContent>
         {isLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
         {!isLoading && isError && (
-          <EmptyState icon={AlertCircle} title="Couldn't load this chart" description="Try refreshing the page." />
+          <LoadError compact what="this chart" error={error} onRetry={refetch} />
         )}
         {!isLoading && !isError && rows.length === 0 && (
           <EmptyState

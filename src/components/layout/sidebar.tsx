@@ -1,17 +1,10 @@
 import { useState } from "react";
-import { matchPath, NavLink, useLocation } from "react-router";
+import { NavLink, useLocation } from "react-router";
 import { cn } from "@/lib/utils";
-import { batchNavChildren, OPERATIONAL_NAV, SYSTEM_NAV, type NavChild, type NavItem } from "@/components/layout/nav-config";
+import { SYSTEM_NAV, type NavItem } from "@/components/layout/nav-config";
+import { childActive, useOperationalNav } from "@/components/layout/nav-active";
 import { type UseThemeProps } from "next-themes";
 
-/** Path children match on the path; ?tab= children on the tab param, the first one being the default. */
-function childActive(child: NavChild, index: number, pathname: string, search: string) {
-  const [path, query] = child.to.split("?");
-  if (pathname !== path) return false;
-  if (!query) return true;
-  const current = new URLSearchParams(search).get("tab");
-  return current ? current === new URLSearchParams(query).get("tab") : index === 0;
-}
 
 function NavGroup({ items }: { items: NavItem[] }) {
   const { pathname, search } = useLocation();
@@ -29,8 +22,12 @@ function NavGroup({ items }: { items: NavItem[] }) {
           <div key={to} className="flex flex-col gap-0.5">
             <NavLink
               to={to}
+              title={label}
+              aria-label={label}
               onClick={(e) => {
-                if (children && inSection) {
+                // Folding only means something where the sub-menu shows (lg+); below that the icon just navigates
+                // and the section's pages are the tab row above the page (SectionTabs).
+                if (children && inSection && window.matchMedia("(min-width: 64rem)").matches) {
                   e.preventDefault();
                   setFolded(folded === to ? null : to);
                 }
@@ -86,13 +83,6 @@ function NavGroup({ items }: { items: NavItem[] }) {
   );
 }
 
-/** Inside a batch, Batches gets that batch's pages as sub-navigation. */
-function useOperationalNav(): NavItem[] {
-  const { pathname } = useLocation();
-  const id = matchPath("/batches/:id/:section?", pathname)?.params.id;
-  if (!id || id === "new") return OPERATIONAL_NAV;
-  return OPERATIONAL_NAV.map((item) => (item.to === "/batches" ? { ...item, children: batchNavChildren(id) } : item));
-}
 
 export function Sidebar({ theme }: { theme: UseThemeProps }) {
   const operationalNav = useOperationalNav();
@@ -107,7 +97,7 @@ export function Sidebar({ theme }: { theme: UseThemeProps }) {
           alt="FMS Logo"
           className="w-22 shrink-0"
         />
-        <span className="text-xs">FMS Admin Dashboard</span>
+        <span className="hidden text-xs lg:inline">FMS Admin Dashboard</span>
       </div>
       <nav className="flex flex-1 flex-col justify-between overflow-y-auto">
         <NavGroup items={operationalNav} />

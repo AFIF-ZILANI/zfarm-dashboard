@@ -1,7 +1,6 @@
-import { AlertCircle } from "lucide-react";
+import { LoadError } from "@/components/shared/load-error";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/shared/empty-state";
 import { useGetData, type Paginated } from "@/lib/api";
 import { formatTk } from "@/lib/utils";
 import type { Supplier } from "@/pages/suppliers/types";
@@ -10,7 +9,7 @@ import type { SupplierBalance } from "@/pages/suppliers/supplier-money-types";
 const TOP_N = 5;
 
 export function TopOutstandingSuppliersCard() {
-  const { data: balances, isLoading: balancesLoading, isError: balancesError } = useGetData<SupplierBalance[]>("/suppliers/balances", [
+  const { data: balances, isLoading: balancesLoading, isError: balancesError, error: balancesErr, refetch: refetchBalances } = useGetData<SupplierBalance[]>("/suppliers/balances", [
     "suppliers",
     "balances",
   ]);
@@ -18,9 +17,13 @@ export function TopOutstandingSuppliersCard() {
     data: suppliers,
     isLoading: suppliersLoading,
     isError: suppliersError,
+    error: suppliersErr,
+    refetch: refetchSuppliers,
   } = useGetData<Paginated<Supplier>>("/suppliers?limit=100", ["suppliers"]);
   const isLoading = balancesLoading || suppliersLoading;
   const isError = balancesError || suppliersError;
+  const error = balancesErr ?? suppliersErr;
+  const refetch = () => Promise.all([refetchBalances(), refetchSuppliers()]);
 
   const ranked = (balances ?? [])
     .filter((b) => parseFloat(b.owed) > 0)
@@ -40,7 +43,7 @@ export function TopOutstandingSuppliersCard() {
       <CardContent>
         {isLoading && <Skeleton className="h-20 w-full" />}
         {!isLoading && isError && (
-          <EmptyState icon={AlertCircle} title="Couldn't load this data" description="Try refreshing the page." />
+          <LoadError compact what="this data" error={error} onRetry={refetch} />
         )}
         {/* Paid up is a good outcome, not a call to action, so it reads as one quiet line --
             EmptyState's py-16 dashed box would punch a hole in the middle of the page. */}

@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { LoadError } from "@/components/shared/load-error";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -55,18 +57,23 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 export function AccountSection() {
-  const { data: account, isLoading } = useQuery<Account, ApiError>({
+  const { data: account, isLoading, error: loadError, refetch: reload } = useQuery<Account, ApiError>({
     queryKey: ACCOUNT_KEY,
     queryFn: () => apiFetch<Account>("/auth/account"),
   });
 
-  if (isLoading || !account) {
+  if (isLoading) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-28 w-full" />
         <Skeleton className="h-64 w-full" />
       </div>
     );
+  }
+
+  // A 404 or a failed load used to leave the skeleton up forever.
+  if (loadError || !account) {
+    return <LoadError what="your account" error={loadError} onRetry={reload} />;
   }
 
   return (
@@ -186,7 +193,7 @@ function ProfileCard({ account }: { account: Account }) {
             <Input id="acc_address" {...register("address")} aria-invalid={!!errors.address} />
             {errors.address && <p className="text-xs text-destructive">{errors.address.message}</p>}
           </div>
-          {errors.root && <p className="text-sm text-destructive sm:col-span-2">{errors.root.message}</p>}
+          {errors.root && <Alert className="sm:col-span-2" title="Profile not saved">{errors.root.message}</Alert>}
         </CardContent>
         <CardFooter className="mt-4 justify-end gap-2 border-t pt-4">
           <Button type="button" variant="ghost" disabled={!isDirty || isSubmitting} onClick={() => reset(values)}>
@@ -259,7 +266,7 @@ function PasswordCard({ changedAt }: { changedAt: string | null }) {
             <Input id="acc_confirm" type="password" autoComplete="new-password" {...register("confirm")} aria-invalid={!!errors.confirm} />
             {errors.confirm && <p className="text-xs text-destructive">{errors.confirm.message}</p>}
           </div>
-          {errors.root && <p className="text-sm text-destructive sm:col-span-3">{errors.root.message}</p>}
+          {errors.root && <Alert className="sm:col-span-3" title="Password not changed">{errors.root.message}</Alert>}
         </CardContent>
         <CardFooter className="mt-4 justify-end border-t pt-4">
           <Button type="submit" disabled={isSubmitting}>

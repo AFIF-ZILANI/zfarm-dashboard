@@ -13,7 +13,7 @@ export function LowStockPurchasePage() {
   const fmt = useFormatStock();
   usePageTitle("Below reorder level");
   const navigate = useNavigate();
-  const { data, isLoading } = useGetData<LowStockItem[]>("/items/low-stock", ["items", "low-stock"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<LowStockItem[]>("/items/low-stock", ["items", "low-stock"]);
 
   const purchase = (i: LowStockItem) => {
     // The reorder quantity is in the item's base unit, so the line starts on that unit too.
@@ -58,6 +58,8 @@ export function LowStockPurchasePage() {
         rows={data ?? []}
         rowKey={(i) => i.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
         empty={{
           icon: CheckCircle2,
           title: "Nothing below reorder level right now",

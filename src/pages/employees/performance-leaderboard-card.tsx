@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { AlertCircle, Award } from "lucide-react";
+import { LoadError } from "@/components/shared/load-error";
+import { Award } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -18,14 +19,20 @@ export function PerformanceLeaderboardCard() {
     data: entries,
     isLoading: entriesLoading,
     isError: entriesError,
+    error: entriesErr,
+    refetch: refetchEntries,
   } = useGetData<Paginated<PerformanceScoreEntry>>("/performance-score-entries?limit=100", ["performance-score-entries"]);
   const {
     data: employees,
     isLoading: employeesLoading,
     isError: employeesError,
+    error: employeesErr,
+    refetch: refetchEmployees,
   } = useGetData<Paginated<Employee>>("/employees?limit=100", ["employees"]);
   const isLoading = entriesLoading || employeesLoading;
   const isError = entriesError || employeesError;
+  const error = entriesErr ?? employeesErr;
+  const refetch = () => Promise.all([refetchEntries(), refetchEmployees()]);
 
   const since = now - days * 86_400_000;
   const sumByEmployee = new Map<string, number>();
@@ -53,7 +60,7 @@ export function PerformanceLeaderboardCard() {
       <CardContent>
         {isLoading && <Skeleton className="h-40 w-full" />}
         {!isLoading && isError && (
-          <EmptyState icon={AlertCircle} title="Couldn't load this data" description="Try refreshing the page." />
+          <LoadError compact what="this data" error={error} onRetry={refetch} />
         )}
         {!isLoading && !isError && ranked.length === 0 && (
           <EmptyState icon={Award} title="No score entries yet" description={`Nothing recorded in the last ${days} days.`} />

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LoadError } from "@/components/shared/load-error";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Bird, Package, Pencil, Skull, Thermometer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -42,7 +43,7 @@ export function HouseDetailPage() {
   const [stockOpen, setStockOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const { data: house, isLoading } = useGetData<House>(`/houses/${id}`, ["houses", id]);
+  const { data: house, isLoading, error: loadError, refetch: reload } = useGetData<House>(`/houses/${id}`, ["houses", id]);
   usePageTitle(house?.name ?? "House");
 
   const { data: balances } = useGetData<Paginated<BatchHouseBalance>>(
@@ -101,13 +102,18 @@ export function HouseDetailPage() {
     { key: "humidity", header: "Humidity (%)", render: (e) => e.humidity_percent, numeric: true },
   ];
 
-  if (isLoading || !house) {
+  if (isLoading) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-40 w-full" />
       </div>
     );
+  }
+
+  // A 404 or a failed load used to leave the skeleton up forever.
+  if (loadError || !house) {
+    return <LoadError what="this house" error={loadError} onRetry={reload} back={{ label: "Back to houses", onClick: () => navigate("/houses") }} />;
   }
 
   const { tone, label } = activeStatus(house.is_active);

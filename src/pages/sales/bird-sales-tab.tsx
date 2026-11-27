@@ -38,7 +38,7 @@ export function BirdSalesTab() {
   if (gradeFilter !== "ALL") query.set("grade", gradeFilter);
   if (dateFrom) query.set("date_from", dateFrom);
   if (dateTo) query.set("date_to", dateTo + "T23:59:59.999Z");
-  const { data, isLoading } = useGetData<Paginated<BirdSale>>(`/bird-sales?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<BirdSale>>(`/bird-sales?${query}`, [
     "bird-sales",
     gradeFilter,
     dateFrom,
@@ -215,6 +215,11 @@ export function BirdSalesTab() {
         totalCount={data?.total}
         rowKey={(s) => s.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={gradeFilter !== "ALL" || dateFrom !== "" || dateTo !== ""}
+        onClearFilters={() => { setGradeFilter("ALL"); setDateFrom(""); setDateTo(""); }}
+        noun="bird sales"
         onRowClick={(s) => navigate(`/sales/birds/${s.id}`)}
         footer={
           data && data.total > birdSales.length

@@ -15,7 +15,7 @@ import type { Asset } from "@/pages/inventory/types";
 export function AssetsTab() {
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
-  const { data, isLoading } = useGetData<Paginated<Asset>>("/assets?limit=100", ["assets"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Asset>>("/assets?limit=100", ["assets"]);
   const assets = data?.results ?? [];
 
   const active = assets.filter((a) => a.status === "ACTIVE");
@@ -50,12 +50,12 @@ export function AssetsTab() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Active assets" value={activeCount} icon={CheckCircle2} isLoading={isLoading} />
-        <KPICard label="Purchase cost" money={totalCost} hint="active assets" icon={Receipt} isLoading={isLoading} />
-        <KPICard label="Book value" money={totalBookValue} hint="what they're worth now" icon={Wallet} isLoading={isLoading} />
-        <KPICard label="Depreciated" value={depreciatedPct === null ? "—" : `${depreciatedPct.toFixed(0)}%`} hint="of purchase cost written off" icon={Percent} isLoading={isLoading} />
-        <KPICard label="Nearing end of life" value={nearingEnd} hint="one batch or less left" tone={nearingEnd > 0 ? "warning" : undefined} icon={Hourglass} isLoading={isLoading} />
-        <KPICard label="Avg batches left" value={avgLeft === null ? "—" : avgLeft.toFixed(1)} hint="of useful life" icon={Boxes} isLoading={isLoading} />
+        <KPICard label="Active assets" value={activeCount} icon={CheckCircle2} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Purchase cost" money={totalCost} hint="active assets" icon={Receipt} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Book value" money={totalBookValue} hint="what they're worth now" icon={Wallet} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Depreciated" value={depreciatedPct === null ? "—" : `${depreciatedPct.toFixed(0)}%`} hint="of purchase cost written off" icon={Percent} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Nearing end of life" value={nearingEnd} hint="one batch or less left" tone={nearingEnd > 0 ? "warning" : undefined} icon={Hourglass} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Avg batches left" value={avgLeft === null ? "—" : avgLeft.toFixed(1)} hint="of useful life" icon={Boxes} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <DataTable
@@ -64,6 +64,9 @@ export function AssetsTab() {
         totalCount={data?.total}
         rowKey={(a) => a.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="assets"
         onRowClick={(a) => setSelectedAssetId(a.id)}
         empty={{
           icon: Boxes,

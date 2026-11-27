@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowDown, ArrowUp, ChevronsUpDown, Download } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Download, FilterX, RotateCw } from "lucide-react";
 import {
   type ColumnDef,
   type SortingState,
@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState } from "@/components/shared/empty-state";
+import { LoadError } from "@/components/shared/load-error";
+import type { ApiError } from "@/lib/api";
 import { useCurrentPageTitle } from "@/components/layout/use-page-title";
 import { csvFileName, downloadCsv, nodeText, toCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
@@ -53,6 +55,15 @@ type DataTableProps<T> = {
   exportable?: boolean;
   /** CSV file name stem; defaults to the page title. */
   exportName?: string;
+  /** The query's error. With no rows it replaces the empty state (a failed load is not "No X yet");
+   * with rows already on screen it shows a "couldn't refresh" strip above them. */
+  error?: ApiError | Error | null;
+  onRetry?: () => unknown;
+  /** What the rows are, for the error message: "suppliers". Defaults to "this list". */
+  noun?: string;
+  /** True when a filter or search is narrowing the rows, so "nothing here" means "nothing matches". */
+  filtered?: boolean;
+  onClearFilters?: () => void;
 };
 
 /** Action-button columns carry no data worth exporting. */
@@ -79,6 +90,11 @@ export function DataTable<T>({
   paginate = true,
   exportable = true,
   exportName,
+  error,
+  onRetry,
+  noun = "this list",
+  filtered,
+  onClearFilters,
 }: DataTableProps<T>) {
   const pageTitle = useCurrentPageTitle();
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -107,6 +123,17 @@ export function DataTable<T>({
   });
 
   if (!isLoading && rows.length === 0) {
+    if (error) return <LoadError what={noun} error={error} onRetry={onRetry} />;
+    if (filtered) {
+      return (
+        <EmptyState
+          icon={FilterX}
+          title="Nothing matches these filters"
+          description="Change or clear the filters to see more."
+          action={onClearFilters ? { label: "Clear filters", onClick: onClearFilters } : undefined}
+        />
+      );
+    }
     return <EmptyState {...empty} />;
   }
 
@@ -146,6 +173,19 @@ export function DataTable<T>({
 
   return (
     <div className="rounded-lg border border-border">
+      {error && !isLoading && (
+        <div role="alert" className="flex items-center justify-between gap-3 border-b border-border bg-destructive/5 px-4 py-2 text-sm">
+          <span className="text-muted-foreground">
+            <span className="font-medium text-foreground">Couldn't refresh.</span> Showing what was loaded earlier. {error.message}
+          </span>
+          {onRetry && (
+            <Button size="sm" variant="outline" onClick={() => void onRetry()}>
+              <RotateCw />
+              Try again
+            </Button>
+          )}
+        </div>
+      )}
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -214,7 +254,16 @@ export function DataTable<T>({
                 <TableRow
                   key={rowKey(row)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={cn("group", onRowClick && "cursor-pointer")}
+                  // Clickable rows open a page, so the keyboard needs to reach them too.
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (e) => {
+                          if (e.key === "Enter" && e.target === e.currentTarget) onRowClick(row);
+                        }
+                      : undefined
+                  }
+                  className={cn("group", onRowClick && "cursor-pointer focus-visible:bg-muted/60 focus-visible:outline-none")}
                 >
                   {selectable && (
                     <TableCell onClick={(e) => e.stopPropagation()}>
@@ -236,7 +285,7 @@ export function DataTable<T>({
       </Table>
       {totalCount !== undefined && totalCount > rows.length && (
         <div className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
-          Showing the latest {rows.length.toLocaleString()} of {totalCount.toLocaleString()} -- narrow with filters to see the rest.
+          Showing the latest {rows.length.toLocaleString()} of {totalCount.toLocaleString()}. Narrow with filters to see the rest.
         </div>
       )}
       {footer && (

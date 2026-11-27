@@ -1,4 +1,5 @@
-import { AlertCircle, Users } from "lucide-react";
+import { Users } from "lucide-react";
+import { LoadError } from "@/components/shared/load-error";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -13,7 +14,7 @@ const TOP_N = 5;
  * sales and payments at limit=100 each and joining them here, so any customer
  * whose unpaid sales fell off those pages silently dropped out of the ranking. */
 export function TopOutstandingCustomersCard() {
-  const { data, isLoading, isError } = useGetData<TopOutstandingRow[]>(
+  const { data, isLoading, isError, error, refetch } = useGetData<TopOutstandingRow[]>(
     `/analytics/sales/top-outstanding-customers?limit=${TOP_N}`,
     ["analytics", "sales", "top-outstanding-customers", TOP_N]
   );
@@ -27,7 +28,7 @@ export function TopOutstandingCustomersCard() {
       <CardContent>
         {isLoading && <Skeleton className="h-40 w-full" />}
         {!isLoading && isError && (
-          <EmptyState icon={AlertCircle} title="Couldn't load this data" description="Try refreshing the page." />
+          <LoadError compact what="this data" error={error} onRetry={refetch} />
         )}
         {!isLoading && !isError && ranked.length === 0 && (
           <EmptyState icon={Users} title="No outstanding balances" description="Every customer is paid up." />

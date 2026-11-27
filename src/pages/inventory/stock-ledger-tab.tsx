@@ -38,7 +38,7 @@ export function StockLedgerTab() {
   if (itemFilter !== "ALL") query.set("item_id", itemFilter);
   if (directionFilter !== "ALL") query.set("direction", directionFilter);
   if (reasonFilter !== "ALL") query.set("reason", reasonFilter);
-  const { data, isLoading } = useGetData<Paginated<StockLedgerEntry>>(`/stock-ledger?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<StockLedgerEntry>>(`/stock-ledger?${query}`, [
     "stock-ledger",
     itemFilter,
     directionFilter,
@@ -167,6 +167,11 @@ export function StockLedgerTab() {
         rows={data?.results ?? []}
         rowKey={(e) => e.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={itemFilter !== "ALL" || directionFilter !== "ALL" || reasonFilter !== "ALL"}
+        onClearFilters={() => { setItemFilter("ALL"); setDirectionFilter("ALL"); setReasonFilter("ALL"); }}
+        noun="stock movements"
         empty={{
           icon: BookText,
           title: "No stock movements yet",

@@ -16,12 +16,12 @@ export function TopBar({ theme }: { theme: UseThemeProps }) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label="theme toggle"
-          onClick={() =>
-            theme.setTheme(theme.theme === "dark" ? "light" : "dark")
-          }
+          // resolvedTheme, not theme: on "System" with a dark OS, theme is "system" and the first click did nothing.
+          aria-label={theme.resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          title={theme.resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          onClick={() => theme.setTheme(theme.resolvedTheme === "dark" ? "light" : "dark")}
         >
-          {theme.theme === "dark" ? (
+          {theme.resolvedTheme === "dark" ? (
             <svg
               xmlns="http://www.w3.org/2000/svg"
               fill="none"

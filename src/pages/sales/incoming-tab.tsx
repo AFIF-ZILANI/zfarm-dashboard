@@ -14,7 +14,7 @@ import { ConfirmIngestedDialog } from "@/pages/sales/confirm-ingested-dialog";
 export function IncomingTab() {
   const [reviewing, setReviewing] = useState<IngestedSale | null>(null);
 
-  const { data, isLoading, isError } = useGetData<IngestedSale[]>(
+  const { data, isLoading, error: listError, refetch: refetchList, isError } = useGetData<IngestedSale[]>(
     "/ingest/v1/sales?status=PENDING",
     ["ingest", "PENDING"]
   );
@@ -79,6 +79,8 @@ export function IncomingTab() {
         rows={rows}
         rowKey={(r) => r.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
         onRowClick={(r) => setReviewing(r)}
         empty={{
           icon: Inbox,

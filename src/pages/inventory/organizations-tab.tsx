@@ -11,7 +11,7 @@ export function OrganizationsTab() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingOrganization, setEditingOrganization] = useState<Organization | undefined>(undefined);
 
-  const { data, isLoading } = useGetData<Paginated<Organization>>("/organizations?limit=100", ["organizations"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Organization>>("/organizations?limit=100", ["organizations"]);
   const orgs = data?.results ?? [];
   const totalOrganizations = data?.total ?? orgs.length;
   const withRole = (role: string) => orgs.filter((o) => (o.itemLinks ?? []).some((l) => l.role === role)).length;
@@ -47,13 +47,13 @@ export function OrganizationsTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KPICard label="Organizations" value={totalOrganizations} icon={Building2} isLoading={isLoading} />
-        <KPICard label="Manufacturers" value={withRole("MANUFACTURER")} hint="make at least one item" icon={Factory} isLoading={isLoading} />
-        <KPICard label="Importers" value={withRole("IMPORTER")} hint="import at least one item" icon={Plane} isLoading={isLoading} />
-        <KPICard label="Distributors" value={withRole("DISTRIBUTOR")} hint="distribute at least one item" icon={Truck} isLoading={isLoading} />
-        <KPICard label="Marketers" value={withRole("MARKETER")} hint="market at least one item" icon={Store} isLoading={isLoading} />
-        <KPICard label="Items covered" value={itemsCovered} hint="linked to an organization" icon={Package} isLoading={isLoading} />
-        <KPICard label="No linked items" value={unlinked} hint="not tied to any item" tone={unlinked > 0 ? "warning" : undefined} icon={Link2Off} isLoading={isLoading} />
+        <KPICard label="Organizations" value={totalOrganizations} icon={Building2} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Manufacturers" value={withRole("MANUFACTURER")} hint="make at least one item" icon={Factory} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Importers" value={withRole("IMPORTER")} hint="import at least one item" icon={Plane} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Distributors" value={withRole("DISTRIBUTOR")} hint="distribute at least one item" icon={Truck} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Marketers" value={withRole("MARKETER")} hint="market at least one item" icon={Store} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Items covered" value={itemsCovered} hint="linked to an organization" icon={Package} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="No linked items" value={unlinked} hint="not tied to any item" tone={unlinked > 0 ? "warning" : undefined} icon={Link2Off} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex items-center justify-end">
@@ -68,6 +68,9 @@ export function OrganizationsTab() {
         rows={data?.results ?? []}
         rowKey={(o) => o.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="organizations"
         empty={{
           icon: Building2,
           title: "No organizations yet",

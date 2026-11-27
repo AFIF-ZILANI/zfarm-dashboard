@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -113,7 +114,7 @@ export function ChangePasswordPage() {
               />
               {errors.confirm && <p className="text-xs text-destructive">{errors.confirm.message}</p>}
             </div>
-            {formError && <p className="text-sm text-destructive">{formError}</p>}
+            {formError && <Alert title="Password not changed">{formError}</Alert>}
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Saving…" : "Save password"}
             </Button>

@@ -1,4 +1,5 @@
 import { useState, type ComponentType } from "react";
+import { LoadError } from "@/components/shared/load-error";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { ArrowLeft, Bird, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -68,14 +69,14 @@ export function BatchDetailPage() {
   const [closeOpen, setCloseOpen] = useState(false);
   const [chicksOpen, setChicksOpen] = useState(false);
 
-  const { data: batch, isLoading } = useGetData<Batch>(`/batches/${id}`, ["batches", id]);
+  const { data: batch, isLoading, error: loadError, refetch: reload } = useGetData<Batch>(`/batches/${id}`, ["batches", id]);
   const startWeight = useStartWeight(id!).grams;
   const active = BATCH_SECTIONS.find((s) => s.value === (section ?? "overview"));
   usePageTitle(`${batch?.batch_code ?? "Batch"} · ${active?.label ?? ""}`);
 
   if (!active || section === "overview") return <Navigate to={`/batches/${id}`} replace />;
 
-  if (isLoading || !batch) {
+  if (isLoading) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-64" />
@@ -83,6 +84,11 @@ export function BatchDetailPage() {
         <Skeleton className="h-64 w-full" />
       </div>
     );
+  }
+
+  // A 404 or a failed load used to leave the skeleton up forever.
+  if (loadError || !batch) {
+    return <LoadError what="this batch" error={loadError} onRetry={reload} back={{ label: "Back to batches", onClick: () => navigate("/batches") }} />;
   }
 
   const SectionPage = SECTION_PAGES[active.value];

@@ -26,7 +26,7 @@ export function StatementCard({ supplierId, supplierName }: { supplierId: string
   const query = new URLSearchParams();
   if (from) query.set("from", from);
   if (to) query.set("to", to);
-  const { data, isLoading, error } = useGetData<SupplierStatement>(`/suppliers/${supplierId}/statement?${query}`, [
+  const { data, isLoading, error, refetch } = useGetData<SupplierStatement>(`/suppliers/${supplierId}/statement?${query}`, [
     "suppliers",
     supplierId,
     "statement",
@@ -127,6 +127,9 @@ export function StatementCard({ supplierId, supplierName }: { supplierId: string
               rows={rows}
               rowKey={(l) => l.id}
               isLoading={isLoading}
+              error={error}
+              onRetry={refetch}
+              noun="the statement"
               paginate={false}
               exportName={`Statement ${supplierName}`}
               onRowClick={(l) => {
@@ -135,8 +138,7 @@ export function StatementCard({ supplierId, supplierName }: { supplierId: string
               }}
               empty={{
                 icon: Receipt,
-                title: error ? "Couldn't load the statement" : from || to ? "Nothing in these dates" : "No bills or payments yet",
-                description: error ? error.message : undefined,
+                title: from || to ? "Nothing in these dates" : "No bills or payments yet",
               }}
             />
           </div>

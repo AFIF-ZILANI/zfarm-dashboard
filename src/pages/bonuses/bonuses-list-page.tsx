@@ -14,7 +14,7 @@ export function BonusesListPage() {
   usePageTitle("Bonuses");
   const navigate = useNavigate();
   const [formOpen, setFormOpen] = useState(false);
-  const { data, isLoading } = useGetData<Paginated<BonusEvent>>("/bonus-events?limit=100", ["bonus-events"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<BonusEvent>>("/bonus-events?limit=100", ["bonus-events"]);
 
   const columns: Column<BonusEvent>[] = [
     { key: "name", header: "Event", render: (e) => <span className="font-medium">{e.name}</span> },
@@ -42,6 +42,9 @@ export function BonusesListPage() {
         totalCount={data?.total}
         rowKey={(e) => e.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="bonus events"
         onRowClick={(e) => navigate(`/bonuses/${e.id}`)}
         empty={{
           icon: Gift,

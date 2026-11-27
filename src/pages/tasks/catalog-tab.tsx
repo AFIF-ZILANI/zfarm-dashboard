@@ -152,7 +152,7 @@ function TaskForm({ task, onClose }: { task?: Task; onClose: () => void }) {
 export function CatalogTab() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Task | undefined>();
-  const { data, isLoading } = useGetData<Paginated<Task>>("/tasks?limit=100", ["tasks"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Task>>("/tasks?limit=100", ["tasks"]);
   const tasks = data?.results ?? [];
 
   const open = (task?: Task) => {
@@ -201,6 +201,9 @@ export function CatalogTab() {
           totalCount={data?.total}
           rowKey={(t) => t.id}
           isLoading={isLoading}
+          error={listError}
+          onRetry={refetchList}
+          noun="tasks"
           onRowClick={open}
           empty={{
             icon: ClipboardList,

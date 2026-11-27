@@ -7,6 +7,7 @@ import {
   type UseQueryOptions,
 } from "@tanstack/react-query";
 import { createSendOnce } from "@/lib/send-once";
+import { friendlyErrorMessage, friendlyFieldMessage } from "@/lib/error-message";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5085/api";
 
@@ -36,18 +37,28 @@ export class ApiError extends Error {
   /** Machine-readable reason on some 4xx, e.g. PASSWORD_CHANGE_REQUIRED. */
   code?: string;
 
+  /** What the server said, unedited -- for logs and for matching specific cases. `message` is the friendly one. */
+  detail: string;
+
   constructor(status: number, body: unknown) {
     const problem = toProblem(status, body);
-    super(problem.detail);
+    const fields = problem.extensions?.fields;
+    // Every toast/form shows `message`, so the plain-words version lives here once (lib/error-message.ts).
+    super(friendlyErrorMessage({ status, detail: problem.detail, fields }));
     this.name = "ApiError";
     this.status = status;
-    this.fields = problem.extensions?.fields;
+    this.detail = problem.detail;
+    this.fields = fields;
     this.code = problem.extensions?.code;
   }
 
-  /** First rejection for a field, or undefined if that field was accepted — ready to attach to a form. */
+  /** First rejection for a field, in plain words, or undefined if that field was accepted — ready to attach to a form. */
   fieldError(field: string): string | undefined {
-    return this.fields?.[field];
+    const raw = this.fields?.[field];
+    if (raw === undefined) return undefined;
+    const friendly = friendlyFieldMessage(raw);
+    // Zod's fragments ("must be a number") read as a sentence under the field once capitalised.
+    return friendly === raw.trim() ? raw : `This ${friendly}.`;
   }
 }
 
@@ -87,7 +98,7 @@ export async function apiFetch<T>(endpoint: string, init?: RequestInit): Promise
   } catch {
     // Network failure (server down, no connection) — not a Response at all, so it
     // must still surface as an ApiError: every caller relies on that shape (e.g. `.fieldError()`).
-    throw new ApiError(0, "Could not reach the server. Check that it's running and try again.");
+    throw new ApiError(0, "Network request failed");
   }
 
   // The global rate limiter's 429 is plain text, the login lockout's is JSON (docs/api.md §1.2) —

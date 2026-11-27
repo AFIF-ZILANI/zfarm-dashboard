@@ -26,7 +26,7 @@ export function HousesListPage() {
   // practice that this doubles as "fetch everything" for both the table and the stats below.
   const query = new URLSearchParams({ limit: "100" });
   if (typeFilter !== "ALL") query.set("type", typeFilter);
-  const { data, isLoading } = useGetData<Paginated<HouseListRow>>(`/houses?${query}`, ["houses", typeFilter]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<HouseListRow>>(`/houses?${query}`, ["houses", typeFilter]);
 
   const houses = data?.results ?? [];
   const totalHouses = data?.total ?? houses.length;
@@ -146,20 +146,22 @@ export function HousesListPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KPICard label="Total houses" value={totalHouses} icon={Home} isLoading={isLoading} />
+        <KPICard label="Total houses" value={totalHouses} icon={Home} isLoading={isLoading} isError={!!listError} />
         <KPICard
           label="Occupied"
           value={occupiedHouses.length}
           icon={Bird}
           isLoading={isLoading}
+          isError={!!listError}
           hint={birdsHoused > 0 ? `${birdsHoused.toLocaleString()} birds housed` : undefined}
         />
-        <KPICard label="Ready" value={readyHouses} icon={CheckCircle2} isLoading={isLoading} hint="active and empty" />
+        <KPICard label="Ready" value={readyHouses} icon={CheckCircle2} isLoading={isLoading} isError={!!listError} hint="active and empty" />
         <KPICard
           label="Total capacity"
           value={totalCapacity > 0 ? totalCapacity.toLocaleString() : "—"}
           icon={Warehouse}
           isLoading={isLoading}
+          isError={!!listError}
         />
       </div>
 
@@ -190,6 +192,11 @@ export function HousesListPage() {
         totalCount={data?.total}
         rowKey={(h) => h.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={typeFilter !== "ALL"}
+        onClearFilters={() => { setTypeFilter("ALL"); }}
+        noun="houses"
         onRowClick={(h) => navigate(`/houses/${h.id}`)}
         empty={{
           icon: Home,

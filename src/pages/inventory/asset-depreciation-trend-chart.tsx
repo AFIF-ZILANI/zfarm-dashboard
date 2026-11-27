@@ -1,4 +1,5 @@
-import { AlertCircle, BarChart3 } from "lucide-react";
+import { BarChart3 } from "lucide-react";
+import { LoadError } from "@/components/shared/load-error";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +16,7 @@ const TRAILING_MONTHS = 12;
  * PayrollCostTrendChart, a fixed trailing window fits better than a
  * DayRangeToggle built for daily granularity. */
 export function AssetDepreciationTrendChart() {
-  const { data, isLoading, isError } = useGetData<Paginated<Asset>>("/assets?limit=100", ["assets"]);
+  const { data, isLoading, isError, error, refetch } = useGetData<Paginated<Asset>>("/assets?limit=100", ["assets"]);
 
   const byMonth = new Map<string, number>();
   for (const asset of data?.results ?? []) {
@@ -40,7 +41,7 @@ export function AssetDepreciationTrendChart() {
       <CardContent>
         {isLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
         {!isLoading && isError && (
-          <EmptyState icon={AlertCircle} title="Couldn't load this chart" description="Try refreshing the page." />
+          <LoadError compact what="this chart" error={error} onRetry={refetch} />
         )}
         {!isLoading && !isError && rows.length === 0 && (
           <EmptyState icon={BarChart3} title="No depreciation recorded yet" description="Depreciation posts when a batch closes." />

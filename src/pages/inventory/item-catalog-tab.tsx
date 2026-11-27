@@ -29,7 +29,7 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
   const [search, setSearch] = useState("");
   const query = new URLSearchParams({ limit: "100" });
   if (categoryFilter !== "ALL") query.set("category", categoryFilter);
-  const { data, isLoading } = useGetData<Paginated<Item>>(`/items?${query}`, ["items", categoryFilter]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Item>>(`/items?${query}`, ["items", categoryFilter]);
 
   // No search or sort on GET /api/items (docs/api.md §6.1) — but the page already
   // fetches up to limit=100 (effectively "everything" for a realistic catalog size),
@@ -200,17 +200,17 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KPICard label="Active items" value={activeCount} hint={`${totalItems} in catalog`} icon={Package} isLoading={isLoading} />
+        <KPICard label="Active items" value={activeCount} hint={`${totalItems} in catalog`} icon={Package} isLoading={isLoading} isError={!!listError} />
         <button type="button" onClick={onViewLowStock} className="text-left">
           <KPICard label="Below reorder level" value={lowStockCount} icon={AlertTriangle} isLoading={lowStockLoading} />
         </button>
         <button type="button" onClick={onViewLowStock} className="text-left">
           <KPICard label="Out of stock" value={outOfStockCount} icon={AlertCircle} tone={outOfStockCount > 0 ? "critical" : undefined} isLoading={lowStockLoading} />
         </button>
-        <KPICard label="Categories" value={categoryCount} hint="with active items" icon={Layers} isLoading={isLoading} />
-        <KPICard label="QR-coded items" value={codedCount} hint="medicine, vaccine, equipment" icon={QrCode} isLoading={isLoading} />
-        <KPICard label="Quantity-tracked" value={activeItems.length - codedCount} hint="feed, husk, etc." icon={Wheat} isLoading={isLoading} />
-        <KPICard label="No reorder level" value={noReorderLevel} hint="never flagged as low" icon={Settings2} tone={noReorderLevel > 0 ? "warning" : undefined} isLoading={isLoading} />
+        <KPICard label="Categories" value={categoryCount} hint="with active items" icon={Layers} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="QR-coded items" value={codedCount} hint="medicine, vaccine, equipment" icon={QrCode} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Quantity-tracked" value={activeItems.length - codedCount} hint="feed, husk, etc." icon={Wheat} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="No reorder level" value={noReorderLevel} hint="never flagged as low" icon={Settings2} tone={noReorderLevel > 0 ? "warning" : undefined} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex items-center justify-between gap-3">
@@ -274,6 +274,11 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
         rows={items}
         rowKey={(i) => i.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={categoryFilter !== "ALL" || search !== ""}
+        onClearFilters={() => { setCategoryFilter("ALL"); setSearch(""); }}
+        noun="items"
         empty={
           search
             ? { icon: Search, title: "No items match your search", description: "Try a different name or category." }
@@ -294,6 +299,11 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
             rows={inactiveItems}
             rowKey={(i) => i.id}
             isLoading={isLoading}
+            error={listError}
+            onRetry={refetchList}
+            filtered={categoryFilter !== "ALL" || search !== ""}
+            onClearFilters={() => { setCategoryFilter("ALL"); setSearch(""); }}
+            noun="items"
             exportName="inactive-items"
             empty={{ icon: Package, title: "No inactive items" }}
           />

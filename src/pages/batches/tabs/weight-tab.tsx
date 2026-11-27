@@ -20,7 +20,7 @@ export function WeightTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
   const [chart, setChart] = useState<"curve" | "gain" | "feed">("curve");
 
-  const { data, isLoading } = useGetData<Paginated<WeightRecord>>(
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<WeightRecord>>(
     `/weight-records?batch_id=${batch.id}&limit=100`,
     ["weight-records", batch.id]
   );
@@ -214,6 +214,9 @@ export function WeightTab({ batch }: { batch: Batch }) {
         rows={(data?.results ?? []).slice().sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())}
         rowKey={(w) => w.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="weight samples"
         empty={{
           icon: Scale,
           title: "No weight samples logged for this batch",

@@ -28,7 +28,7 @@ export function LoansTab() {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get("loan");
 
-  const { data, isLoading, isError } = useGetData<Loan[]>("/loans", ["loans"]);
+  const { data, isLoading, error: listError, refetch: refetchList, isError } = useGetData<Loan[]>("/loans", ["loans"]);
   const loans = data ?? [];
   const openLoans = loans.filter(open);
   const owed = openLoans.reduce((s, l) => s + parseFloat(l.left), 0);
@@ -111,6 +111,9 @@ export function LoansTab() {
         rows={loans}
         rowKey={(l) => l.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="loans"
         onRowClick={(l) => select(l.id)}
         empty={{
           icon: Landmark,

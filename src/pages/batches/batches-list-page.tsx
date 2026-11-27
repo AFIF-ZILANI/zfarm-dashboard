@@ -58,7 +58,7 @@ export function BatchesListPage() {
   if (statusFilter !== "ALL") query.set("status", statusFilter);
   if (breedFilter !== "ALL") query.set("breed", breedFilter);
   if (phaseFilter !== "ALL") query.set("phase", phaseFilter);
-  const { data, isLoading } = useGetData<Paginated<Batch>>(`/batches?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Batch>>(`/batches?${query}`, [
     "batches",
     statusFilter,
     breedFilter,
@@ -243,6 +243,11 @@ export function BatchesListPage() {
         totalCount={data?.total}
         rowKey={(b) => b.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={statusFilter !== "ALL" || breedFilter !== "ALL" || phaseFilter !== "ALL"}
+        onClearFilters={() => { setStatusFilter("ALL"); setBreedFilter("ALL"); setPhaseFilter("ALL"); }}
+        noun="batches"
         onRowClick={(b) => navigate(`/batches/${b.id}`)}
         empty={{
           icon: Bird,

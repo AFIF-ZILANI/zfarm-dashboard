@@ -39,6 +39,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          // An error reads as one at a glance: tinted, red icon. Errors stay longer -- they're the toasts people need to read.
+          error: "!border-destructive/40 !bg-[color-mix(in_oklch,var(--destructive)_6%,var(--popover))] [&_[data-icon]]:!text-destructive",
+          warning: "[&_[data-icon]]:!text-warning",
+          success: "[&_[data-icon]]:!text-success",
         },
       }}
       {...props}

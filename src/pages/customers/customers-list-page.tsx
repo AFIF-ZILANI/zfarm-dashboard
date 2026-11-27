@@ -18,7 +18,7 @@ export function CustomersListPage() {
 
   // limit=100 (the API max) rather than paging — small enough customer counts
   // in practice that this doubles as "fetch everything" for both the table and the stats below.
-  const { data, isLoading } = useGetData<Paginated<Customer>>("/customers?limit=100", ["customers"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Customer>>("/customers?limit=100", ["customers"]);
 
   const customers = data?.results ?? [];
   const totalCustomers = data?.total ?? customers.length;
@@ -56,9 +56,9 @@ export function CustomersListPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Total customers" value={totalCustomers} icon={Users} isLoading={isLoading} />
-        <KPICard label="Active" value={activeCustomers} icon={CheckCircle2} isLoading={isLoading} />
-        <KPICard label="Inactive" value={inactiveCustomers} icon={XCircle} isLoading={isLoading} />
+        <KPICard label="Total customers" value={totalCustomers} icon={Users} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Active" value={activeCustomers} icon={CheckCircle2} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Inactive" value={inactiveCustomers} icon={XCircle} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex items-center justify-end">
@@ -74,6 +74,9 @@ export function CustomersListPage() {
         totalCount={data?.total}
         rowKey={(c) => c.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="customers"
         onRowClick={(c) => navigate(`/customers/${c.id}`)}
         empty={{
           icon: Users,

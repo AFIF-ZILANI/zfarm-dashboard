@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { PieChart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ export function SplitCard() {
         toast.success("Profit split saved");
         setDraft(null);
       },
-      onError: (error) => toast.error(Object.values(error.fields ?? {})[0] ?? error.message),
+      onError: (error) => toast.error(error.message),
     });
 
   return (
@@ -70,7 +71,7 @@ export function SplitCard() {
             </div>
           ))}
         </div>
-        {problem && changed && <p className="text-xs text-destructive">{problem}</p>}
+        {problem && changed && <Alert>{problem}</Alert>}
         <Button className="w-fit" onClick={onSave} disabled={!!problem || !changed || save.isPending}>
           Save
         </Button>

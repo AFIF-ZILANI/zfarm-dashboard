@@ -145,7 +145,7 @@ function TemplateDialog({ template, onOpenChange }: { template?: VaccineTemplate
 
 export function VaccineTemplatesTab() {
   const [editing, setEditing] = useState<VaccineTemplate | "new" | undefined>(undefined);
-  const { data, isLoading } = useGetData<VaccineTemplate[]>("/vaccine-templates", ["vaccine-templates"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<VaccineTemplate[]>("/vaccine-templates", ["vaccine-templates"]);
   const setActive = usePatchData<VaccineTemplate, { id: string; is_active: boolean }>(
     (vars) => `/vaccine-templates/${vars.id}`,
     ["vaccine-templates"]
@@ -236,6 +236,9 @@ export function VaccineTemplatesTab() {
             rows={data ?? []}
             rowKey={(t) => t.id}
             isLoading={isLoading}
+            error={listError}
+            onRetry={refetchList}
+            noun="vaccine templates"
             empty={{
               icon: Syringe,
               title: "No vaccine templates yet",

@@ -55,7 +55,7 @@ export function EmployeesTableSection() {
   if (statusFilter !== "ALL") query.set("is_active", String(statusFilter === "ACTIVE"));
   if (q) query.set("q", q);
 
-  const { data, isLoading } = useGetData<Paginated<Employee>>(`/employees?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Employee>>(`/employees?${query}`, [
     "employees",
     page,
     roleFilter,
@@ -205,6 +205,11 @@ export function EmployeesTableSection() {
         rows={employees}
         rowKey={(e) => e.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={search !== "" || roleFilter !== "ALL" || statusFilter !== "ALL"}
+        onClearFilters={() => { setSearch(""); setRoleFilter("ALL"); setStatusFilter("ALL"); }}
+        noun="employees"
         onRowClick={(e) => navigate(`/employees/${e.id}`)}
         empty={
           isFiltered

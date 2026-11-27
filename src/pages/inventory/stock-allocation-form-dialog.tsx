@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Alert } from "@/components/ui/alert";
 import { useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { toast } from "sonner";
@@ -208,7 +209,7 @@ export function StockAllocationFormDialog({ open, onOpenChange }: StockAllocatio
               Add
             </Button>
           </form>
-          {addError && <p className="text-xs text-destructive">{addError}</p>}
+          {addError && <Alert>{addError}</Alert>}
 
           {units.length > 0 && (
             <div className="flex max-h-52 flex-col gap-1 overflow-y-auto rounded-md border border-border p-2">

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LoadError } from "@/components/shared/load-error";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Mail, MapPin, Pencil, Phone, Receipt, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -25,7 +26,7 @@ export function CustomerDetailPage() {
   const navigate = useNavigate();
   const [editOpen, setEditOpen] = useState(false);
 
-  const { data: customer, isLoading } = useGetData<Customer>(`/customers/${id}`, ["customers", id]);
+  const { data: customer, isLoading, error: loadError, refetch: reload } = useGetData<Customer>(`/customers/${id}`, ["customers", id]);
   usePageTitle(customer?.profile.name ?? "Customer");
 
   const { data: sales } = useGetData<Paginated<Sale>>(`/sales?customer_id=${id}&limit=100`, [
@@ -80,13 +81,18 @@ export function CustomerDetailPage() {
     { key: "due", header: "Due", render: (r) => formatTk(r.due), numeric: true },
   ];
 
-  if (isLoading || !customer) {
+  if (isLoading) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-40 w-full" />
       </div>
     );
+  }
+
+  // A 404 or a failed load used to leave the skeleton up forever.
+  if (loadError || !customer) {
+    return <LoadError what="this customer" error={loadError} onRetry={reload} back={{ label: "Back to customers", onClick: () => navigate("/customers") }} />;
   }
 
   const { tone, label } = activeStatus(customer.is_active);

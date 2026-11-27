@@ -9,7 +9,7 @@ import { useFormatStock } from "@/pages/inventory/use-format-stock";
 
 export function LowStockTab() {
   const fmt = useFormatStock();
-  const { data, isLoading } = useGetData<LowStockItem[]>("/items/low-stock", ["items", "low-stock"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<LowStockItem[]>("/items/low-stock", ["items", "low-stock"]);
   const items = data ?? [];
   const criticalItems = items.filter((i) => parseFloat(i.current_balance) <= 0);
   // "Nearly out" = still in stock but at half the reorder level or less -- the next ones to go critical.
@@ -50,11 +50,11 @@ export function LowStockTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Below reorder level" value={items.length} icon={AlertTriangle} isLoading={isLoading} />
-        <KPICard label="Out of stock" value={criticalItems.length} tone={criticalItems.length > 0 ? "critical" : undefined} icon={AlertCircle} isLoading={isLoading} />
-        <KPICard label="Nearly out" value={nearlyOut.length} hint="at half the reorder level or less" tone={nearlyOut.length > 0 ? "warning" : undefined} icon={TrendingDown} isLoading={isLoading} />
-        <KPICard label="Longest lead time" value={slowest ? `${slowest.lead_time_days}d` : "—"} hint={slowest?.name} icon={Hourglass} isLoading={isLoading} />
-        <KPICard label="No reorder qty set" value={noReorderQty} hint="can't build a purchase order" tone={noReorderQty > 0 ? "warning" : undefined} icon={ClipboardList} isLoading={isLoading} />
+        <KPICard label="Below reorder level" value={items.length} icon={AlertTriangle} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Out of stock" value={criticalItems.length} tone={criticalItems.length > 0 ? "critical" : undefined} icon={AlertCircle} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Nearly out" value={nearlyOut.length} hint="at half the reorder level or less" tone={nearlyOut.length > 0 ? "warning" : undefined} icon={TrendingDown} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Longest lead time" value={slowest ? `${slowest.lead_time_days}d` : "—"} hint={slowest?.name} icon={Hourglass} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="No reorder qty set" value={noReorderQty} hint="can't build a purchase order" tone={noReorderQty > 0 ? "warning" : undefined} icon={ClipboardList} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex flex-col gap-2">
@@ -67,6 +67,8 @@ export function LowStockTab() {
           rows={criticalItems}
           rowKey={(i) => i.id}
           isLoading={isLoading}
+          error={listError}
+          onRetry={refetchList}
           empty={{
             icon: CheckCircle2,
             title: "Nothing out of stock",
@@ -82,6 +84,8 @@ export function LowStockTab() {
           rows={items}
           rowKey={(i) => i.id}
           isLoading={isLoading}
+          error={listError}
+          onRetry={refetchList}
           empty={{
             icon: CheckCircle2,
             title: "Nothing below reorder level right now",

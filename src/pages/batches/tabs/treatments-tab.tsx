@@ -12,7 +12,7 @@ import { MedicationFormDialog } from "@/pages/batches/tabs/medication-form-dialo
 export function TreatmentsTab({ batch }: { batch: Batch }) {
   const [medicationOpen, setMedicationOpen] = useState(false);
 
-  const { data: medications, isLoading: medicationsLoading } = useGetData<Paginated<Medication>>(
+  const { data: medications, isLoading: medicationsLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Medication>>(
     `/medications?batch_id=${batch.id}&limit=100`,
     ["medications", batch.id],
   );
@@ -55,6 +55,9 @@ export function TreatmentsTab({ batch }: { batch: Batch }) {
           rows={(medications?.results ?? []).slice().sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())}
           rowKey={(m) => m.id}
           isLoading={medicationsLoading}
+          error={listError}
+          onRetry={refetchList}
+          noun="medications"
           empty={{
             icon: Pill,
             title: "No medications logged for this batch",
