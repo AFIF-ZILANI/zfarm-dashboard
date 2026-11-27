@@ -4,7 +4,7 @@ import { Award } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { DayRangeToggle } from "@/pages/analytics/day-range-toggle";
 import type { Employee, PerformanceScoreEntry } from "@/pages/employees/types";
 
@@ -21,14 +21,14 @@ export function PerformanceLeaderboardCard() {
     isError: entriesError,
     error: entriesErr,
     refetch: refetchEntries,
-  } = useGetData<Paginated<PerformanceScoreEntry>>("/performance-score-entries?limit=100", ["performance-score-entries"]);
+  } = useAllRows<PerformanceScoreEntry>("/performance-score-entries");
   const {
     data: employees,
     isLoading: employeesLoading,
     isError: employeesError,
     error: employeesErr,
     refetch: refetchEmployees,
-  } = useGetData<Paginated<Employee>>("/employees?limit=100", ["employees"]);
+  } = useAllRows<Employee>("/employees");
   const isLoading = entriesLoading || employeesLoading;
   const isError = entriesError || employeesError;
   const error = entriesErr ?? employeesErr;

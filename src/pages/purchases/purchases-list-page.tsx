@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { PaginationBar } from "@/components/shared/pagination-bar";
+import { usePaging } from "@/lib/use-paging";
 import { useNavigate } from "react-router";
 import { CreditCard, Plus, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import { paymentStatus } from "@/pages/sales/types";
 import type { Purchase } from "@/pages/purchases/types";
@@ -27,26 +29,29 @@ export function PurchasesListPage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams();
   if (supplierFilter !== "ALL") query.set("supplier_id", supplierFilter);
   if (categoryFilter !== "ALL") query.set("item_category", categoryFilter);
   if (dateFrom) query.set("date_from", dateFrom);
   if (dateTo) query.set("date_to", dateTo + "T23:59:59.999Z");
+  // Server-paged: these lists grow forever, and a 100-row cap hid everything older.
+  const paging = usePaging(String(query));
+  query.set("page", String(paging.page));
+  query.set("limit", String(paging.pageSize));
   const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Purchase>>(`/purchases?${query}`, [
     "purchases",
     supplierFilter,
     categoryFilter,
     dateFrom,
     dateTo,
+    paging.page,
+    paging.pageSize,
   ]);
 
   // Purchase's own `supplier` relation has no name (see types.ts) — look it up separately.
-  const { data: suppliers } = useGetData<Paginated<Supplier>>("/suppliers?limit=100", ["suppliers"]);
+  const { data: suppliers } = useAllRows<Supplier>("/suppliers");
   const supplierName = (id: string | null) => suppliers?.results.find((s) => s.id === id)?.profile.name ?? "—";
-  const { data: categories } = useGetData<Paginated<LookupRow>>("/item-categories?active=true&limit=100", [
-    "item-categories",
-    "active",
-  ]);
+  const { data: categories } = useAllRows<LookupRow>("/item-categories?active=true");
   const { trueAmounts } = useOutstanding("PURCHASE");
 
   const purchases = data?.results ?? [];
@@ -173,7 +178,7 @@ export function PurchasesListPage() {
       <DataTable
         columns={columns}
         rows={purchases}
-        totalCount={data?.total}
+        paginate={false}
         rowKey={(p) => p.id}
         isLoading={isLoading}
         error={listError}
@@ -189,6 +194,17 @@ export function PurchasesListPage() {
           action: { label: "Record purchase", onClick: () => navigate("/purchases/new") },
         }}
       />
+
+      {data && (
+        <PaginationBar
+          page={data.page}
+          pageSize={paging.pageSize}
+          total={data.total}
+          totalPages={data.totalPages}
+          onPageChange={paging.setPage}
+          onPageSizeChange={paging.setPageSize}
+        />
+      )}
 
       <PaymentCreateDialog
         open={paymentPurchaseId !== null}

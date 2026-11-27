@@ -7,7 +7,7 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import type { Customer } from "@/pages/customers/types";
 import { CustomerFormDialog } from "@/pages/customers/customer-form-dialog";
 
@@ -18,7 +18,7 @@ export function CustomersListPage() {
 
   // limit=100 (the API max) rather than paging — small enough customer counts
   // in practice that this doubles as "fetch everything" for both the table and the stats below.
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Customer>>("/customers?limit=100", ["customers"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Customer>("/customers");
 
   const customers = data?.results ?? [];
   const totalCustomers = data?.total ?? customers.length;

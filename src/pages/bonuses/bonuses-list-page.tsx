@@ -4,7 +4,7 @@ import { Gift, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { RELIGION_LABELS } from "@/pages/employees/types";
 import type { BonusEvent } from "@/pages/bonuses/types";
@@ -14,7 +14,7 @@ export function BonusesListPage() {
   usePageTitle("Bonuses");
   const navigate = useNavigate();
   const [formOpen, setFormOpen] = useState(false);
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<BonusEvent>>("/bonus-events?limit=100", ["bonus-events"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<BonusEvent>("/bonus-events");
 
   const columns: Column<BonusEvent>[] = [
     { key: "name", header: "Event", render: (e) => <span className="font-medium">{e.name}</span> },

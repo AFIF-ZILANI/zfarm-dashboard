@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NumericInput, PositiveIntegerInput } from "@/components/utils/NumaricInput";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, usePostData, type ApiError, type Paginated } from "@/lib/api";
+import { usePostData, type ApiError, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import { BIRD_BREEDS, type Batch } from "@/pages/batches/types";
 import type { House } from "@/pages/houses/types";
@@ -94,10 +94,7 @@ export function BatchCreatePage() {
   const [chickError, setChickError] = useState<string | null>(null);
   const setChick = (patch: Partial<ChickPurchase>) => setChicks((c) => ({ ...c, ...patch }));
 
-  const { data: houses } = useGetData<Paginated<House>>(
-    "/houses?is_active=true&is_available=true&type=BROODER&limit=100",
-    ["houses", "available", "brooder"],
-  );
+  const { data: houses } = useAllRows<House>("/houses?is_active=true&is_available=true&type=BROODER");
 
   const createBatch = usePostData<Batch, BatchFormValues>("/batches", ["batches"]);
   const chickPurchase = useChickPurchase(chicks.supplier_id);

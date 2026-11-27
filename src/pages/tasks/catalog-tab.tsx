@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
-import { useGetData, usePatchData, usePostData, type Paginated } from "@/lib/api";
+import { usePatchData, usePostData, useAllRows } from "@/lib/api";
 import { LookupManagerCard } from "@/pages/settings/lookup-manager-card";
 import type { Task, TaskType } from "@/pages/tasks/types";
 
@@ -54,7 +54,7 @@ function TaskForm({ task, onClose }: { task?: Task; onClose: () => void }) {
   const [typeId, setTypeId] = useState(task?.task_type_id ?? PLAIN);
   const [error, setError] = useState<string | undefined>();
 
-  const { data: typesData } = useGetData<Paginated<TaskType>>("/task-types?limit=100", ["task-types"]);
+  const { data: typesData } = useAllRows<TaskType>("/task-types");
   // Read optional fields into locals before any closure: the React Compiler memoizes `task?.x` inside a
   // callback as `task.x`, which throws when adding a new task (task undefined).
   const taskId = task?.id;
@@ -152,7 +152,7 @@ function TaskForm({ task, onClose }: { task?: Task; onClose: () => void }) {
 export function CatalogTab() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Task | undefined>();
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Task>>("/tasks?limit=100", ["tasks"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Task>("/tasks");
   const tasks = data?.results ?? [];
 
   const open = (task?: Task) => {

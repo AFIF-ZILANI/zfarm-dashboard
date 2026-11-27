@@ -1,4 +1,4 @@
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import type { Item, Warehouse } from "@/pages/inventory/types";
 import type { Supplier } from "@/pages/suppliers/types";
 import type { Purchase } from "@/pages/purchases/types";
@@ -20,9 +20,9 @@ export * from "@/pages/batches/chick-purchase-math";
 export function useChickPurchase(supplierId: string) {
   const held = useAdvanceHeld(supplierId);
   const refresh = useRefreshSupplierMoney();
-  const { data: suppliers } = useGetData<Paginated<Supplier>>("/suppliers?limit=100", ["suppliers"]);
-  const { data: chickItems } = useGetData<Paginated<Item>>("/items?category=CHICKS&limit=100", ["items", "CHICKS"]);
-  const { data: warehouses } = useGetData<Paginated<Warehouse>>("/warehouses?limit=100", ["warehouses"]);
+  const { data: suppliers } = useAllRows<Supplier>("/suppliers");
+  const { data: chickItems } = useAllRows<Item>("/items?category=CHICKS");
+  const { data: warehouses } = useAllRows<Warehouse>("/warehouses");
   const createItem = usePostData<Item, Record<string, unknown>>("/items", ["items"]);
   const createPurchase = usePostData<Purchase, Record<string, unknown>>("/purchases", ["purchases"]);
   const chickItem = chickItems?.results.find((i) => i.is_active) ?? null;

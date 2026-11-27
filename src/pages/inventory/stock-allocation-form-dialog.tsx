@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { NumericInput } from "@/components/utils/NumaricInput";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { STOCK_UNIT_STATUS_TONE } from "@/components/shared/status-tone";
-import { apiFetch, ApiError, useGetData, type Paginated } from "@/lib/api";
+import { apiFetch, ApiError, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import type { Item, StockUnit, Warehouse } from "@/pages/inventory/types";
 import type { House } from "@/pages/houses/types";
@@ -50,9 +50,9 @@ export function StockAllocationFormDialog({ open, onOpenChange }: StockAllocatio
   const [linkUnit, setLinkUnit] = useState("");
   const [linkWarehouseId, setLinkWarehouseId] = useState("");
 
-  const { data: houses } = useGetData<Paginated<House>>("/houses?limit=100", ["houses"]);
-  const { data: warehouses } = useGetData<Paginated<Warehouse>>("/warehouses?limit=100", ["warehouses"]);
-  const { data: items } = useGetData<Paginated<Item>>("/items?limit=100", ["items"]);
+  const { data: houses } = useAllRows<House>("/houses");
+  const { data: warehouses } = useAllRows<Warehouse>("/warehouses");
+  const { data: items } = useAllRows<Item>("/items");
   const unitLabel = useUnitLabel();
   const queryClient = useQueryClient();
 

@@ -1,10 +1,10 @@
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import type { UnitRow } from "@/pages/inventory/types";
 
 /** Every unit, deactivated ones too: past records still name them. */
 export function useUnits() {
-  const { data } = useGetData<Paginated<UnitRow>>("/units?limit=1000", ["units"]);
+  const { data } = useAllRows<UnitRow>("/units");
   return data?.results ?? [];
 }
 

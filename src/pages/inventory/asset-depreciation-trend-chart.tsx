@@ -5,7 +5,7 @@ import type { TooltipValueType } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatTk, formatTkCompact } from "@/lib/utils";
 import { CHART_HEIGHT, chartAxisProps, chartGridProps, chartTooltipContentStyle, SINGLE_SERIES_STROKE } from "@/pages/analytics/chart-theme";
 import type { Asset } from "@/pages/inventory/types";
@@ -16,7 +16,7 @@ const TRAILING_MONTHS = 12;
  * PayrollCostTrendChart, a fixed trailing window fits better than a
  * DayRangeToggle built for daily granularity. */
 export function AssetDepreciationTrendChart() {
-  const { data, isLoading, isError, error, refetch } = useGetData<Paginated<Asset>>("/assets?limit=100", ["assets"]);
+  const { data, isLoading, isError, error, refetch } = useAllRows<Asset>("/assets");
 
   const byMonth = new Map<string, number>();
   for (const asset of data?.results ?? []) {

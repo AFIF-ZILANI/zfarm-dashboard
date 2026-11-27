@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
-import { useGetData, usePostData, useDelete, type Paginated } from "@/lib/api";
+import { usePostData, useDelete, useAllRows } from "@/lib/api";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { humanizeEnum } from "@/lib/utils";
 import { InstrumentBalanceCell } from "@/pages/payments/instrument-balance-cell";
@@ -16,9 +16,7 @@ export function InstrumentsTab() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<PaymentInstrument | undefined>(undefined);
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<PaymentInstrument>>("/payment-instruments?limit=100", [
-    "payment-instruments",
-  ]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<PaymentInstrument>("/payment-instruments");
   const instruments = data?.results ?? [];
 
   const deactivate = usePostData<PaymentInstrument, string>(

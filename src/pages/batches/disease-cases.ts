@@ -1,4 +1,4 @@
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import type { LookupRow } from "@/pages/settings/lookup-types";
 import { farmToday } from "@/lib/farm-day";
 import type { DiseaseCase, DiseaseOutcome, DiseaseSeverity, MortalityLog } from "@/pages/batches/types";
@@ -6,12 +6,12 @@ import type { Tone } from "@/components/shared/status-badge";
 
 /** A batch's disease cases, newest first. Shared by the Diseases page and the "Disease case" pickers. */
 export function useDiseaseCases(batchId: string) {
-  return useGetData<Paginated<DiseaseCase>>(`/disease-cases?batch_id=${batchId}&limit=100`, ["disease-cases", batchId]);
+  return useAllRows<DiseaseCase>(`/disease-cases?batch_id=${batchId}`);
 }
 
 /** Active diseases (Newcastle, Gumboro...), managed in Settings → Vaccine templates. */
 export function useDiseases() {
-  const { data } = useGetData<Paginated<LookupRow>>("/diseases?active=true&limit=100", ["diseases", "active"]);
+  const { data } = useAllRows<LookupRow>("/diseases?active=true");
   return data?.results ?? [];
 }
 

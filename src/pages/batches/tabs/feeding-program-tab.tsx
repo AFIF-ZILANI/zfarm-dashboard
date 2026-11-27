@@ -8,7 +8,7 @@ import { NumericInput } from "@/components/utils/NumaricInput";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { useGetData, usePatchData, type Paginated } from "@/lib/api";
+import { usePatchData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import type { Batch, BatchFeedingProgram, Consumption } from "@/pages/batches/types";
 import type { Item } from "@/pages/inventory/types";
@@ -71,21 +71,15 @@ export function FeedingProgramTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
   const [endingRow, setEndingRow] = useState<BatchFeedingProgram | undefined>(undefined);
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<BatchFeedingProgram>>(
-    `/batch-feeding-programs?batch_id=${batch.id}&limit=100`,
-    ["batch-feeding-programs", batch.id]
-  );
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<BatchFeedingProgram>(`/batch-feeding-programs?batch_id=${batch.id}`);
   // ponytail: "FEED" is a live ItemCategory.code a user can rename via
   // Settings, which silently breaks this query with no error -- needs a
   // stable-key mechanism (e.g. an is_system flag) if renaming this
   // specific category becomes a real risk.
-  const { data: feedItems } = useGetData<Paginated<Item>>("/items?category=FEED&limit=100", ["items", "FEED"]);
+  const { data: feedItems } = useAllRows<Item>("/items?category=FEED");
   const itemName = (id: string) => feedItems?.results.find((i) => i.id === id)?.name ?? id;
 
-  const { data: consumptions } = useGetData<Paginated<Consumption>>(
-    `/consumptions?batch_id=${batch.id}&limit=100`,
-    ["consumptions", batch.id]
-  );
+  const { data: consumptions } = useAllRows<Consumption>(`/consumptions?batch_id=${batch.id}`);
 
   const actualConsumed = (program: BatchFeedingProgram): number => {
     const windowStart = dayStart(batch.starting_date, program.start_day);

@@ -17,7 +17,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { activeStatus } from "@/components/shared/status-tone";
-import { useGetData, usePostData, usePatchData, useDelete, type Paginated } from "@/lib/api";
+import { usePostData, usePatchData, useDelete, useAllRows } from "@/lib/api";
 import type { LookupRow } from "@/pages/settings/lookup-types";
 
 /** Mirrors server/src/lib/code-gen.ts's generateCode exactly -- cosmetic
@@ -53,7 +53,7 @@ export function LookupManagerCard({ title, singular, endpoint, queryKey, icon: I
   const [label, setLabel] = useState("");
   const { confirm, confirmDialog } = useConfirm();
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<LookupRow>>(`${endpoint}?limit=1000`, [queryKey]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<LookupRow>(endpoint);
   const rows = data?.results ?? [];
 
   const create = usePostData<LookupRow, { label: string }>(endpoint, [queryKey]);

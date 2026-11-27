@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, useAllRows } from "@/lib/api";
 import { formatDate, formatTk, humanizeEnum } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { Customer } from "@/pages/customers/types";
@@ -31,9 +31,9 @@ export function BirdSaleDetailPage() {
   } = useGetData<BirdSale>(`/bird-sales/${id}`, ["bird-sales", id]);
   usePageTitle(sale ? `Bird sale · ${formatDate(sale.sale_date)}` : "Bird sale");
 
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?limit=100", ["batches"]);
-  const { data: houses } = useGetData<Paginated<House>>("/houses?limit=100", ["houses"]);
-  const { data: customers } = useGetData<Paginated<Customer>>("/customers?limit=100", ["customers"]);
+  const { data: batches } = useAllRows<Batch>("/batches");
+  const { data: houses } = useAllRows<House>("/houses");
+  const { data: customers } = useAllRows<Customer>("/customers");
   const { trueAmounts } = useOutstanding("BIRD_SALE");
 
   const batchCode = batches?.results.find((b) => b.id === sale?.batch_id)?.batch_code;

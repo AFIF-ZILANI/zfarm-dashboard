@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NumericInput } from "@/components/utils/NumaricInput";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import { optionalNumber } from "@/lib/zod-helpers";
 import { FEED_TYPES, type BatchFeedingProgram } from "@/pages/batches/types";
@@ -58,7 +58,7 @@ export function FeedingProgramFormDialog({ open, onOpenChange, batchId }: Feedin
   // Settings, which silently breaks this query with no error -- needs a
   // stable-key mechanism (e.g. an is_system flag) if renaming this
   // specific category becomes a real risk.
-  const { data: feedItems } = useGetData<Paginated<Item>>("/items?category=FEED&limit=100", ["items", "FEED"]);
+  const { data: feedItems } = useAllRows<Item>("/items?category=FEED");
 
   const createProgram = usePostData<BatchFeedingProgram, FeedingProgramFormValues & { batch_id: string }>(
     "/batch-feeding-programs",

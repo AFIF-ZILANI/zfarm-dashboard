@@ -10,7 +10,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, useAllRows } from "@/lib/api";
 import { formatDate, formatTk } from "@/lib/utils";
 import { paymentStatus, type SaleDetail, type SoldBottle } from "@/pages/sales/types";
 import { SALE_KIND_LABEL } from "@/pages/sales/sale-kinds";
@@ -29,7 +29,7 @@ export function SaleDetailPage() {
   usePageTitle(sale ? `Sale · ${formatDate(sale.sale_date)}` : "Sale");
 
   // Sale's own `customer` relation has no name (see types.ts) — look it up separately.
-  const { data: customers } = useGetData<Paginated<Customer>>("/customers?limit=100", ["customers"]);
+  const { data: customers } = useAllRows<Customer>("/customers");
   const customerName = customers?.results.find((c) => c.id === sale?.customer_id)?.profile.name;
   const { trueAmounts } = useOutstanding("SALE");
 

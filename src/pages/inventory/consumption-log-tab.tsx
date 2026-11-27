@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { PaginationBar } from "@/components/shared/pagination-bar";
+import { usePaging } from "@/lib/use-paging";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { CalendarDays, ChevronDown, Coins, ListTree, Pencil, Plus, QrCode, Tags, Wheat } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +11,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { KPICard } from "@/components/shared/kpi-card";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { daysAgoMs, formatTk, humanizeEnum } from "@/lib/utils";
 import type { ConsumptionByCategoryRow } from "@/pages/analytics/types";
 import type { Consumption, Item } from "@/pages/inventory/types";
@@ -32,12 +34,16 @@ export function ConsumptionLogTab() {
   const [codedOpen, setCodedOpen] = useState(false);
   const [fixing, setFixing] = useState<Consumption | null>(null);
 
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams();
   if (batchFilter !== "ALL") query.set("batch_id", batchFilter);
   if (houseFilter !== "ALL") query.set("house_id", houseFilter);
   if (itemFilter !== "ALL") query.set("item_id", itemFilter);
   if (occurredFrom) query.set("occurred_from", occurredFrom);
   if (occurredTo) query.set("occurred_to", occurredTo);
+  // Server-paged: these lists grow forever, and a 100-row cap hid everything older.
+  const paging = usePaging(String(query));
+  query.set("page", String(paging.page));
+  query.set("limit", String(paging.pageSize));
   const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Consumption>>(`/consumptions?${query}`, [
     "consumptions",
     batchFilter,
@@ -45,11 +51,13 @@ export function ConsumptionLogTab() {
     itemFilter,
     occurredFrom,
     occurredTo,
+    paging.page,
+    paging.pageSize,
   ]);
 
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?limit=100", ["batches"]);
-  const { data: houses } = useGetData<Paginated<House>>("/houses?limit=100", ["houses"]);
-  const { data: items } = useGetData<Paginated<Item>>("/items?limit=100", ["items"]);
+  const { data: batches } = useAllRows<Batch>("/batches");
+  const { data: houses } = useAllRows<House>("/houses");
+  const { data: items } = useAllRows<Item>("/items");
 
   // KPIs ignore the table filters: lifetime total plus a fixed 30-day window. Draw counts come
   // from the API total (exact), the money from the costed category rollup.
@@ -214,7 +222,7 @@ export function ConsumptionLogTab() {
       <DataTable
         columns={columns}
         rows={data?.results ?? []}
-        totalCount={data?.total}
+        paginate={false}
         rowKey={(c) => c.id}
         isLoading={isLoading}
         error={listError}
@@ -229,6 +237,17 @@ export function ConsumptionLogTab() {
           action: { label: "Record consumption", onClick: () => setRecordOpen(true) },
         }}
       />
+
+      {data && (
+        <PaginationBar
+          page={data.page}
+          pageSize={paging.pageSize}
+          total={data.total}
+          totalPages={data.totalPages}
+          onPageChange={paging.setPage}
+          onPageSizeChange={paging.setPageSize}
+        />
+      )}
 
       <ConsumptionFormDialog open={recordOpen} onOpenChange={setRecordOpen} />
       <CodedConsumptionDialog open={codedOpen} onOpenChange={setCodedOpen} />

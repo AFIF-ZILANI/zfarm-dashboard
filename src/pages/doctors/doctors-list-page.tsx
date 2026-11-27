@@ -6,7 +6,7 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import type { Doctor } from "@/pages/batches/doctor-types";
 import { DoctorFormDialog } from "@/pages/doctors/doctor-form-dialog";
 
@@ -18,7 +18,7 @@ export function DoctorsListPage() {
   const [editing, setEditing] = useState<Doctor | undefined>(undefined);
 
   // limit=100 (the API max) doubles as "fetch everything": a farm works with a handful of vets.
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Doctor>>("/doctors?limit=100", ["doctors"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Doctor>("/doctors");
   const doctors = data?.results ?? [];
   const active = doctors.filter((d) => d.profile.is_active).length;
   const totalTreatments = doctors.reduce((sum, d) => sum + treatments(d), 0);

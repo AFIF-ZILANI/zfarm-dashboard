@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { useGetData, usePostData, type Paginated, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import type { Item, PurchaseItemOption, StockUnit } from "@/pages/inventory/types";
 import type { PurchaseItemLine } from "@/pages/purchases/types";
@@ -67,7 +67,7 @@ export function BindCodeDialog({ open, onOpenChange, scopedLots, unit }: BindCod
 
   const effectiveUnit = unit ?? foundUnit;
 
-  const { data: allItems } = useGetData<Paginated<Item>>("/items?limit=100", ["items"], { enabled: !scopedLots });
+  const { data: allItems } = useAllRows<Item>("/items", { enabled: !scopedLots });
   // Bind Code is the QR-tracking mechanism -- an aggregate-only item belongs in Move Stock instead
   // (see is_unit_tracked on Item).
   const items = allItems?.results.filter((i) => i.is_unit_tracked);

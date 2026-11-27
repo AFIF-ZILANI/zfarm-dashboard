@@ -8,7 +8,7 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import { SUPPLIER_ROLES, type Supplier, type SupplierRole } from "@/pages/suppliers/types";
 import type { SupplierBalance } from "@/pages/suppliers/supplier-money-types";
@@ -20,11 +20,10 @@ export function SuppliersListPage() {
   const [roleFilter, setRoleFilter] = useState<SupplierRole | "ALL">("ALL");
   const [formOpen, setFormOpen] = useState(false);
 
-  // limit=100 (the API max) rather than paging — small enough supplier counts in
-  // practice that this doubles as "fetch everything" for both the table and the stats below.
-  const query = new URLSearchParams({ limit: "100" });
+  // Every row (all pages): the table, its search and the KPI cards all need the whole set.
+  const query = new URLSearchParams();
   if (roleFilter !== "ALL") query.set("role", roleFilter);
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Supplier>>(`/suppliers?${query}`, ["suppliers", roleFilter]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Supplier>(`/suppliers?${query}`);
 
   const { data: balances } = useGetData<SupplierBalance[]>("/suppliers/balances", ["suppliers", "balances"]);
   const balanceOf = (id: string) => {

@@ -8,7 +8,7 @@ import { PaginationBar } from "@/components/shared/pagination-bar";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ALLOCATION_TYPE_TONE } from "@/components/shared/status-tone";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { daysAgoMs, humanizeEnum } from "@/lib/utils";
 import { ALLOCATION_TYPES, type AllocationType, type StockHouseAllocationEntry } from "@/pages/inventory/types";
 import type { House } from "@/pages/houses/types";
@@ -35,13 +35,10 @@ export function StockAllocationTab() {
     ["stock-house-allocations", houseFilter, typeFilter, page, pageSize]
   );
 
-  const { data: houses } = useGetData<Paginated<House>>("/houses?limit=100", ["houses"]);
+  const { data: houses } = useAllRows<House>("/houses");
 
   // KPI counts always reflect the unfiltered full set, same pattern as Stock Ledger / Coded Units.
-  const { data: allEntries, isLoading: allEntriesLoading } = useGetData<Paginated<StockHouseAllocationEntry>>(
-    "/stock-house-allocations?limit=100",
-    ["stock-house-allocations", "ALL", "ALL"]
-  );
+  const { data: allEntries, isLoading: allEntriesLoading } = useAllRows<StockHouseAllocationEntry>("/stock-house-allocations");
   const allResults = allEntries?.results ?? [];
   const totalEvents = allEntries?.total ?? allResults.length;
   // ponytail: movement figures are from the latest 100 events; fine at farm scale.

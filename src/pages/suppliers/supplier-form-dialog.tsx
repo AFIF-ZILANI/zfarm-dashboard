@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useGetData, usePatchData, usePostData, type Paginated } from "@/lib/api";
+import { usePatchData, usePostData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import { SUPPLIER_ROLES, type Supplier } from "@/pages/suppliers/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
@@ -73,10 +73,7 @@ export function SupplierFormDialog({ open, onOpenChange, supplier }: SupplierFor
     }
   }, [open, supplier, reset]);
 
-  const { data: supplyCategories } = useGetData<Paginated<LookupRow>>(
-    "/supplier-supply-categories?active=true&limit=100",
-    ["supplier-supply-categories", "active"]
-  );
+  const { data: supplyCategories } = useAllRows<LookupRow>("/supplier-supply-categories?active=true");
   const createSupplier = usePostData<Supplier, SupplierFormValues>("/suppliers", ["suppliers"]);
   const updateSupplier = usePatchData<Supplier, SupplierFormValues>(`/suppliers/${supplier?.id}`, ["suppliers"]);
   const mutation = isEdit ? updateSupplier : createSupplier;

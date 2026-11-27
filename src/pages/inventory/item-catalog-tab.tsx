@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
-import { useGetData, usePostData, useDelete, type Paginated } from "@/lib/api";
+import { useGetData, usePostData, useDelete, useAllRows } from "@/lib/api";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { humanizeEnum } from "@/lib/utils";
 import type { Item, ItemStockByLocation, LowStockItem } from "@/pages/inventory/types";
@@ -27,14 +27,12 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
   const navigate = useNavigate();
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams();
   if (categoryFilter !== "ALL") query.set("category", categoryFilter);
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Item>>(`/items?${query}`, ["items", categoryFilter]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Item>(`/items?${query}`);
 
-  // No search or sort on GET /api/items (docs/api.md §6.1) — but the page already
-  // fetches up to limit=100 (effectively "everything" for a realistic catalog size),
-  // so search, sort and paging all run in memory on that one fetch.
-  // ponytail: a catalog past 100 items needs server-side search/sort/paging.
+  // No search or sort on GET /api/items (docs/api.md §6.1), so every item is fetched and search, sort,
+  // paging and the KPI cards all run in memory on the full catalog (they used to count only the first 100).
   const allItems = data?.results ?? [];
   const q = search.trim().toLowerCase();
   const matches = q
@@ -56,10 +54,7 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
   const noReorderLevel = activeItems.filter((i) => i.reorder_level === null).length;
   const categoryCount = new Set(activeItems.map((i) => i.category)).size;
 
-  const { data: categories } = useGetData<Paginated<LookupRow>>(
-    "/item-categories?active=true&limit=100",
-    ["item-categories", "active"]
-  );
+  const { data: categories } = useAllRows<LookupRow>("/item-categories?active=true");
 
   const deactivate = usePostData<Item, string>((id) => `/items/${id}/deactivate`, ["items"]);
   const reactivate = usePostData<Item, string>((id) => `/items/${id}/reactivate`, ["items"]);

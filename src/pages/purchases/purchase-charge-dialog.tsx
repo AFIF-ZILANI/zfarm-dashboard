@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NumericInput } from "@/components/utils/NumaricInput";
 import { FarmAccountSelect } from "@/components/shared/farm-account-select";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import { LOAN_INTEREST } from "@/pages/finance/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
@@ -41,10 +41,7 @@ export function PurchaseChargeDialog({ purchaseId, open, onOpenChange }: Purchas
   const [instrumentId, setInstrumentId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const { data: categories } = useGetData<Paginated<LookupRow>>("/expense-categories?active=true&limit=100", [
-    "expense-categories",
-    "active",
-  ]);
+  const { data: categories } = useAllRows<LookupRow>("/expense-categories?active=true");
   // Invalidates the purchase (its charges) and expenses -- both show this row.
   const addCharge = usePostData<unknown, Record<string, unknown>>(`/purchases/${purchaseId}/charges`, ["purchases"], {
     onSuccess: () => toast.success("Charge added — item costs updated"),

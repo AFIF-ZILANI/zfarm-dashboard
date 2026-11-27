@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NumericInput } from "@/components/utils/NumaricInput";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { useGetData, usePostData, useAllRows } from "@/lib/api";
 import type { Item, Warehouse, LocationStockRow } from "@/pages/inventory/types";
 import type { House } from "@/pages/houses/types";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
@@ -69,12 +69,12 @@ export function TransferFormDialog({ open, onOpenChange }: TransferFormDialogPro
     },
   });
 
-  const { data: allItems } = useGetData<Paginated<Item>>("/items?limit=100", ["items"]);
+  const { data: allItems } = useAllRows<Item>("/items");
   // Move Stock is the aggregate-quantity mechanism -- an item tracked by QR code belongs in Stock
   // Allocation instead, so it's excluded here (see is_unit_tracked on Item).
   const items = allItems?.results.filter((i) => !i.is_unit_tracked);
-  const { data: warehouses } = useGetData<Paginated<Warehouse>>("/warehouses?limit=100", ["warehouses"]);
-  const { data: houses } = useGetData<Paginated<House>>("/houses?limit=100", ["houses"]);
+  const { data: warehouses } = useAllRows<Warehouse>("/warehouses");
+  const { data: houses } = useAllRows<House>("/houses");
   const unitLabel = useUnitLabel();
 
   const locationOptions: LocationOption[] = [

@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { Customer } from "@/pages/customers/types";
@@ -63,8 +63,8 @@ function ConfirmForm({ row, onOpenChange }: { row: IngestedSale; onOpenChange: (
   );
   const [dismissReason, setDismissReason] = useState("");
 
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?limit=100", ["batches"]);
-  const { data: customers } = useGetData<Paginated<Customer>>("/customers?limit=100", ["customers"]);
+  const { data: batches } = useAllRows<Batch>("/batches");
+  const { data: customers } = useAllRows<Customer>("/customers");
 
   const confirm = usePostData<unknown, Record<string, unknown>>(
     () => `/ingest/v1/sales/${row?.id}/confirm`,

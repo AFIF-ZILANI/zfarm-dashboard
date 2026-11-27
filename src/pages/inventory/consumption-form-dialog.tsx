@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NumericInput } from "@/components/utils/NumaricInput";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { useGetData, usePostData, type Paginated, useAllRows } from "@/lib/api";
 import type { Item, LocationStockRow } from "@/pages/inventory/types";
 import { useFormatStock } from "@/pages/inventory/use-format-stock";
 import type { House } from "@/pages/houses/types";
@@ -64,13 +64,10 @@ export function ConsumptionFormDialog({ open, onOpenChange }: ConsumptionFormDia
   const houseId = useWatch({ control, name: "house_id" });
   const itemId = useWatch({ control, name: "item_id" });
 
-  const { data: houses } = useGetData<Paginated<House>>("/houses?is_active=true&limit=100", ["houses", "active"]);
+  const { data: houses } = useAllRows<House>("/houses?is_active=true");
   // ponytail: the catalog list caps at 100, so the picker is built from the house's own stock rows; only
   // the coded items (few) are listed, to keep them out. Over 100 coded items, page this.
-  const { data: codedItems } = useGetData<Paginated<Item>>("/items?is_unit_tracked=true&limit=100", [
-    "items",
-    "unit-tracked",
-  ]);
+  const { data: codedItems } = useAllRows<Item>("/items?is_unit_tracked=true");
   const unitLabel = useUnitLabel();
 
   // Only what is actually in the house: the server refuses a draw bigger than the house's stock.

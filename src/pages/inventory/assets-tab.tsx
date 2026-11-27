@@ -5,7 +5,7 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ASSET_STATUS_TONE } from "@/components/shared/status-tone";
 import { Button } from "@/components/ui/button";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import { AssetCreateDialog } from "@/pages/inventory/asset-create-dialog";
 import { AssetDetailSheet } from "@/pages/inventory/asset-detail-sheet";
@@ -15,7 +15,7 @@ import type { Asset } from "@/pages/inventory/types";
 export function AssetsTab() {
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Asset>>("/assets?limit=100", ["assets"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Asset>("/assets");
   const assets = data?.results ?? [];
 
   const active = assets.filter((a) => a.status === "ACTIVE");

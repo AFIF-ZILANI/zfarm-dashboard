@@ -17,7 +17,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { QrCode } from "@/components/shared/qr-code";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { useConfirm } from "@/components/shared/confirm-dialog";
-import { apiFetch, ApiError, usePostData, useGetData, type Paginated } from "@/lib/api";
+import { apiFetch, ApiError, usePostData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import type { Consumption, Item, StockUnit, Warehouse } from "@/pages/inventory/types";
 import type { House } from "@/pages/houses/types";
@@ -41,18 +41,14 @@ export function StockUnitDetailSheet({ unit, onOpenChange }: StockUnitDetailShee
   const { confirm, confirmDialog } = useConfirm();
   const queryClient = useQueryClient();
 
-  const { data: houses } = useGetData<Paginated<House>>("/houses?limit=100", ["houses"]);
-  const { data: warehouses } = useGetData<Paginated<Warehouse>>("/warehouses?limit=100", ["warehouses"]);
-  const { data: items } = useGetData<Paginated<Item>>("/items?limit=100", ["items"]);
+  const { data: houses } = useAllRows<House>("/houses");
+  const { data: warehouses } = useAllRows<Warehouse>("/warehouses");
+  const { data: items } = useAllRows<Item>("/items");
   const unitLabel = useUnitLabel();
   // No stock_unit_id filter on GET /consumptions (out of scope for this redesign, see spec) --
   // fetch by item_id (bounded, same limit=100 convention as everywhere else) and narrow client-side.
   const itemId = unit?.purchase_item?.item.id;
-  const { data: history } = useGetData<Paginated<Consumption>>(
-    `/consumptions?item_id=${itemId}&limit=100`,
-    ["consumptions", "stock-unit", unit?.id ?? ""],
-    { enabled: !!itemId }
-  );
+  const { data: history } = useAllRows<Consumption>(`/consumptions?item_id=${itemId}`, { enabled: !!itemId });
   const unitHistory = (history?.results ?? []).filter((c) => c.stock_unit_id === unit?.id);
 
   const dispose = usePostData<StockUnit, void>(() => `/stock-units/${unit?.id}/dispose`, ["stock-units"]);

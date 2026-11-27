@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, useAllRows } from "@/lib/api";
 import { formatDate, formatMoney } from "@/lib/utils";
 import type { Batch, WeightRecord } from "@/pages/batches/types";
 import { WeightFormDialog } from "@/pages/batches/tabs/weight-form-dialog";
@@ -20,10 +20,7 @@ export function WeightTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
   const [chart, setChart] = useState<"curve" | "gain" | "feed">("curve");
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<WeightRecord>>(
-    `/weight-records?batch_id=${batch.id}&limit=100`,
-    ["weight-records", batch.id]
-  );
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<WeightRecord>(`/weight-records?batch_id=${batch.id}`);
   // Same query as the Consumption tab, so it's shared from cache.
   const { data: stock, isLoading: stockLoading } = useGetData<{ daily: DayRow[] }>(`/analytics/batches/${batch.id}/stock`, [
     "analytics",

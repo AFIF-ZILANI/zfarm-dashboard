@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { PaginationBar } from "@/components/shared/pagination-bar";
+import { usePaging } from "@/lib/use-paging";
 import { Link } from "react-router";
 import { TrendingDown, Wrench } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable, type Column } from "@/components/shared/data-table";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { cn, formatDate, formatTk, humanizeEnum } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { AssetDepreciation, FinanceAsset } from "@/pages/finance/types";
@@ -20,17 +22,27 @@ export function DepreciationTab() {
   const [assetId, setAssetId] = useState("ALL");
   const [batchId, setBatchId] = useState("ALL");
 
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams();
   if (assetId !== "ALL") query.set("asset_id", assetId);
   if (batchId !== "ALL") query.set("batch_id", batchId);
+
+  // Server-paged: these lists grow forever, and a 100-row cap hid everything older.
+
+  const paging = usePaging(String(query));
+
+  query.set("page", String(paging.page));
+
+  query.set("limit", String(paging.pageSize));
 
   const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<AssetDepreciation>>(`/asset-depreciations?${query}`, [
     "asset-depreciations",
     assetId,
     batchId,
+    paging.page,
+    paging.pageSize,
   ]);
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?limit=100", ["batches"]);
-  const { data: assets } = useGetData<Paginated<FinanceAsset>>("/assets?limit=100", ["assets"]);
+  const { data: batches } = useAllRows<Batch>("/batches");
+  const { data: assets } = useAllRows<FinanceAsset>("/assets");
   const batchCode = (id: string) => batches?.results.find((b) => b.id === id)?.batch_code ?? "—";
 
   const depreciations = data?.results ?? [];
@@ -106,7 +118,7 @@ export function DepreciationTab() {
       <DataTable
         columns={columns}
         rows={depreciations}
-        totalCount={data?.total}
+        paginate={false}
         rowKey={(d) => d.id}
         isLoading={isLoading}
         error={listError}
@@ -120,6 +132,17 @@ export function DepreciationTab() {
           description: "Rows appear here once assets exist and a batch closes.",
         }}
       />
+
+      {data && (
+        <PaginationBar
+          page={data.page}
+          pageSize={paging.pageSize}
+          total={data.total}
+          totalPages={data.totalPages}
+          onPageChange={paging.setPage}
+          onPageSizeChange={paging.setPageSize}
+        />
+      )}
     </div>
     </div>
   );
@@ -129,7 +152,7 @@ const ASSET_TONE = { ACTIVE: "success", RETIRED: "neutral", DISPOSED: "neutral" 
 
 /** Each piece of equipment: what it cost, how much of it the batches have used up, and what's left. */
 function AssetRegister() {
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Asset>>("/assets?limit=100", ["assets", "register"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Asset>("/assets");
   const rows = (data?.results ?? []).map((a) => {
     const cost = parseFloat(a.purchase_cost);
     const used = (a.depreciations ?? []).reduce((sum, d) => sum + parseFloat(d.amount), 0);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Package, Receipt, Wallet } from "lucide-react";
 import { KPICard } from "@/components/shared/kpi-card";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, useAllRows } from "@/lib/api";
 import { DayRangeToggle } from "@/pages/analytics/day-range-toggle";
 import type { PurchasesByCategoryRow } from "@/pages/analytics/types";
 import type { Purchase } from "@/pages/purchases/types";
@@ -24,10 +24,7 @@ export function PurchasesAnalyticsSection() {
     `/analytics/purchases/by-category?days=${days}`,
     ["analytics", "purchases", "by-category", days]
   );
-  const { data: purchases, isLoading: purchasesLoading } = useGetData<Paginated<Purchase>>(
-    "/purchases?limit=100",
-    ["purchases"]
-  );
+  const { data: purchases, isLoading: purchasesLoading } = useAllRows<Purchase>("/purchases");
 
   const { trueAmounts, isLoading: outstandingLoading } = useOutstanding("PURCHASE");
 

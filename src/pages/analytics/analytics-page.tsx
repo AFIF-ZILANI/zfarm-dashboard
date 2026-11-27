@@ -7,7 +7,7 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, useAllRows } from "@/lib/api";
 import type { Batch } from "@/pages/batches/types";
 import { BatchPerformanceRow } from "@/pages/analytics/batch-performance-row";
 import { MortalityTrendChart } from "@/pages/analytics/mortality-trend-chart";
@@ -22,9 +22,7 @@ export function AnalyticsPage() {
   usePageTitle("Analytics");
 
   const { data: overview, isLoading } = useGetData<FarmOverview>("/analytics/overview", ["analytics", "overview"]);
-  const { data: batches, isLoading: batchesLoading } = useGetData<Paginated<Batch>>("/batches?limit=100", [
-    "batches",
-  ]);
+  const { data: batches, isLoading: batchesLoading } = useAllRows<Batch>("/batches");
   const { data: performances, isLoading: performancesLoading } = useGetData<BatchPerformance[]>(
     "/analytics/batches/performance?status=RUNNING",
     ["analytics", "batches-performance", "RUNNING"],

@@ -4,7 +4,7 @@ import { Plus, Pill } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import type { Batch, Medication } from "@/pages/batches/types";
 import { MedicationFormDialog } from "@/pages/batches/tabs/medication-form-dialog";
@@ -12,19 +12,10 @@ import { MedicationFormDialog } from "@/pages/batches/tabs/medication-form-dialo
 export function TreatmentsTab({ batch }: { batch: Batch }) {
   const [medicationOpen, setMedicationOpen] = useState(false);
 
-  const { data: medications, isLoading: medicationsLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Medication>>(
-    `/medications?batch_id=${batch.id}&limit=100`,
-    ["medications", batch.id],
-  );
+  const { data: medications, isLoading: medicationsLoading, error: listError, refetch: refetchList } = useAllRows<Medication>(`/medications?batch_id=${batch.id}`);
 
-  const { data: admins } = useGetData<Paginated<{ id: string; profile: { id: string; name: string } }>>(
-    "/admins?limit=100",
-    ["admins"],
-  );
-  const { data: doctors } = useGetData<Paginated<{ id: string; profile: { id: string; name: string } }>>(
-    "/doctors?limit=100",
-    ["doctors"],
-  );
+  const { data: admins } = useAllRows<{ id: string; profile: { id: string; name: string } }>("/admins");
+  const { data: doctors } = useAllRows<{ id: string; profile: { id: string; name: string } }>("/doctors");
 
   const adminName = (profileId: string) =>
     admins?.results.find((a) => a.profile.id === profileId)?.profile.name ?? "—";

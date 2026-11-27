@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { PaginationBar } from "@/components/shared/pagination-bar";
+import { usePaging } from "@/lib/use-paging";
 import { toast } from "sonner";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,16 +31,26 @@ export function AlertsPage() {
   const [levelFilter, setLevelFilter] = useState<AlertLevel | "ALL">("ALL");
   const [statusFilter, setStatusFilter] = useState<AlertStatus | "ALL">("ACTIVE");
 
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams();
   if (typeFilter !== "ALL") query.set("type", typeFilter);
   if (levelFilter !== "ALL") query.set("level", levelFilter);
   if (statusFilter !== "ALL") query.set("status", statusFilter);
+
+  // Server-paged: these lists grow forever, and a 100-row cap hid everything older.
+
+  const paging = usePaging(String(query));
+
+  query.set("page", String(paging.page));
+
+  query.set("limit", String(paging.pageSize));
 
   const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Alert>>(`/alerts?${query}`, [
     "alerts",
     typeFilter,
     levelFilter,
     statusFilter,
+    paging.page,
+    paging.pageSize,
   ]);
   const alerts = data?.results ?? [];
 
@@ -100,7 +112,7 @@ export function AlertsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Active alerts" value={statusFilter === "ACTIVE" ? alerts.length : "—"} icon={AlertTriangle} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Active alerts" value={statusFilter === "ACTIVE" && typeFilter === "ALL" && levelFilter === "ALL" ? (data?.total ?? 0) : "—"} icon={AlertTriangle} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -155,7 +167,7 @@ export function AlertsPage() {
       <DataTable
         columns={columns}
         rows={alerts}
-        totalCount={data?.total}
+        paginate={false}
         rowKey={(a) => a.id}
         isLoading={isLoading}
         error={listError}
@@ -168,6 +180,17 @@ export function AlertsPage() {
           description: statusFilter === "ACTIVE" ? undefined : "Try a different filter, or run a scan.",
         }}
       />
+
+      {data && (
+        <PaginationBar
+          page={data.page}
+          pageSize={paging.pageSize}
+          total={data.total}
+          totalPages={data.totalPages}
+          onPageChange={paging.setPage}
+          onPageSizeChange={paging.setPageSize}
+        />
+      )}
     </div>
   );
 }

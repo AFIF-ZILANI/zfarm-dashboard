@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { PaginationBar } from "@/components/shared/pagination-bar";
+import { usePaging } from "@/lib/use-paging";
 import { Link } from "react-router";
 import { BarChart3, CircleCheck, CreditCard, Layers, Plus, Receipt, Wallet } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -16,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { formatDate, formatTk, humanizeEnum } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import { ExpenseCreateDialog } from "@/pages/finance/expense-create-dialog";
@@ -46,12 +48,20 @@ export function ExpensesTab() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams();
   if (category !== "ALL") query.set("category", category);
   if (costType !== "ALL") query.set("cost_type", costType);
   if (batchId !== "ALL") query.set("batch_id", batchId);
   if (dateFrom) query.set("date_from", dateFrom);
   if (dateTo) query.set("date_to", dateTo);
+
+  // Server-paged: these lists grow forever, and a 100-row cap hid everything older.
+
+  const paging = usePaging(String(query));
+
+  query.set("page", String(paging.page));
+
+  query.set("limit", String(paging.pageSize));
 
   const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Expense>>(`/expenses?${query}`, [
     "expenses",
@@ -60,20 +70,20 @@ export function ExpensesTab() {
     batchId,
     dateFrom,
     dateTo,
+    paging.page,
+    paging.pageSize,
   ]);
   // Totals for the whole filtered set, not just the 100 rows on screen.
   const summaryQuery = new URLSearchParams(query);
   summaryQuery.delete("limit");
+  summaryQuery.delete("page");
   const { data: summary, isLoading: summaryLoading, isError: summaryError } = useGetData<ExpenseSummary>(
     `/expenses/summary?${summaryQuery}`,
     ["expenses", "summary", String(summaryQuery)],
   );
   const { trueAmounts } = useOutstanding("EXPENSE");
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?limit=100", ["batches"]);
-  const { data: categories } = useGetData<Paginated<LookupRow>>(
-    "/expense-categories?active=true&limit=100",
-    ["expense-categories", "active"]
-  );
+  const { data: batches } = useAllRows<Batch>("/batches");
+  const { data: categories } = useAllRows<LookupRow>("/expense-categories?active=true");
   const categoryLabel = (code: string) => categories?.results.find((c) => c.code === code)?.label ?? humanizeEnum(code);
   const batchCode = (id: string) => batches?.results.find((b) => b.id === id)?.batch_code ?? "—";
   const owed = (e: Expense) => (settledElsewhere(e.category) ? 0 : parseFloat(trueAmounts(e.id, "0", e.amount).due));
@@ -277,7 +287,7 @@ export function ExpensesTab() {
       <DataTable
         columns={columns}
         rows={expenses}
-        totalCount={data?.total}
+        paginate={false}
         rowKey={(e) => e.id}
         isLoading={isLoading}
         error={listError}
@@ -292,6 +302,17 @@ export function ExpensesTab() {
           action: { label: "Record expense", onClick: () => setCreateOpen(true) },
         }}
       />
+
+      {data && (
+        <PaginationBar
+          page={data.page}
+          pageSize={paging.pageSize}
+          total={data.total}
+          totalPages={data.totalPages}
+          onPageChange={paging.setPage}
+          onPageSizeChange={paging.setPageSize}
+        />
+      )}
 
         </div>
       </div>

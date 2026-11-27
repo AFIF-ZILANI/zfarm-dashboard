@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 import { liveBirdCount, type Batch, type HouseBalance, type MortalityLog, type WeightRecord } from "@/pages/batches/types";
 import { cycleDay } from "@/pages/batches/cycle-day";
@@ -52,15 +52,9 @@ function Stat({
 export function OverviewTab({ batch }: { batch: Batch }) {
   // Captured once per mount: Date.now() during render is impure (each re-render would shift it).
   const [now] = useState(() => Date.now());
-  const { data: mortalityLogs, isLoading: mortalityLoading } = useGetData<Paginated<MortalityLog>>(
-    `/mortality-logs?batch_id=${batch.id}&limit=100`,
-    ["mortality-logs", batch.id]
-  );
+  const { data: mortalityLogs, isLoading: mortalityLoading } = useAllRows<MortalityLog>(`/mortality-logs?batch_id=${batch.id}`);
 
-  const { data: weightRecords, isLoading: weightLoading } = useGetData<Paginated<WeightRecord>>(
-    `/weight-records?batch_id=${batch.id}&limit=100`,
-    ["weight-records", batch.id],
-  );
+  const { data: weightRecords, isLoading: weightLoading } = useAllRows<WeightRecord>(`/weight-records?batch_id=${batch.id}`);
 
   const startWeight = useStartWeight(batch.id).grams;
   const live = liveBirdCount(batch);

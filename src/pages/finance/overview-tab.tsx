@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState } from "@/components/shared/empty-state";
 import { KPICard } from "@/components/shared/kpi-card";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { cn, daysAgoMs, formatDate, formatTk } from "@/lib/utils";
 import { accountsOf, flowOf, groupSupplierPayments, kindOf, signOf } from "@/pages/payments/movements";
 import { FUNDS, FUND_LABEL, NO_BILL_KINDS, type NoBillKind, type Payment, type PaymentInstrument } from "@/pages/payments/types";
@@ -404,7 +404,7 @@ const refHref = (p: Payment) =>
 
 function RecentMovementsCard() {
   const { data, isLoading } = useGetData<Paginated<Payment>>("/payments?limit=10", ["payments", "recent"]);
-  const { data: accounts } = useGetData<Paginated<PaymentInstrument>>("/payment-instruments?limit=100", ["payment-instruments", "all"]);
+  const { data: accounts } = useAllRows<PaymentInstrument>("/payment-instruments");
   const accountLabel = (id: string | null) => accounts?.results.find((a) => a.id === id)?.label ?? "—";
   const payments = groupSupplierPayments(data?.results ?? []);
   return (

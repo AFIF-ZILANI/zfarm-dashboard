@@ -7,7 +7,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import { STOCK_DIRECTIONS, STOCK_REASONS, type Item, type StockDirection, type StockLedgerEntry, type StockReason } from "@/pages/inventory/types";
 import { TransferFormDialog } from "@/pages/inventory/transfer-form-dialog";
@@ -47,7 +47,7 @@ export function StockLedgerTab() {
     pageSize,
   ]);
 
-  const { data: items } = useGetData<Paginated<Item>>("/items?limit=100", ["items"]);
+  const { data: items } = useAllRows<Item>("/items");
 
   // Server-side aggregate, unaffected by filters or page (a client reduce over one page undercounts).
   const { data: summary, isLoading: summaryLoading, isError: summaryError } = useGetData<LedgerSummary>(
