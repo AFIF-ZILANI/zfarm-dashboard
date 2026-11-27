@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -303,7 +304,7 @@ export function BatchCreatePage() {
           </Card>
         )}
 
-        {chickError && <p className="text-sm text-destructive">{chickError}</p>}
+        {chickError && <Alert title="Check the chick purchase">{chickError}</Alert>}
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => navigate("/batches")}>

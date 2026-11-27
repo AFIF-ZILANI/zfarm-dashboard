@@ -24,7 +24,7 @@ export function SuppliersListPage() {
   // practice that this doubles as "fetch everything" for both the table and the stats below.
   const query = new URLSearchParams({ limit: "100" });
   if (roleFilter !== "ALL") query.set("role", roleFilter);
-  const { data, isLoading } = useGetData<Paginated<Supplier>>(`/suppliers?${query}`, ["suppliers", roleFilter]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Supplier>>(`/suppliers?${query}`, ["suppliers", roleFilter]);
 
   const { data: balances } = useGetData<SupplierBalance[]>("/suppliers/balances", ["suppliers", "balances"]);
   const balanceOf = (id: string) => {
@@ -97,9 +97,9 @@ export function SuppliersListPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Total suppliers" value={totalSuppliers} icon={Truck} isLoading={isLoading} />
-        <KPICard label="Active" value={activeSuppliers} icon={CheckCircle2} isLoading={isLoading} />
-        <KPICard label="Inactive" value={inactiveSuppliers} icon={XCircle} isLoading={isLoading} />
+        <KPICard label="Total suppliers" value={totalSuppliers} icon={Truck} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Active" value={activeSuppliers} icon={CheckCircle2} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Inactive" value={inactiveSuppliers} icon={XCircle} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex items-center justify-between">
@@ -131,6 +131,11 @@ export function SuppliersListPage() {
         totalCount={data?.total}
         rowKey={(s) => s.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={roleFilter !== "ALL"}
+        onClearFilters={() => { setRoleFilter("ALL"); }}
+        noun="suppliers"
         onRowClick={(s) => navigate(`/suppliers/${s.id}`)}
         empty={{
           icon: Truck,

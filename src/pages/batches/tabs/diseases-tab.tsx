@@ -32,7 +32,7 @@ import type { Batch, DiseaseCase, DiseaseCaseDetail, DiseaseOutcome } from "@/pa
 const dayOf = (batch: Batch, date: string) => cycleDay(batch.starting_date, new Date(date));
 
 export function DiseasesTab({ batch }: { batch: Batch }) {
-  const { data, isLoading } = useDiseaseCases(batch.id);
+  const { data, isLoading, error: listError, refetch: refetchList } = useDiseaseCases(batch.id);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<DiseaseCase | undefined>();
   const [resolving, setResolving] = useState<DiseaseCase | undefined>();
@@ -115,6 +115,9 @@ export function DiseasesTab({ batch }: { batch: Batch }) {
           rows={history}
           rowKey={(c) => c.id}
           isLoading={isLoading}
+          error={listError}
+          onRetry={refetchList}
+          noun="disease cases"
           onRowClick={(c) => setViewingId(c.id)}
           empty={{ icon: HeartPulse, title: "No resolved cases yet" }}
         />

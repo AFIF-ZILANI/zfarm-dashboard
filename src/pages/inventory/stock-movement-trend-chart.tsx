@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { AlertCircle, LineChart as LineChartIcon } from "lucide-react";
+import { LoadError } from "@/components/shared/load-error";
+import { LineChart as LineChartIcon } from "lucide-react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +17,7 @@ const OUT_COLOR = "var(--color-critical)";
 
 export function StockMovementTrendChart() {
   const [days, setDays] = useState(30);
-  const { data, isLoading, isError } = useGetData<StockMovementTrendPoint[]>(
+  const { data, isLoading, isError, error, refetch } = useGetData<StockMovementTrendPoint[]>(
     `/analytics/inventory/stock-movement-trend?days=${days}`,
     ["analytics", "inventory", "stock-movement-trend", days]
   );
@@ -31,7 +32,7 @@ export function StockMovementTrendChart() {
       <CardContent>
         {isLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
         {!isLoading && isError && (
-          <EmptyState icon={AlertCircle} title="Couldn't load this chart" description="Try refreshing the page." />
+          <LoadError compact what="this chart" error={error} onRetry={refetch} />
         )}
         {!isLoading && !isError && rows.length === 0 && (
           <EmptyState

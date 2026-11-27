@@ -1,12 +1,12 @@
 import { useState } from "react";
+import { LoadError } from "@/components/shared/load-error";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { useNavigate, useParams } from "react-router";
-import { AlertCircle, ArrowLeft, CreditCard, Receipt } from "lucide-react";
+import { ArrowLeft, CreditCard, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type Column } from "@/components/shared/data-table";
-import { EmptyState } from "@/components/shared/empty-state";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
@@ -25,7 +25,7 @@ export function SaleDetailPage() {
   const navigate = useNavigate();
   const [paymentOpen, setPaymentOpen] = useState(false);
 
-  const { data: sale, isLoading, isError } = useGetData<SaleDetail>(`/sales/${id}`, ["sales", id]);
+  const { data: sale, isLoading, isError, error, refetch } = useGetData<SaleDetail>(`/sales/${id}`, ["sales", id]);
   usePageTitle(sale ? `Sale · ${formatDate(sale.sale_date)}` : "Sale");
 
   // Sale's own `customer` relation has no name (see types.ts) — look it up separately.
@@ -87,17 +87,12 @@ export function SaleDetailPage() {
   // both land here. The old `isLoading || !sale` guard showed a skeleton forever.
   if (isError || !sale) {
     return (
-      <div className="flex flex-col gap-4">
-        <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales?tab=regular")}>
-          <ArrowLeft />
-          Back to sales
-        </Button>
-        <EmptyState
-          icon={AlertCircle}
-          title="Couldn't load this sale"
-          description="It may have been removed, or the link is wrong."
-        />
-      </div>
+      <LoadError
+        what="this sale"
+        error={error}
+        onRetry={refetch}
+        back={{ label: "Back to sales", onClick: () => navigate("/sales?tab=regular") }}
+      />
     );
   }
 

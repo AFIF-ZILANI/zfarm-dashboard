@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -181,10 +182,9 @@ export function PayoutDialog({ open, onOpenChange, employeeId, record = null, bo
               </SelectContent>
             </Select>
             {activeAccounts.length === 0 && (
-              <p className="text-xs text-destructive">
-                No payout account on file for this employee — add one on their profile before
-                paying. Wages aren't paid in cash.
-              </p>
+              <Alert tone="warning" title="No payout account on file">
+                Add a bank or mobile-money account on this employee's profile before paying. Wages aren't paid in cash.
+              </Alert>
             )}
           </div>
 
@@ -215,9 +215,9 @@ export function PayoutDialog({ open, onOpenChange, employeeId, record = null, bo
               </SelectContent>
             </Select>
             {farmInstruments.length === 0 ? (
-              <p className="text-xs text-destructive">
-                No active farm account to pay from — add one under Payments first.
-              </p>
+              <Alert tone="warning" title="No farm account to pay from">
+                Add one under Finance → Farm accounts first.
+              </Alert>
             ) : (
               <p className="text-xs text-muted-foreground">
                 Which farm account the money left. Not guessed: it is this balance that drops.

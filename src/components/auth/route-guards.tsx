@@ -1,6 +1,8 @@
 import { Navigate, Outlet, useLocation } from "react-router";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
+import { LoadError } from "@/components/shared/load-error";
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
@@ -15,14 +17,20 @@ export function RequireAuth() {
   const { me, isLoading, error, refetch } = useAuth();
   const location = useLocation();
 
-  if (isLoading) return <Centered><p className="text-sm text-muted-foreground">Loading…</p></Centered>;
+  if (isLoading) {
+    return (
+      <Centered>
+        <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden />
+        <p className="text-sm text-muted-foreground">Loading the dashboard…</p>
+      </Centered>
+    );
+  }
   if (error) {
     return (
       <Centered>
-        <p className="text-sm">Could not reach the server.</p>
-        <Button variant="outline" size="sm" onClick={refetch}>
-          Try again
-        </Button>
+        <img src="/logo-light.svg" alt="ZFarms" className="mb-2 w-24 dark:hidden" />
+        <img src="/logo-dark.svg" alt="ZFarms" className="mb-2 hidden w-24 dark:block" />
+        <LoadError what="the dashboard" error={error} onRetry={refetch} className="w-full max-w-md bg-card" />
       </Centered>
     );
   }

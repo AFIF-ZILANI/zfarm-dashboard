@@ -11,7 +11,7 @@ import { AllocationFormDialog } from "@/pages/batches/tabs/allocation-form-dialo
 export function AllocationsTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
 
-  const { data, isLoading } = useGetData<Paginated<BatchHouseAllocation>>(
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<BatchHouseAllocation>>(
     `/batch-house-allocations?batch_id=${batch.id}&limit=100`,
     ["batch-house-allocations", batch.id]
   );
@@ -55,6 +55,9 @@ export function AllocationsTab({ batch }: { batch: Batch }) {
         rows={(data?.results ?? []).slice().sort((a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime())}
         rowKey={(a) => a.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="house allocations"
         empty={{
           icon: ArrowLeftRight,
           title: "No allocations beyond the initial placement",

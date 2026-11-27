@@ -16,7 +16,7 @@ export function InstrumentsTab() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<PaymentInstrument | undefined>(undefined);
 
-  const { data, isLoading } = useGetData<Paginated<PaymentInstrument>>("/payment-instruments?limit=100", [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<PaymentInstrument>>("/payment-instruments?limit=100", [
     "payment-instruments",
   ]);
   const instruments = data?.results ?? [];
@@ -127,6 +127,9 @@ export function InstrumentsTab() {
         totalCount={data?.total}
         rowKey={(i) => i.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="farm accounts"
         empty={{
           icon: CreditCard,
           title: "No farm accounts yet",

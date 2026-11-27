@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LoadError } from "@/components/shared/load-error";
 import { TempPasswordDialog, type TempCredentials } from "@/components/shared/temp-password-dialog";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Award, Banknote, BadgeCheck, CreditCard, Hourglass, KeyRound, Pencil, Plus, ReceiptText, ShieldCheck, UserMinus, UserPlus, Wallet } from "lucide-react";
@@ -39,7 +40,7 @@ export function EmployeeDetailPage() {
   const [payoutRecord, setPayoutRecord] = useState<PayrollRecord | null>(null);
   const [probationOpen, setProbationOpen] = useState(false);
 
-  const { data: employee, isLoading } = useGetData<Employee>(`/employees/${id}`, ["employees", id]);
+  const { data: employee, isLoading, error: loadError, refetch: reload } = useGetData<Employee>(`/employees/${id}`, ["employees", id]);
   usePageTitle(employee?.profile.name ?? "Employee");
 
   // Resolves the role's label and standard salary — needed since reference_salary
@@ -231,13 +232,18 @@ export function EmployeeDetailPage() {
     },
   ];
 
-  if (isLoading || !employee) {
+  if (isLoading) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-40 w-full" />
       </div>
     );
+  }
+
+  // A 404 or a failed load used to leave the skeleton up forever.
+  if (loadError || !employee) {
+    return <LoadError what="this employee" error={loadError} onRetry={reload} back={{ label: "Back to employees", onClick: () => navigate("/employees") }} />;
   }
 
   const { tone, label } = activeStatus(employee.profile.is_active);

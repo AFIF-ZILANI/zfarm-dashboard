@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -76,7 +77,7 @@ export function ChickDeliveryDialog({ batch, onClose }: { batch: Batch; onClose:
           <ChickPaymentFields chicks={chicks} setChick={setChick} defaultBilled={0} held={chickPurchase.held} />
         </div>
 
-        {problem && <p className="text-sm text-destructive">{problem}</p>}
+        {problem && <Alert>{problem}</Alert>}
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>

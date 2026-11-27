@@ -1,4 +1,5 @@
-import { AlertCircle, BarChart3 } from "lucide-react";
+import { BarChart3 } from "lucide-react";
+import { LoadError } from "@/components/shared/load-error";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +20,7 @@ import type { SalesByProductLineRow } from "@/pages/analytics/types";
 type RevenueByProductLineChartProps = { days: number };
 
 export function RevenueByProductLineChart({ days }: RevenueByProductLineChartProps) {
-  const { data, isLoading, isError } = useGetData<SalesByProductLineRow[]>(
+  const { data, isLoading, isError, error, refetch } = useGetData<SalesByProductLineRow[]>(
     `/analytics/sales/by-product-line?days=${days}`,
     ["analytics", "sales", "by-product-line", days]
   );
@@ -33,7 +34,7 @@ export function RevenueByProductLineChart({ days }: RevenueByProductLineChartPro
       <CardContent>
         {isLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
         {!isLoading && isError && (
-          <EmptyState icon={AlertCircle} title="Couldn't load this chart" description="Try refreshing the page." />
+          <LoadError compact what="this chart" error={error} onRetry={refetch} />
         )}
         {!isLoading && !isError && rows.length === 0 && (
           <EmptyState

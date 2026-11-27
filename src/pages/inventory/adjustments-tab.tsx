@@ -13,7 +13,7 @@ import { useFormatStock } from "@/pages/inventory/use-format-stock";
 export function AdjustmentsTab() {
   const [formOpen, setFormOpen] = useState(false);
 
-  const { data, isLoading } = useGetData<Paginated<InventoryAdjustment>>("/inventory-adjustments?limit=100", [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<InventoryAdjustment>>("/inventory-adjustments?limit=100", [
     "inventory-adjustments",
   ]);
   const adjustments = data?.results ?? [];
@@ -66,13 +66,13 @@ export function AdjustmentsTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KPICard label="Adjustments (30 days)" value={recent.length} hint={`${totalAdjustments} all time`} icon={ClipboardEdit} isLoading={isLoading} />
-        <KPICard label="Stock added" value={increaseCount} hint="found or corrected up" icon={TrendingUp} isLoading={isLoading} />
-        <KPICard label="Stock removed" value={decreaseCount} hint="written down" icon={TrendingDown} isLoading={isLoading} />
-        <KPICard label="Damage / expiry / loss" value={lossCount} hint="last 30 days" tone={lossCount > 0 ? "warning" : undefined} icon={PackageX} isLoading={isLoading} />
-        <KPICard label="Theft or loss" value={theftCount} hint="last 30 days" tone={theftCount > 0 ? "critical" : undefined} icon={ShieldAlert} isLoading={isLoading} />
-        <KPICard label="Items adjusted" value={adjustedItems} hint="distinct, last 30 days" icon={Package} isLoading={isLoading} />
-        <KPICard label="Most adjusted" value={topItem?.n ?? 0} hint={topItem?.name ?? "no adjustments"} icon={ClipboardEdit} isLoading={isLoading} />
+        <KPICard label="Adjustments (30 days)" value={recent.length} hint={`${totalAdjustments} all time`} icon={ClipboardEdit} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Stock added" value={increaseCount} hint="found or corrected up" icon={TrendingUp} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Stock removed" value={decreaseCount} hint="written down" icon={TrendingDown} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Damage / expiry / loss" value={lossCount} hint="last 30 days" tone={lossCount > 0 ? "warning" : undefined} icon={PackageX} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Theft or loss" value={theftCount} hint="last 30 days" tone={theftCount > 0 ? "critical" : undefined} icon={ShieldAlert} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Items adjusted" value={adjustedItems} hint="distinct, last 30 days" icon={Package} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Most adjusted" value={topItem?.n ?? 0} hint={topItem?.name ?? "no adjustments"} icon={ClipboardEdit} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex items-center justify-end">
@@ -88,6 +88,9 @@ export function AdjustmentsTab() {
         totalCount={data?.total}
         rowKey={(a) => a.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="adjustments"
         empty={{
           icon: ClipboardEdit,
           title: "No adjustments yet",

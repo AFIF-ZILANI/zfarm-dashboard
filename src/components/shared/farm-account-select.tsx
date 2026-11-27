@@ -1,4 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Link } from "react-router";
 import { useGetData, type Paginated } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import type { Fund, PaymentInstrument } from "@/pages/payments/types";
@@ -18,7 +19,7 @@ type FarmAccountSelectProps = {
  * balance and in the cash position.
  */
 export function FarmAccountSelect({ id, value, onChange, invalid, fund }: FarmAccountSelectProps) {
-  const { data } = useGetData<Paginated<PaymentInstrument>>(
+  const { data, error, refetch } = useGetData<Paginated<PaymentInstrument>>(
     "/payment-instruments?limit=100&is_active=true",
     ["payment-instruments"],
   );
@@ -44,8 +45,24 @@ export function FarmAccountSelect({ id, value, onChange, invalid, fund }: FarmAc
           ))}
         </SelectContent>
       </Select>
-      {accounts.length === 0 && (
-        <p className="text-xs text-destructive">No active farm account yet — add one under Payments first.</p>
+      {/* A failed load isn't "no accounts": say which it is. */}
+      {error ? (
+        <p className="text-xs text-muted-foreground">
+          Couldn't load the accounts.{" "}
+          <button type="button" className="font-medium text-foreground underline underline-offset-2" onClick={() => void refetch()}>
+            Try again
+          </button>
+        </p>
+      ) : (
+        data &&
+        accounts.length === 0 && (
+          <p className="text-xs text-muted-foreground">
+            No active farm account yet.{" "}
+            <Link to="/finance?tab=accounts" className="font-medium text-foreground underline underline-offset-2">
+              Add one under Farm accounts
+            </Link>
+          </p>
+        )
       )}
     </div>
   );

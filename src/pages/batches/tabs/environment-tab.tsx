@@ -11,7 +11,7 @@ import { EnvironmentFormDialog } from "@/pages/batches/tabs/environment-form-dia
 export function EnvironmentTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
 
-  const { data, isLoading } = useGetData<Paginated<EnvironmentRecord>>(
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<EnvironmentRecord>>(
     `/environment-records?batch_id=${batch.id}&limit=100`,
     ["environment-records", batch.id]
   );
@@ -47,6 +47,9 @@ export function EnvironmentTab({ batch }: { batch: Batch }) {
         rows={(data?.results ?? []).slice().sort((a, b) => new Date(b.recorded_at).getTime() - new Date(a.recorded_at).getTime())}
         rowKey={(e) => e.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="environment readings"
         empty={{
           icon: Thermometer,
           title: "No environment readings logged for this batch",

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
@@ -249,7 +250,7 @@ export function SaleCreatePage() {
         navigate(`/sales/${sale.id}`);
       },
       onError: (error) => {
-        toast.error(error.fieldError("sale_date") ?? Object.values(error.fields ?? {})[0] ?? error.message);
+        toast.error(error.message);
       },
     });
   };
@@ -607,7 +608,7 @@ export function SaleCreatePage() {
                     onChange={(e) => setPayment((p) => ({ ...p, note: e.target.value }))}
                   />
                 </div>
-                {errors.payment && <p className="text-xs text-destructive sm:col-span-2">{errors.payment}</p>}
+                {errors.payment && <Alert className="sm:col-span-2">{errors.payment}</Alert>}
               </CardContent>
             )}
           </Card>

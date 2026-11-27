@@ -59,7 +59,7 @@ export function CodedUnitsTab() {
   const query = new URLSearchParams({ page: String(page), limit: String(pageSize) });
   if (statusFilter !== "ALL") query.set("status", statusFilter);
   if (q) query.set("q", q);
-  const { data, isLoading } = useGetData<Paginated<StockUnit>>(`/stock-units?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<StockUnit>>(`/stock-units?${query}`, [
     "stock-units",
     statusFilter,
     q,
@@ -263,6 +263,11 @@ export function CodedUnitsTab() {
         rows={units}
         rowKey={(u) => u.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={statusFilter !== "ALL" || search !== ""}
+        onClearFilters={() => { setStatusFilter("ALL"); setSearch(""); }}
+        noun="QR codes"
         selectedIds={selectedIds}
         onSelectedIdsChange={setSelectedIds}
         onRowClick={(u) => setSelectedUnit(u)}

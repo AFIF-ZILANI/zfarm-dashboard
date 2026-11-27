@@ -71,7 +71,7 @@ export function FeedingProgramTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
   const [endingRow, setEndingRow] = useState<BatchFeedingProgram | undefined>(undefined);
 
-  const { data, isLoading } = useGetData<Paginated<BatchFeedingProgram>>(
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<BatchFeedingProgram>>(
     `/batch-feeding-programs?batch_id=${batch.id}&limit=100`,
     ["batch-feeding-programs", batch.id]
   );
@@ -156,6 +156,9 @@ export function FeedingProgramTab({ batch }: { batch: Batch }) {
         rows={(data?.results ?? []).slice().sort((a, b) => a.start_day - b.start_day)}
         rowKey={(p) => p.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="the feeding program"
         empty={{
           icon: Wheat,
           title: "No feeding program defined for this batch yet",

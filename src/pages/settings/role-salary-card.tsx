@@ -28,7 +28,7 @@ export function RoleSalaryCard() {
   const [salary, setSalary] = useState("");
   const { confirm, confirmDialog } = useConfirm();
 
-  const { data, isLoading } = useGetData<Paginated<EmployeeRoleConfig>>(
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<EmployeeRoleConfig>>(
     "/employee-roles?limit=100",
     ["employee-roles"]
   );
@@ -198,6 +198,9 @@ export function RoleSalaryCard() {
           rows={rows}
           rowKey={(r) => r.id}
           isLoading={isLoading}
+          error={listError}
+          onRetry={refetchList}
+          noun="roles"
           empty={{ icon: Users, title: "No roles yet", description: "Add your first one." }}
         />
       </CardContent>

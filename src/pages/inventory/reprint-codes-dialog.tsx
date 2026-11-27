@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -146,7 +147,7 @@ export function ReprintCodesDialog({ open, onOpenChange, counts, onReady }: Repr
               aria-invalid={!!error}
             />
             {error ? (
-              <p className="text-xs text-destructive">{error}</p>
+              <Alert>{error}</Alert>
             ) : (
               count > 0 && (
                 <p className="text-xs text-muted-foreground">

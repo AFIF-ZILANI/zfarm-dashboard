@@ -20,7 +20,7 @@ type HouseStockDialogProps = {
 };
 
 export function HouseStockDialog({ houseId, houseName, open, onOpenChange }: HouseStockDialogProps) {
-  const { data: stock, isLoading } = useGetData<LocationStockRow[]>(
+  const { data: stock, isLoading, error: listError, refetch: refetchList } = useGetData<LocationStockRow[]>(
     `/houses/${houseId}/stock`,
     ["houses", houseId, "stock"],
     { enabled: open }
@@ -44,6 +44,8 @@ export function HouseStockDialog({ houseId, houseName, open, onOpenChange }: Hou
           rows={stock ?? []}
           rowKey={(row) => row.item_id}
           isLoading={isLoading}
+          error={listError}
+          onRetry={refetchList}
           empty={{ icon: Package, title: "Nothing on hand here yet" }}
         />
       </DialogContent>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,7 @@ export function PaySupplierDialog({ supplierId, supplierName, open, onOpenChange
           </DialogDescription>
         </DialogHeader>
         {error ? (
-          <p className="text-sm text-destructive">{error.message}</p>
+          <Alert title="Couldn't load what's owed">{error.message}</Alert>
         ) : dues ? (
           <PayForm supplierId={supplierId} supplierName={supplierName} dues={dues} onDone={() => onOpenChange(false)} />
         ) : (
@@ -79,7 +80,7 @@ function PayForm({ supplierId, supplierName, dues, onDone }: { supplierId: strin
           );
           onDone();
         },
-        onError: (error) => toast.error(Object.values(error.fields ?? {})[0] ?? error.message),
+        onError: (error) => toast.error(error.message),
       }
     );
   };
@@ -143,11 +144,7 @@ function PayForm({ supplierId, supplierName, dues, onDone }: { supplierId: strin
         <Input id="sp_note" value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
 
-      {tried && problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {tried && problem && <Alert>{problem}</Alert>}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           Cancel

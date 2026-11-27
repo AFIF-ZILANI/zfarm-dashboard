@@ -23,7 +23,7 @@ export function AdminsListPage() {
   const [reset, setReset] = useState<TempCredentials | null>(null);
   const { confirm, confirmDialog } = useConfirm();
 
-  const { data, isLoading } = useGetData<Paginated<Admin>>("/admins?limit=100", ["admins"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Admin>>("/admins?limit=100", ["admins"]);
 
   const deactivate = usePostData<Admin, string>((id) => `/admins/${id}/deactivate`, ["admins"]);
   const reactivate = usePostData<Admin, string>((id) => `/admins/${id}/reactivate`, ["admins"]);
@@ -112,9 +112,9 @@ export function AdminsListPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Total admins" value={totalAdmins} icon={ShieldCheck} isLoading={isLoading} />
-        <KPICard label="Active" value={activeAdmins} icon={CheckCircle2} isLoading={isLoading} />
-        <KPICard label="Inactive" value={inactiveAdmins} icon={XCircle} isLoading={isLoading} />
+        <KPICard label="Total admins" value={totalAdmins} icon={ShieldCheck} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Active" value={activeAdmins} icon={CheckCircle2} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Inactive" value={inactiveAdmins} icon={XCircle} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex items-center justify-end">
@@ -130,6 +130,9 @@ export function AdminsListPage() {
         totalCount={data?.total}
         rowKey={(a) => a.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="admins"
         empty={{
           icon: ShieldCheck,
           title: "No admins yet",

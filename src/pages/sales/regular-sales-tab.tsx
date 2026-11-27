@@ -30,7 +30,7 @@ export function RegularSalesTab() {
   if (kindFilter !== "ALL") query.set("kind", kindFilter);
   if (dateFrom) query.set("date_from", dateFrom);
   if (dateTo) query.set("date_to", dateTo + "T23:59:59.999Z");
-  const { data, isLoading } = useGetData<Paginated<Sale>>(`/sales?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Sale>>(`/sales?${query}`, [
     "sales",
     kindFilter,
     categoryFilter,
@@ -232,6 +232,11 @@ export function RegularSalesTab() {
         totalCount={data?.total}
         rowKey={(s) => s.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={categoryFilter !== "ALL" || kindFilter !== "ALL" || dateFrom !== "" || dateTo !== ""}
+        onClearFilters={() => { setCategoryFilter("ALL"); setKindFilter("ALL"); setDateFrom(""); setDateTo(""); }}
+        noun="sales"
         onRowClick={(s) => navigate(`/sales/${s.id}`)}
         footer={
           data && data.total > sales.length

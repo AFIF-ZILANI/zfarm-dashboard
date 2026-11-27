@@ -1,4 +1,5 @@
-import { AlertCircle, BarChart3 } from "lucide-react";
+import { BarChart3 } from "lucide-react";
+import { LoadError } from "@/components/shared/load-error";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,7 @@ import type { StockValueByCategoryRow } from "@/pages/analytics/types";
 
 /** Current on-hand value -- a snapshot, not a trend, so no day range. */
 export function StockValueByCategoryChart() {
-  const { data, isLoading, isError } = useGetData<StockValueByCategoryRow[]>(
+  const { data, isLoading, isError, error, refetch } = useGetData<StockValueByCategoryRow[]>(
     "/analytics/inventory/stock-value-by-category",
     ["analytics", "inventory", "stock-value-by-category"]
   );
@@ -32,7 +33,7 @@ export function StockValueByCategoryChart() {
       <CardContent>
         {isLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
         {!isLoading && isError && (
-          <EmptyState icon={AlertCircle} title="Couldn't load this chart" description="Try refreshing the page." />
+          <LoadError compact what="this chart" error={error} onRetry={refetch} />
         )}
         {!isLoading && !isError && rows.length === 0 && (
           <EmptyState

@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -202,11 +203,7 @@ export function ItemUnitsCard({
               </>
             )}
           </div>
-          {stagedError && (
-            <p role="alert" className="text-xs text-destructive">
-              {stagedError}
-            </p>
-          )}
+          {stagedError && <Alert>{stagedError}</Alert>}
         </div>
       </CardContent>
     </Card>

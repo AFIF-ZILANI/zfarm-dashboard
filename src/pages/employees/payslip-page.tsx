@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { LoadError } from "@/components/shared/load-error";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ export function PayslipPage() {
   usePageTitle("Payslip");
   const sheet = useRef<HTMLElement>(null);
 
-  const { data: slip, isLoading } = useGetData<Payslip>(
+  const { data: slip, isLoading, error: loadError, refetch: reload } = useGetData<Payslip>(
     `/payroll-records/${payrollId}/payslip`,
     ["payslip", payrollId ?? ""]
   );
@@ -59,13 +60,18 @@ export function PayslipPage() {
     rolesData?.results.find((r) => r.code === slip?.employee.role)?.label ??
     (slip ? (EMPLOYEE_ROLE_LABELS[slip.employee.role as EmployeeRole] ?? slip.employee.role) : "");
 
-  if (isLoading || !slip) {
+  if (isLoading) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-96 w-full max-w-2xl" />
       </div>
     );
+  }
+
+  // A 404 or a failed load used to leave the skeleton up forever.
+  if (loadError || !slip) {
+    return <LoadError what="this payslip" error={loadError} onRetry={reload} back={{ label: "Back to the employee", onClick: () => navigate(`/employees/${id}`) }} />;
   }
 
   const month = new Date(slip.month).toLocaleDateString(undefined, {

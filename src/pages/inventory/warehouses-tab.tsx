@@ -13,7 +13,7 @@ export function WarehousesTab() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingWarehouse, setEditingWarehouse] = useState<Warehouse | undefined>(undefined);
 
-  const { data, isLoading } = useGetData<Paginated<Warehouse>>("/warehouses?limit=100", ["warehouses"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Warehouse>>("/warehouses?limit=100", ["warehouses"]);
   const totalWarehouses = data?.total ?? data?.results.length ?? 0;
 
   // Only rows holding stock count; DISPOSAL/untagged are already excluded server-side.
@@ -94,7 +94,7 @@ export function WarehousesTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Warehouses" value={totalWarehouses} icon={WarehouseIcon} isLoading={isLoading} />
+        <KPICard label="Warehouses" value={totalWarehouses} icon={WarehouseIcon} isLoading={isLoading} isError={!!listError} />
         <KPICard label="Items in warehouses" value={itemsInWarehouses} hint="distinct items with stock" icon={Package} isLoading={stockLoading} isError={stockError} />
         <KPICard label="Items in houses" value={itemsInHouses} hint="stock already moved out to houses" icon={Home} isLoading={stockLoading} isError={stockError} />
         <KPICard label="Stock lines" value={inWarehouses.length} hint="item + warehouse balances" icon={Layers} isLoading={stockLoading} isError={stockError} />
@@ -114,6 +114,9 @@ export function WarehousesTab() {
         rows={data?.results ?? []}
         rowKey={(w) => w.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="warehouses"
         empty={{
           icon: WarehouseIcon,
           title: "No warehouses yet",

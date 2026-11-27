@@ -1,10 +1,10 @@
 import { useState } from "react";
+import { LoadError } from "@/components/shared/load-error";
 import { useNavigate, useParams } from "react-router";
-import { AlertCircle, ArrowLeft, Bird, CreditCard } from "lucide-react";
+import { ArrowLeft, Bird, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/shared/empty-state";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
@@ -26,6 +26,8 @@ export function BirdSaleDetailPage() {
     data: sale,
     isLoading,
     isError,
+    error,
+    refetch,
   } = useGetData<BirdSale>(`/bird-sales/${id}`, ["bird-sales", id]);
   usePageTitle(sale ? `Bird sale · ${formatDate(sale.sale_date)}` : "Bird sale");
 
@@ -60,17 +62,12 @@ export function BirdSaleDetailPage() {
   // both land here. The old `isLoading || !sale` guard showed a skeleton forever.
   if (isError || !sale) {
     return (
-      <div className="flex flex-col gap-4">
-        <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales?tab=birds")}>
-          <ArrowLeft />
-          Back to sales
-        </Button>
-        <EmptyState
-          icon={AlertCircle}
-          title="Couldn't load this bird sale"
-          description="It may have been removed, or the link is wrong."
-        />
-      </div>
+      <LoadError
+        what="this bird sale"
+        error={error}
+        onRetry={refetch}
+        back={{ label: "Back to sales", onClick: () => navigate("/sales?tab=birds") }}
+      />
     );
   }
 

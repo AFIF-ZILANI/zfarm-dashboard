@@ -53,7 +53,7 @@ export function LookupManagerCard({ title, singular, endpoint, queryKey, icon: I
   const [label, setLabel] = useState("");
   const { confirm, confirmDialog } = useConfirm();
 
-  const { data, isLoading } = useGetData<Paginated<LookupRow>>(`${endpoint}?limit=1000`, [queryKey]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<LookupRow>>(`${endpoint}?limit=1000`, [queryKey]);
   const rows = data?.results ?? [];
 
   const create = usePostData<LookupRow, { label: string }>(endpoint, [queryKey]);
@@ -187,6 +187,8 @@ export function LookupManagerCard({ title, singular, endpoint, queryKey, icon: I
           rows={rows}
           rowKey={(r) => r.id}
           isLoading={isLoading}
+          error={listError}
+          onRetry={refetchList}
           empty={{ icon: Icon, title: `No ${title.toLowerCase()} yet`, description: "Add your first one." }}
         />
       </CardContent>

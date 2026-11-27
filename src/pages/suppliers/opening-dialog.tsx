@@ -50,7 +50,7 @@ function OpeningForm({ supplier, onOpenChange }: Props) {
               toast.success("Old balance saved");
               onOpenChange(false);
             },
-            onError: (error) => toast.error(Object.values(error.fields ?? {})[0] ?? error.message),
+            onError: (error) => toast.error(error.message),
           }
         );
       }}

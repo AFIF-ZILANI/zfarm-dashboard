@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -318,7 +319,7 @@ export function PurchaseCreatePage() {
       },
       onError: (error) => {
         // The field reason (e.g. a charge's missing account), not just "Validation failed".
-        toast.error(error.fieldError("purchase_date") ?? Object.values(error.fields ?? {})[0] ?? error.message);
+        toast.error(error.message);
       },
     });
   };
@@ -330,10 +331,11 @@ export function PurchaseCreatePage() {
         Back to purchases
       </Button>
 
-      {admin.length === 0 && (
-        <p className="text-sm text-destructive">
-          No admins yet — add one on the Admins page before recording a purchase.
-        </p>
+      {/* Only once the list has loaded: while it loads, an empty list isn't "no admins". */}
+      {admins && admin.length === 0 && (
+        <Alert tone="warning" title="No admins yet">
+          Add one on the Admins page before recording a purchase.
+        </Alert>
       )}
 
       <form className="flex flex-col gap-6" onSubmit={handleSubmit(onSubmit)}>
@@ -669,7 +671,7 @@ export function PurchaseCreatePage() {
                 <Label>Note (optional)</Label>
                 <Input value={payment.note} onChange={(e) => setPayment((p) => ({ ...p, note: e.target.value }))} />
               </div>
-              {paymentError && <p className="col-span-2 text-xs text-destructive">{paymentError}</p>}
+              {paymentError && <Alert className="col-span-2">{paymentError}</Alert>}
             </CardContent>
           )}
         </Card>
@@ -757,7 +759,7 @@ export function PurchaseCreatePage() {
                   cost (+{((chargesTotal / subtotalPreview) * 100).toFixed(1)}% on each item)
                 </p>
               )}
-              {chargeError && <p className="text-xs text-destructive">{chargeError}</p>}
+              {chargeError && <Alert>{chargeError}</Alert>}
             </CardContent>
           )}
         </Card>
@@ -766,7 +768,7 @@ export function PurchaseCreatePage() {
           <Button type="button" variant="outline" onClick={() => navigate("/purchases")}>
             Cancel
           </Button>
-          <Button type="submit" disabled={isSubmitting || admin.length === 0}>
+          <Button type="submit" disabled={isSubmitting || (!!admins && admin.length === 0)}>
             {isSubmitting && <Loader2 className="animate-spin" />}
             Record purchase
           </Button>

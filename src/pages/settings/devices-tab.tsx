@@ -37,7 +37,7 @@ export function DevicesTab() {
   const [profileId, setProfileId] = useState("");
   const [issued, setIssued] = useState<PairingCode | null>(null);
 
-  const { data, isLoading, isError } = useGetData<Device[]>("/devices", ["devices"]);
+  const { data, isLoading, error: listError, refetch: refetchList, isError } = useGetData<Device[]>("/devices", ["devices"]);
   const createCode = usePostData<PairingCode, { profile_id: string }>(
     "/devices/pairing-codes",
     ["devices"]
@@ -130,6 +130,8 @@ export function DevicesTab() {
         rows={devices}
         rowKey={(d) => d.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
         empty={{
           icon: Smartphone,
           title: isError ? "Couldn't load devices" : "No devices paired yet",

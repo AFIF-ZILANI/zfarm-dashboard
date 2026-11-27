@@ -30,7 +30,7 @@ export function StockAllocationTab() {
   const query = new URLSearchParams({ page: String(page), limit: String(pageSize) });
   if (houseFilter !== "ALL") query.set("house_id", houseFilter);
   if (typeFilter !== "ALL") query.set("type", typeFilter);
-  const { data, isLoading } = useGetData<Paginated<StockHouseAllocationEntry>>(
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<StockHouseAllocationEntry>>(
     `/stock-house-allocations?${query}`,
     ["stock-house-allocations", houseFilter, typeFilter, page, pageSize]
   );
@@ -130,6 +130,11 @@ export function StockAllocationTab() {
         rows={data?.results ?? []}
         rowKey={(e) => e.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={houseFilter !== "ALL" || typeFilter !== "ALL"}
+        onClearFilters={() => { setHouseFilter("ALL"); setTypeFilter("ALL"); }}
+        noun="stock allocations"
         empty={{
           icon: Route,
           title: "No stock allocations yet",

@@ -1,4 +1,5 @@
-import { AlertCircle, BarChart3 } from "lucide-react";
+import { BarChart3 } from "lucide-react";
+import { LoadError } from "@/components/shared/load-error";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +20,7 @@ import type { ConsumptionByCategoryRow } from "@/pages/analytics/types";
 type ConsumptionByCategoryChartProps = { days: number };
 
 export function ConsumptionByCategoryChart({ days }: ConsumptionByCategoryChartProps) {
-  const { data, isLoading, isError } = useGetData<ConsumptionByCategoryRow[]>(
+  const { data, isLoading, isError, error, refetch } = useGetData<ConsumptionByCategoryRow[]>(
     `/analytics/inventory/consumption-by-category?days=${days}`,
     ["analytics", "inventory", "consumption-by-category", days]
   );
@@ -33,7 +34,7 @@ export function ConsumptionByCategoryChart({ days }: ConsumptionByCategoryChartP
       <CardContent>
         {isLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
         {!isLoading && isError && (
-          <EmptyState icon={AlertCircle} title="Couldn't load this chart" description="Try refreshing the page." />
+          <LoadError compact what="this chart" error={error} onRetry={refetch} />
         )}
         {!isLoading && !isError && rows.length === 0 && (
           <EmptyState

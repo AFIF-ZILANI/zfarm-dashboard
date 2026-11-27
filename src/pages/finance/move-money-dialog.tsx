@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,7 @@ function MoveForm({ ask, spendable, onClose }: { ask: MoveAsk; spendable: number
           toast.success(`${formatTk(value)} moved ${back ? "back from" : "to"} ${ask.account}`);
           onClose();
         },
-        onError: (error) => toast.error(Object.values(error.fields ?? {})[0] ?? error.message),
+        onError: (error) => toast.error(error.message),
       }
     );
   };
@@ -96,11 +97,7 @@ function MoveForm({ ask, spendable, onClose }: { ask: MoveAsk; spendable: number
         </div>
       </div>
       {warning && <p className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">{warning}</p>}
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <Alert>{problem}</Alert>}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
           Cancel

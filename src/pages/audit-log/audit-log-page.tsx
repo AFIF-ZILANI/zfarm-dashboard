@@ -22,7 +22,7 @@ export function AuditLogPage() {
   if (tableName !== "ALL") query.set("table_name", tableName);
   if (action !== "ALL") query.set("action", action);
 
-  const { data, isLoading } = useGetData<Paginated<AuditLogEntry>>(`/audit-logs?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<AuditLogEntry>>(`/audit-logs?${query}`, [
     "audit-logs",
     tableName,
     action,
@@ -80,6 +80,11 @@ export function AuditLogPage() {
         totalCount={data?.total}
         rowKey={(e) => e.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={tableName !== "ALL" || action !== "ALL"}
+        onClearFilters={() => { setTableName("ALL"); setAction("ALL"); }}
+        noun="audit history"
         onRowClick={(e) => setSelected(e)}
         empty={{
           icon: History,

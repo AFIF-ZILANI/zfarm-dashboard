@@ -32,7 +32,7 @@ export function PurchasesListPage() {
   if (categoryFilter !== "ALL") query.set("item_category", categoryFilter);
   if (dateFrom) query.set("date_from", dateFrom);
   if (dateTo) query.set("date_to", dateTo + "T23:59:59.999Z");
-  const { data, isLoading } = useGetData<Paginated<Purchase>>(`/purchases?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Purchase>>(`/purchases?${query}`, [
     "purchases",
     supplierFilter,
     categoryFilter,
@@ -176,6 +176,11 @@ export function PurchasesListPage() {
         totalCount={data?.total}
         rowKey={(p) => p.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={supplierFilter !== "ALL" || categoryFilter !== "ALL" || dateFrom !== "" || dateTo !== ""}
+        onClearFilters={() => { setSupplierFilter("ALL"); setCategoryFilter("ALL"); setDateFrom(""); setDateTo(""); }}
+        noun="purchases"
         onRowClick={(p) => navigate(`/purchases/${p.id}`)}
         empty={{
           icon: Receipt,

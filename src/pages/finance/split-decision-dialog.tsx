@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,7 @@ function Decision({ batch, overview, onClose }: { batch: SplitWaiting; overview:
         },
         onError: (error) => {
           refresh(); // most likely the figures changed: show the new ones
-          toast.error(Object.values(error.fields ?? {})[0] ?? error.message);
+          toast.error(error.message);
         },
       }
     );
@@ -129,11 +130,7 @@ function Decision({ batch, overview, onClose }: { batch: SplitWaiting; overview:
             {field("owner", "Owner", s.owner)}
             {field("tax", "Tax, inside the reserve", s.tax, "Kept for tax, never used for a loss")}
           </div>
-          {problem && (
-            <p role="alert" className="text-sm text-destructive">
-              {problem}
-            </p>
-          )}
+          {problem && <Alert>{problem}</Alert>}
         </>
       )}
 

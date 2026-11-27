@@ -24,7 +24,7 @@ export function BonusEventDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: event } = useGetData<BonusEventDetail>(`/bonus-events/${id}`, ["bonus-events", id]);
-  const { data: proposal, isLoading: proposalLoading } = useGetData<Proposal>(
+  const { data: proposal, isLoading: proposalLoading, error: proposalError, refetch: refetchProposal } = useGetData<Proposal>(
     `/bonus-events/${id}/proposal`,
     ["bonus-events", id, "proposal"],
     { enabled: !!id },
@@ -177,6 +177,8 @@ export function BonusEventDetailPage() {
             rows={open}
             rowKey={(r) => r.employee_id}
             isLoading={proposalLoading}
+            error={proposalError}
+            onRetry={refetchProposal}
             selectedIds={selectedIds}
             onSelectedIdsChange={setSelection}
             empty={{

@@ -36,7 +36,7 @@ function Form({ ask, onClose }: { ask: ReasonAsk; onClose: () => void }) {
               toast.success(ask.done);
               onClose();
             },
-            onError: (error) => toast.error(Object.values(error.fields ?? {})[0] ?? error.message),
+            onError: (error) => toast.error(error.message),
           }
         );
       }}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LoadError } from "@/components/shared/load-error";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Banknote, HandCoins, Mail, MapPin, Package, Pencil, Phone, Wallet } from "lucide-react";
 import { toast } from "sonner";
@@ -25,7 +26,7 @@ export function SupplierDetailPage() {
   const navigate = useNavigate();
   const [editOpen, setEditOpen] = useState(false);
 
-  const { data: supplier, isLoading } = useGetData<Supplier>(`/suppliers/${id}`, ["suppliers", id]);
+  const { data: supplier, isLoading, error: loadError, refetch: reload } = useGetData<Supplier>(`/suppliers/${id}`, ["suppliers", id]);
   usePageTitle(supplier?.profile.name ?? "Supplier");
 
   const { data: balances, isError: balancesError } = useGetData<SupplierBalance[]>("/suppliers/balances", ["suppliers", "balances"]);
@@ -50,13 +51,18 @@ export function SupplierDetailPage() {
     });
   };
 
-  if (isLoading || !supplier) {
+  if (isLoading) {
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-40 w-full" />
       </div>
     );
+  }
+
+  // A 404 or a failed load used to leave the skeleton up forever.
+  if (loadError || !supplier) {
+    return <LoadError what="this supplier" error={loadError} onRetry={reload} back={{ label: "Back to suppliers", onClick: () => navigate("/suppliers") }} />;
   }
 
   const { tone, label } = activeStatus(supplier.is_active);

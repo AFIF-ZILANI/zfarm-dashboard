@@ -24,7 +24,7 @@ export function DepreciationTab() {
   if (assetId !== "ALL") query.set("asset_id", assetId);
   if (batchId !== "ALL") query.set("batch_id", batchId);
 
-  const { data, isLoading } = useGetData<Paginated<AssetDepreciation>>(`/asset-depreciations?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<AssetDepreciation>>(`/asset-depreciations?${query}`, [
     "asset-depreciations",
     assetId,
     batchId,
@@ -109,6 +109,11 @@ export function DepreciationTab() {
         totalCount={data?.total}
         rowKey={(d) => d.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={assetId !== "ALL" || batchId !== "ALL"}
+        onClearFilters={() => { setAssetId("ALL"); setBatchId("ALL"); }}
+        noun="depreciation"
         empty={{
           icon: TrendingDown,
           title: "No depreciation recorded yet",
@@ -124,7 +129,7 @@ const ASSET_TONE = { ACTIVE: "success", RETIRED: "neutral", DISPOSED: "neutral" 
 
 /** Each piece of equipment: what it cost, how much of it the batches have used up, and what's left. */
 function AssetRegister() {
-  const { data, isLoading } = useGetData<Paginated<Asset>>("/assets?limit=100", ["assets", "register"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Asset>>("/assets?limit=100", ["assets", "register"]);
   const rows = (data?.results ?? []).map((a) => {
     const cost = parseFloat(a.purchase_cost);
     const used = (a.depreciations ?? []).reduce((sum, d) => sum + parseFloat(d.amount), 0);
@@ -182,9 +187,9 @@ function AssetRegister() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-3">
-        <KPICard label="Equipment cost" money={totals.cost} icon={Wrench} isLoading={isLoading} hint={`${rows.length} asset${rows.length === 1 ? "" : "s"}`} />
-        <KPICard label="Charged to batches" money={totals.used} icon={TrendingDown} isLoading={isLoading} hint="Through depreciation at batch close" />
-        <KPICard label="Value left in use" money={totals.left} icon={Wrench} isLoading={isLoading} hint="Active assets only" />
+        <KPICard label="Equipment cost" money={totals.cost} icon={Wrench} isLoading={isLoading} isError={!!listError} hint={`${rows.length} asset${rows.length === 1 ? "" : "s"}`} />
+        <KPICard label="Charged to batches" money={totals.used} icon={TrendingDown} isLoading={isLoading} isError={!!listError} hint="Through depreciation at batch close" />
+        <KPICard label="Value left in use" money={totals.left} icon={Wrench} isLoading={isLoading} isError={!!listError} hint="Active assets only" />
       </div>
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-3">
@@ -204,6 +209,9 @@ function AssetRegister() {
             rows={rows}
             rowKey={(a) => a.id}
             isLoading={isLoading}
+            error={listError}
+            onRetry={refetchList}
+            noun="assets"
             empty={{ icon: Wrench, title: "No assets registered", description: "Register equipment from Inventory, Assets." }}
           />
         </CardContent>

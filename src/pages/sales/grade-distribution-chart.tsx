@@ -1,4 +1,5 @@
-import { AlertCircle, PieChart } from "lucide-react";
+import { PieChart } from "lucide-react";
+import { LoadError } from "@/components/shared/load-error";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +18,7 @@ const GRADE_COLOR: Record<string, string> = {
 type GradeDistributionChartProps = { days: number };
 
 export function GradeDistributionChart({ days }: GradeDistributionChartProps) {
-  const { data, isLoading, isError } = useGetData<GradeDistributionRow[]>(
+  const { data, isLoading, isError, error, refetch } = useGetData<GradeDistributionRow[]>(
     `/analytics/sales/grade-distribution?days=${days}`,
     ["analytics", "sales", "grade-distribution", days]
   );
@@ -31,7 +32,7 @@ export function GradeDistributionChart({ days }: GradeDistributionChartProps) {
       <CardContent>
         {isLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
         {!isLoading && isError && (
-          <EmptyState icon={AlertCircle} title="Couldn't load this chart" description="Try refreshing the page." />
+          <LoadError compact what="this chart" error={error} onRetry={refetch} />
         )}
         {!isLoading && !isError && rows.length === 0 && (
           <EmptyState

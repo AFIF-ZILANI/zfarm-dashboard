@@ -18,7 +18,7 @@ import type { Supplier } from "@/pages/suppliers/types";
 export function PaymentsTab() {
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { data, isLoading } = useGetData<Paginated<Payment>>("/payments?limit=100", ["payments"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Payment>>("/payments?limit=100", ["payments"]);
   const { data: purchases } = useGetData<Paginated<Purchase>>("/purchases?limit=100", ["purchases"]);
   const { data: sales } = useGetData<Paginated<Sale>>("/sales?limit=100", ["sales"]);
   const { data: birdSales } = useGetData<Paginated<BirdSale>>("/bird-sales?limit=100", ["bird-sales"]);
@@ -92,9 +92,9 @@ export function PaymentsTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Total payments" value={data?.total ?? payments.length} icon={Receipt} isLoading={isLoading} />
-        <KPICard label="Total incoming" money={totalIncoming} icon={ArrowDownLeft} isLoading={isLoading} />
-        <KPICard label="Total outgoing" money={totalOutgoing} icon={ArrowUpRight} isLoading={isLoading} />
+        <KPICard label="Total payments" value={data?.total ?? payments.length} icon={Receipt} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Total incoming" money={totalIncoming} icon={ArrowDownLeft} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Total outgoing" money={totalOutgoing} icon={ArrowUpRight} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex justify-end">
@@ -110,6 +110,9 @@ export function PaymentsTab() {
         totalCount={data && data.total - (payments.length - rows.length)}
         rowKey={(p) => p.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="payments"
         empty={{
           icon: Wallet,
           title: "No payments recorded yet",

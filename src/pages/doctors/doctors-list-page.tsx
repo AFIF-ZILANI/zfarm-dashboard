@@ -18,7 +18,7 @@ export function DoctorsListPage() {
   const [editing, setEditing] = useState<Doctor | undefined>(undefined);
 
   // limit=100 (the API max) doubles as "fetch everything": a farm works with a handful of vets.
-  const { data, isLoading } = useGetData<Paginated<Doctor>>("/doctors?limit=100", ["doctors"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Doctor>>("/doctors?limit=100", ["doctors"]);
   const doctors = data?.results ?? [];
   const active = doctors.filter((d) => d.profile.is_active).length;
   const totalTreatments = doctors.reduce((sum, d) => sum + treatments(d), 0);
@@ -71,9 +71,9 @@ export function DoctorsListPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Doctors" value={data?.total ?? doctors.length} icon={Stethoscope} isLoading={isLoading} />
-        <KPICard label="Active" value={active} icon={CheckCircle2} isLoading={isLoading} />
-        <KPICard label="Treatments recorded" value={totalTreatments} icon={Syringe} isLoading={isLoading} />
+        <KPICard label="Doctors" value={data?.total ?? doctors.length} icon={Stethoscope} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Active" value={active} icon={CheckCircle2} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Treatments recorded" value={totalTreatments} icon={Syringe} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex items-center justify-end">
@@ -89,6 +89,9 @@ export function DoctorsListPage() {
         totalCount={data?.total}
         rowKey={(d) => d.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        noun="doctors"
         onRowClick={open}
         empty={{
           icon: Stethoscope,

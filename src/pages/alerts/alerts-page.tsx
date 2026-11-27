@@ -34,7 +34,7 @@ export function AlertsPage() {
   if (levelFilter !== "ALL") query.set("level", levelFilter);
   if (statusFilter !== "ALL") query.set("status", statusFilter);
 
-  const { data, isLoading } = useGetData<Paginated<Alert>>(`/alerts?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Alert>>(`/alerts?${query}`, [
     "alerts",
     typeFilter,
     levelFilter,
@@ -100,7 +100,7 @@ export function AlertsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Active alerts" value={statusFilter === "ACTIVE" ? alerts.length : "—"} icon={AlertTriangle} isLoading={isLoading} />
+        <KPICard label="Active alerts" value={statusFilter === "ACTIVE" ? alerts.length : "—"} icon={AlertTriangle} isLoading={isLoading} isError={!!listError} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -158,6 +158,10 @@ export function AlertsPage() {
         totalCount={data?.total}
         rowKey={(a) => a.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={typeFilter !== "ALL" || levelFilter !== "ALL"}
+        onClearFilters={() => { setTypeFilter("ALL"); setLevelFilter("ALL"); }}
         empty={{
           icon: AlertTriangle,
           title: statusFilter === "ACTIVE" ? "No active alerts — everything's within normal range." : "No alerts found",

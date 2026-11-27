@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ export function UseAdvanceDialog({ supplierId, supplierName, open, onOpenChange 
           </DialogDescription>
         </DialogHeader>
         {error ? (
-          <p className="text-sm text-destructive">{error.message}</p>
+          <Alert title="Couldn't load what's owed">{error.message}</Alert>
         ) : dues ? (
           <UseAdvanceForm supplierId={supplierId} dues={dues} onDone={() => onOpenChange(false)} />
         ) : (
@@ -60,7 +61,7 @@ function UseAdvanceForm({ supplierId, dues, onDone }: { supplierId: string; dues
           toast.success(`${formatTk(used)} of the advance used`);
           onDone();
         },
-        onError: (error) => toast.error(Object.values(error.fields ?? {})[0] ?? error.message),
+        onError: (error) => toast.error(error.message),
       }
     );
   };
@@ -83,11 +84,7 @@ function UseAdvanceForm({ supplierId, dues, onDone }: { supplierId: string; dues
         )}
       </p>
       <SplitFields dues={dues} split={split} />
-      {tried && problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {tried && problem && <Alert>{problem}</Alert>}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           Cancel

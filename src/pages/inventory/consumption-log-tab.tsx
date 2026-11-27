@@ -38,7 +38,7 @@ export function ConsumptionLogTab() {
   if (itemFilter !== "ALL") query.set("item_id", itemFilter);
   if (occurredFrom) query.set("occurred_from", occurredFrom);
   if (occurredTo) query.set("occurred_to", occurredTo);
-  const { data, isLoading } = useGetData<Paginated<Consumption>>(`/consumptions?${query}`, [
+  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Consumption>>(`/consumptions?${query}`, [
     "consumptions",
     batchFilter,
     houseFilter,
@@ -217,6 +217,11 @@ export function ConsumptionLogTab() {
         totalCount={data?.total}
         rowKey={(c) => c.id}
         isLoading={isLoading}
+        error={listError}
+        onRetry={refetchList}
+        filtered={batchFilter !== "ALL" || houseFilter !== "ALL" || itemFilter !== "ALL" || occurredFrom !== "" || occurredTo !== ""}
+        onClearFilters={() => { setBatchFilter("ALL"); setHouseFilter("ALL"); setItemFilter("ALL"); setOccurredFrom(""); setOccurredTo(""); }}
+        noun="consumption"
         empty={{
           icon: ListTree,
           title: "No consumption recorded yet",
