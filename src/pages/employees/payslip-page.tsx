@@ -5,7 +5,7 @@ import { ArrowLeft, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, useAllRows } from "@/lib/api";
 import { printSheet } from "@/lib/print";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import {
@@ -52,10 +52,7 @@ export function PayslipPage() {
   // database is authoritative for the role's label (a rename in Settings must
   // show up on a document an employee reads as proof of their pay); the
   // hardcoded map is only the fallback for a code it hasn't returned.
-  const { data: rolesData } = useGetData<Paginated<EmployeeRoleConfig>>(
-    "/employee-roles?limit=100",
-    ["employee-roles"]
-  );
+  const { data: rolesData } = useAllRows<EmployeeRoleConfig>("/employee-roles");
   const roleLabel =
     rolesData?.results.find((r) => r.code === slip?.employee.role)?.label ??
     (slip ? (EMPLOYEE_ROLE_LABELS[slip.employee.role as EmployeeRole] ?? slip.employee.role) : "");

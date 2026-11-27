@@ -16,7 +16,7 @@ import { ImageUpload, type UploadedImage } from "@/components/shared/image-uploa
 import { PhoneInput } from "@/components/shared/phone-input";
 import { toE164, toLocalDigits } from "@/lib/phone";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, usePatchData, usePostData, type Paginated } from "@/lib/api";
+import { useGetData, usePatchData, usePostData, useAllRows } from "@/lib/api";
 import { formatTk } from "@/lib/utils";
 import { TempPasswordDialog, type TempCredentials } from "@/components/shared/temp-password-dialog";
 import {
@@ -265,10 +265,7 @@ export function EmployeeFormPage() {
   // A deactivated role is still a real fact about their pay; hiding it would
   // make the form lie about who they are. New hires only ever see active ones,
   // since employee is undefined until isEdit resolves it.
-  const { data: rolesData } = useGetData<Paginated<EmployeeRoleConfig>>(
-    "/employee-roles?limit=100",
-    ["employee-roles"]
-  );
+  const { data: rolesData } = useAllRows<EmployeeRoleConfig>("/employee-roles");
   const allRoles = rolesData?.results ?? [];
   const roles = allRoles.filter((r) => r.is_active || r.code === employee?.role);
   const roleCode = useWatch({ control, name: "role" });
@@ -289,7 +286,7 @@ export function EmployeeFormPage() {
     !!emergencyRelation && !RELATIONSHIPS.includes(emergencyRelation as (typeof RELATIONSHIPS)[number]);
 
   // Only active employees can vouch for a new hire, and nobody can refer themselves.
-  const { data: colleagues } = useGetData<Paginated<Employee>>("/employees?limit=100", ["employees"]);
+  const { data: colleagues } = useAllRows<Employee>("/employees");
   const referenceOptions = (colleagues?.results ?? []).filter(
     (c) => c.profile.is_active && c.id !== id
   );

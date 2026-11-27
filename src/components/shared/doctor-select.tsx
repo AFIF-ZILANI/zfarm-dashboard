@@ -1,5 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import type { Doctor } from "@/pages/batches/doctor-types";
 
 type DoctorSelectProps = {
@@ -12,7 +12,7 @@ type DoctorSelectProps = {
  * ActorSelect's structure, sourced from Doctors instead of Admins. Value is
  * Doctors.id (not the underlying Profile's id), matching doctor_id's FK. */
 export function DoctorSelect({ id, value, onChange }: DoctorSelectProps) {
-  const { data } = useGetData<Paginated<Doctor>>("/doctors?limit=100&is_active=true", ["doctors", "active"]);
+  const { data } = useAllRows<Doctor>("/doctors?is_active=true");
   const doctors = data?.results ?? [];
 
   return (

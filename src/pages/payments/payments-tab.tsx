@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { Purchase } from "@/pages/purchases/types";
@@ -18,16 +18,14 @@ import type { Supplier } from "@/pages/suppliers/types";
 export function PaymentsTab() {
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Payment>>("/payments?limit=100", ["payments"]);
-  const { data: purchases } = useGetData<Paginated<Purchase>>("/purchases?limit=100", ["purchases"]);
-  const { data: sales } = useGetData<Paginated<Sale>>("/sales?limit=100", ["sales"]);
-  const { data: birdSales } = useGetData<Paginated<BirdSale>>("/bird-sales?limit=100", ["bird-sales"]);
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?limit=100", ["batches"]);
-  const { data: instruments } = useGetData<Paginated<PaymentInstrument>>("/payment-instruments?limit=100", [
-    "payment-instruments",
-  ]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Payment>("/payments");
+  const { data: purchases } = useAllRows<Purchase>("/purchases");
+  const { data: sales } = useAllRows<Sale>("/sales");
+  const { data: birdSales } = useAllRows<BirdSale>("/bird-sales");
+  const { data: batches } = useAllRows<Batch>("/batches");
+  const { data: instruments } = useAllRows<PaymentInstrument>("/payment-instruments");
 
-  const { data: suppliers } = useGetData<Paginated<Supplier>>("/suppliers?limit=100", ["suppliers"]);
+  const { data: suppliers } = useAllRows<Supplier>("/suppliers");
 
   const instrumentLabel = (id: string | null) => instruments?.results.find((i) => i.id === id)?.label ?? "—";
 

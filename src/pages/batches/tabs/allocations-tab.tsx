@@ -3,7 +3,7 @@ import { ArrowLeftRight, ArrowRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 import type { Batch, BatchHouseAllocation } from "@/pages/batches/types";
 import { AllocationFormDialog } from "@/pages/batches/tabs/allocation-form-dialog";
@@ -11,10 +11,7 @@ import { AllocationFormDialog } from "@/pages/batches/tabs/allocation-form-dialo
 export function AllocationsTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<BatchHouseAllocation>>(
-    `/batch-house-allocations?batch_id=${batch.id}&limit=100`,
-    ["batch-house-allocations", batch.id]
-  );
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<BatchHouseAllocation>(`/batch-house-allocations?batch_id=${batch.id}`);
 
   // Every house this batch has ever touched appears in houseBalances (docs/PRD.md §6.2 notes) — enough for id -> name lookup here.
   const houseName = (id: string | null) => (id ? (batch.houseBalances.find((b) => b.house_id === id)?.house.name ?? id) : "Outside");

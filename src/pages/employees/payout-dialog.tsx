@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { fetchAllPages } from "@/lib/all-pages";
 import { Alert } from "@/components/ui/alert";
 import { toast } from "sonner";
 import {
@@ -13,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { apiFetch, useGetData, type Paginated } from "@/lib/api";
+import { apiFetch, useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import type { PaymentInstrument } from "@/pages/payments/types";
 import {
@@ -79,11 +80,7 @@ export function PayoutDialog({ open, onOpenChange, employeeId, record = null, bo
     setFromInstrumentId("");
   }
 
-  const { data: instruments } = useGetData<Paginated<PaymentInstrument>>(
-    "/payment-instruments?limit=100&is_active=true",
-    ["payment-instruments"],
-    { enabled: open }
-  );
+  const { data: instruments } = useAllRows<PaymentInstrument>("/payment-instruments?is_active=true", { enabled: open });
   const farmInstruments = instruments?.results ?? [];
 
   const { data: feeRates } = useGetData<PayoutFeeRates>(
@@ -105,8 +102,8 @@ export function PayoutDialog({ open, onOpenChange, employeeId, record = null, bo
     try {
       // Reuse an existing PENDING payout rather than creating a second one —
       // a payroll record or a bonus can only ever carry one.
-      const existing = await apiFetch<Paginated<{ id: string }>>(
-        `/payroll-payouts?employee_id=${employeeId}&limit=100`
+      const existing = await fetchAllPages<{ id: string }>(`/payroll-payouts?employee_id=${employeeId}`, (url) =>
+        apiFetch<Paginated<{ id: string }>>(url)
       );
       const found = (
         existing.results as Array<{

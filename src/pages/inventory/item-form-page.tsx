@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NumericInput } from "@/components/utils/NumaricInput";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useDelete, useGetData, usePatchData, usePostData, type ApiError, type Paginated } from "@/lib/api";
+import { useDelete, useGetData, usePatchData, usePostData, type ApiError, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import { optionalNumber } from "@/lib/zod-helpers";
 import { EMPTY_STAGED, draftProblem, isCustom, withStaged, type UnitDraft } from "@/pages/inventory/item-units";
@@ -132,13 +132,8 @@ export function ItemFormPage() {
     }
   }
 
-  const { data: organizations } = useGetData<Paginated<Organization>>("/organizations?limit=100", [
-    "organizations",
-  ]);
-  const { data: categories } = useGetData<Paginated<LookupRow>>(
-    "/item-categories?active=true&limit=100",
-    ["item-categories", "active"]
-  );
+  const { data: organizations } = useAllRows<Organization>("/organizations");
+  const { data: categories } = useAllRows<LookupRow>("/item-categories?active=true");
   const units = useUnits();
   const unitLabel = useUnitLabel();
   const originalUnits = (item?.itemUnits ?? []).map((u) => u.unit);

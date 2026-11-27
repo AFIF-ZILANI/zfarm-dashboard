@@ -31,7 +31,7 @@ import { useOutstanding } from "@/pages/sales/use-outstanding";
 import { FarmAccountSelect } from "@/components/shared/farm-account-select";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { NumericInput } from "@/components/utils/NumaricInput";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { useGetData, usePostData, useAllRows } from "@/lib/api";
 import { cn, formatDate, formatTk, humanizeEnum } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { Customer } from "@/pages/customers/types";
@@ -125,22 +125,22 @@ function useRefOptions(refType: PaymentRefType | undefined, keepRefId?: string):
   const { trueAmounts: trueBirdSale, isLoading: l2 } = useOutstanding("BIRD_SALE");
   const { trueAmounts: truePurchase, isLoading: l3 } = useOutstanding("PURCHASE");
   const { trueAmounts: trueExpense, isLoading: l4 } = useOutstanding("EXPENSE");
-  const { data: purchases, isLoading: l5 } = useGetData<Paginated<Purchase>>("/purchases?limit=100", ["purchases"], {
+  const { data: purchases, isLoading: l5 } = useAllRows<Purchase>("/purchases", {
     enabled: refType === "PURCHASE",
   });
-  const { data: sales, isLoading: l6 } = useGetData<Paginated<Sale>>("/sales?limit=100", ["sales"], {
+  const { data: sales, isLoading: l6 } = useAllRows<Sale>("/sales", {
     enabled: refType === "SALE",
   });
-  const { data: birdSales, isLoading: l7 } = useGetData<Paginated<BirdSale>>("/bird-sales?limit=100", ["bird-sales"], {
+  const { data: birdSales, isLoading: l7 } = useAllRows<BirdSale>("/bird-sales", {
     enabled: refType === "BIRD_SALE",
   });
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?limit=100", ["batches"], {
+  const { data: batches } = useAllRows<Batch>("/batches", {
     enabled: refType === "BIRD_SALE",
   });
-  const { data: expenses, isLoading: l8 } = useGetData<Paginated<Expense>>("/expenses?limit=100", ["expenses"], {
+  const { data: expenses, isLoading: l8 } = useAllRows<Expense>("/expenses", {
     enabled: refType === "EXPENSE",
   });
-  const { data: customers } = useGetData<Paginated<Customer>>("/customers?limit=100", ["customers"], {
+  const { data: customers } = useAllRows<Customer>("/customers", {
     enabled: refType === "SALE" || refType === "BIRD_SALE",
   });
   const customer = (id: string | null) =>
@@ -248,15 +248,8 @@ export function PaymentCreateDialog({ open, onOpenChange, defaultRefType, defaul
   // The part of this payment the bar can show -- capped at what is due, so an over-entry never overfills it.
   const thisPayment = selected ? Math.min(Math.max(0, amount), selected.due) : 0;
 
-  const { data: history } = useGetData<Paginated<Payment>>(
-    `/payments?ref_type=${refType}&ref_id=${refId}&limit=100`,
-    ["payments", "history", refType, refId],
-    { enabled: open && !!refType && !!refId },
-  );
-  const { data: accounts } = useGetData<Paginated<PaymentInstrument>>("/payment-instruments?limit=100", [
-    "payment-instruments",
-    "all",
-  ]);
+  const { data: history } = useAllRows<Payment>(`/payments?ref_type=${refType}&ref_id=${refId}`, { enabled: open && !!refType && !!refId },);
+  const { data: accounts } = useAllRows<PaymentInstrument>("/payment-instruments");
   // A draw leaves the farm's own money: the same warning as moving some to a fund.
   const draw = kind === "OWNER_DRAW";
   const { data: split } = useGetData<ProfitSplitOverview>("/profit-splits", ["profit-splits"], { enabled: open && draw });

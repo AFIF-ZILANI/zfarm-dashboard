@@ -11,7 +11,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { useGetData, usePostData, useAllRows } from "@/lib/api";
 import { formatTk } from "@/lib/utils";
 import type { Customer } from "@/pages/customers/types";
 import { CustomerFormDialog } from "@/pages/customers/customer-form-dialog";
@@ -29,16 +29,8 @@ export function CustomerDetailPage() {
   const { data: customer, isLoading, error: loadError, refetch: reload } = useGetData<Customer>(`/customers/${id}`, ["customers", id]);
   usePageTitle(customer?.profile.name ?? "Customer");
 
-  const { data: sales } = useGetData<Paginated<Sale>>(`/sales?customer_id=${id}&limit=100`, [
-    "sales",
-    "customer",
-    id,
-  ]);
-  const { data: birdSales } = useGetData<Paginated<BirdSale>>(`/bird-sales?customer_id=${id}&limit=100`, [
-    "bird-sales",
-    "customer",
-    id,
-  ]);
+  const { data: sales } = useAllRows<Sale>(`/sales?customer_id=${id}`);
+  const { data: birdSales } = useAllRows<BirdSale>(`/bird-sales?customer_id=${id}`);
 
   const deactivate = usePostData<Customer, void>(`/customers/${id}/deactivate`, ["customers"]);
   const reactivate = usePostData<Customer, void>(`/customers/${id}/reactivate`, ["customers"]);

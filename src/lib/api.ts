@@ -7,6 +7,7 @@ import {
   type UseQueryOptions,
 } from "@tanstack/react-query";
 import { createSendOnce } from "@/lib/send-once";
+import { fetchAllPages } from "@/lib/all-pages";
 import { friendlyErrorMessage, friendlyFieldMessage } from "@/lib/error-message";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5085/api";
@@ -197,4 +198,24 @@ export function useDelete<TData = unknown, TVars = unknown>(
   options?: MutationOpts<TData, TVars>
 ) {
   return useApiMutation<TData, TVars>("DELETE", endpoint, key, options);
+}
+
+/**
+ * Every row of a list endpoint (all pages), for dropdowns and name lookups -- `limit=100` alone silently
+ * dropped house #101, customer #101, item #101… The key starts with the endpoint's resource ("houses"), so the
+ * same mutations that refresh `["houses", …]` lists refresh this too; the same endpoint anywhere shares one cache.
+ * ponytail: sequential page fetches (rate limiter); a server-side search endpoint if lists reach the thousands.
+ */
+export function useAllRows<T extends { id: string }>(
+  endpoint: string,
+  options?: Omit<UseQueryOptions<Paginated<T>, ApiError>, "queryKey" | "queryFn">
+) {
+  const resource = endpoint.replace(/^\//, "").split(/[/?]/)[0];
+  return useQuery<Paginated<T>, ApiError>({
+    queryKey: [resource, "all-rows", endpoint],
+    queryFn: () => fetchAllPages<T>(endpoint, (url) => apiFetch<Paginated<T>>(url)),
+    // Pickers mount on every form open; a minute of freshness keeps that from refetching every page each time.
+    staleTime: 60_000,
+    ...options,
+  });
 }

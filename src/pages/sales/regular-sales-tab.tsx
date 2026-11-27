@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { PaginationBar } from "@/components/shared/pagination-bar";
+import { usePaging } from "@/lib/use-paging";
 import { useNavigate } from "react-router";
 import { CreditCard, Plus, Receipt, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +10,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { DateRangeFilter } from "@/pages/sales/date-range-filter";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { formatDate, formatTk, humanizeEnum } from "@/lib/utils";
 import { paymentStatus, type Sale, type SaleKind, type SalesSummary } from "@/pages/sales/types";
 import { SALE_KIND_LABEL, scanLabel } from "@/pages/sales/sale-kinds";
@@ -25,17 +27,23 @@ export function RegularSalesTab() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams();
   if (categoryFilter !== "ALL") query.set("item_category", categoryFilter);
   if (kindFilter !== "ALL") query.set("kind", kindFilter);
   if (dateFrom) query.set("date_from", dateFrom);
   if (dateTo) query.set("date_to", dateTo + "T23:59:59.999Z");
+  // Server-paged: these lists grow forever, and a 100-row cap hid everything older.
+  const paging = usePaging(String(query));
+  query.set("page", String(paging.page));
+  query.set("limit", String(paging.pageSize));
   const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Sale>>(`/sales?${query}`, [
     "sales",
     kindFilter,
     categoryFilter,
     dateFrom,
     dateTo,
+    paging.page,
+    paging.pageSize,
   ]);
 
   // KPI counts always reflect the unfiltered full set, not the currently-filtered view --
@@ -50,12 +58,9 @@ export function RegularSalesTab() {
   } = useGetData<SalesSummary>("/sales/summary", ["sales", "summary"]);
 
   // Sale's own `customer` relation has no name (see types.ts) — look it up separately.
-  const { data: customers } = useGetData<Paginated<Customer>>("/customers?limit=100", ["customers"]);
+  const { data: customers } = useAllRows<Customer>("/customers");
   const customerName = (id: string | null) => customers?.results.find((c) => c.id === id)?.profile.name ?? "—";
-  const { data: categories } = useGetData<Paginated<LookupRow>>("/item-categories?active=true&limit=100", [
-    "item-categories",
-    "active",
-  ]);
+  const { data: categories } = useAllRows<LookupRow>("/item-categories?active=true");
   const { trueAmounts } = useOutstanding("SALE");
 
   const sales = data?.results ?? [];
@@ -229,7 +234,7 @@ export function RegularSalesTab() {
       <DataTable
         columns={columns}
         rows={sales}
-        totalCount={data?.total}
+        paginate={false}
         rowKey={(s) => s.id}
         isLoading={isLoading}
         error={listError}
@@ -250,6 +255,17 @@ export function RegularSalesTab() {
           action: { label: "Record sale", onClick: () => navigate("/sales/new") },
         }}
       />
+
+      {data && (
+        <PaginationBar
+          page={data.page}
+          pageSize={paging.pageSize}
+          total={data.total}
+          totalPages={data.totalPages}
+          onPageChange={paging.setPage}
+          onPageSizeChange={paging.setPageSize}
+        />
+      )}
 
       <PaymentCreateDialog
         open={paymentSaleId !== null}

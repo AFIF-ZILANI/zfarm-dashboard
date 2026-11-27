@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useGetData, usePatchData, usePostData, type Paginated } from "@/lib/api";
+import { usePatchData, usePostData, useAllRows } from "@/lib/api";
 import { Checkbox } from "@/components/ui/checkbox";
 import { optionalNumber } from "@/lib/zod-helpers";
 import { HOUSE_TYPES, type House } from "@/pages/houses/types";
@@ -56,7 +56,7 @@ export function HouseFormDialog({ open, onOpenChange, house }: HouseFormDialogPr
   });
 
   // The other houses, for the water line picker; partners = houses already on this one's line.
-  const { data: allHouses } = useGetData<Paginated<House>>("/houses?is_active=true&limit=100", ["houses", "active"], {
+  const { data: allHouses } = useAllRows<House>("/houses?is_active=true", {
     enabled: open && isEdit,
   });
   const houseId = house?.id;

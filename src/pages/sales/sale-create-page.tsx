@@ -22,7 +22,7 @@ import { NumericInput } from "@/components/utils/NumaricInput";
 import { FarmAccountSelect } from "@/components/shared/farm-account-select";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { apiFetch, useGetData, usePostData, type Paginated } from "@/lib/api";
+import { apiFetch, useGetData, usePostData, type Paginated, useAllRows } from "@/lib/api";
 import { fetchAllPages } from "@/lib/all-pages";
 import { DISCOUNT_TYPE_LABELS, discountAmount, lineNet } from "@/lib/discount";
 import { formatTk, toCents } from "@/lib/utils";
@@ -104,11 +104,11 @@ export function SaleCreatePage() {
   const [detailsKey, setDetailsKey] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const { data: customers } = useGetData<Paginated<Customer>>("/customers?limit=100", ["customers"]);
+  const { data: customers } = useAllRows<Customer>("/customers");
   // A finalised batch takes no more income, so only running and sold ones are offered.
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?limit=100", ["batches", "sale-picker"]);
+  const { data: batches } = useAllRows<Batch>("/batches");
   const openBatches = (batches?.results ?? []).filter((b) => b.status !== "CLOSED");
-  const { data: warehouses } = useGetData<Paginated<Warehouse>>("/warehouses?limit=100", ["warehouses"]);
+  const { data: warehouses } = useAllRows<Warehouse>("/warehouses");
   const unitLabel = useUnitLabel();
 
   // Only the chosen kind's items, every page of them: the picker searches in the browser.

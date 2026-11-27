@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import { FarmAccountSelect } from "@/components/shared/farm-account-select";
 import type { Batch } from "@/pages/batches/types";
@@ -94,11 +94,8 @@ export function ExpenseCreateDialog({ open, onOpenChange }: ExpenseCreateDialogP
     if (open) reset(blankExpense());
   }, [open, reset]);
 
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?limit=100", ["batches"]);
-  const { data: categories } = useGetData<Paginated<LookupRow>>(
-    "/expense-categories?active=true&limit=100",
-    ["expense-categories", "active"]
-  );
+  const { data: batches } = useAllRows<Batch>("/batches");
+  const { data: categories } = useAllRows<LookupRow>("/expense-categories?active=true");
   const createExpense = usePostData<Expense, Record<string, unknown>>("/expenses", ["expenses"]);
   const queryClient = useQueryClient();
   const category = useWatch({ control, name: "category" });

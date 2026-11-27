@@ -8,7 +8,7 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import { BATCH_STATUSES, BIRD_BREEDS, PHASES, liveBirdCount, type Batch, type BatchStatus, type BirdBreed, type Phase } from "@/pages/batches/types";
 import type { BatchPerformance } from "@/pages/analytics/types";
@@ -54,16 +54,11 @@ export function BatchesListPage() {
   const [phaseFilter, setPhaseFilter] = useState<Phase | "ALL">("ALL");
   const [sortBy, setSortBy] = useState<"starting_date" | "days_running" | "mortality_rate">("starting_date");
 
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams();
   if (statusFilter !== "ALL") query.set("status", statusFilter);
   if (breedFilter !== "ALL") query.set("breed", breedFilter);
   if (phaseFilter !== "ALL") query.set("phase", phaseFilter);
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Batch>>(`/batches?${query}`, [
-    "batches",
-    statusFilter,
-    breedFilter,
-    phaseFilter,
-  ]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Batch>(`/batches?${query}`);
 
   const performanceQuery = new URLSearchParams();
   if (statusFilter !== "ALL") performanceQuery.set("status", statusFilter);

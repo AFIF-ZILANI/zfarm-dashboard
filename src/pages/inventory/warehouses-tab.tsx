@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
 import { toast } from "sonner";
-import { useGetData, useDelete, type Paginated } from "@/lib/api";
+import { useGetData, useDelete, useAllRows } from "@/lib/api";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import type { ItemStockByLocation, Warehouse } from "@/pages/inventory/types";
 import { WarehouseFormDialog } from "@/pages/inventory/warehouse-form-dialog";
@@ -13,7 +13,7 @@ export function WarehousesTab() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingWarehouse, setEditingWarehouse] = useState<Warehouse | undefined>(undefined);
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Warehouse>>("/warehouses?limit=100", ["warehouses"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Warehouse>("/warehouses");
   const totalWarehouses = data?.total ?? data?.results.length ?? 0;
 
   // Only rows holding stock count; DISPOSAL/untagged are already excluded server-side.

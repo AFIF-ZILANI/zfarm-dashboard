@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PositiveIntegerInput } from "@/components/utils/NumaricInput";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import { ALLOCATION_REASONS, type BatchHouseAllocation } from "@/pages/batches/types";
 import type { House } from "@/pages/houses/types";
@@ -60,7 +60,7 @@ export function AllocationFormDialog({ open, onOpenChange, batchId }: Allocation
     }
   }, [open, reset]);
 
-  const { data: houses } = useGetData<Paginated<House>>("/houses?limit=100", ["houses"]);
+  const { data: houses } = useAllRows<House>("/houses");
   const queryClient = useQueryClient();
 
   const createAllocation = usePostData<BatchHouseAllocation, AllocationFormValues & { batch_id: string }>(

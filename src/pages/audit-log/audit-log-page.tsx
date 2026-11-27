@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { PaginationBar } from "@/components/shared/pagination-bar";
+import { usePaging } from "@/lib/use-paging";
 import { History } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable, type Column } from "@/components/shared/data-table";
@@ -18,14 +20,24 @@ export function AuditLogPage() {
   const [action, setAction] = useState<AuditAction | "ALL">("ALL");
   const [selected, setSelected] = useState<AuditLogEntry | undefined>(undefined);
 
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams();
   if (tableName !== "ALL") query.set("table_name", tableName);
   if (action !== "ALL") query.set("action", action);
+
+  // Server-paged: these lists grow forever, and a 100-row cap hid everything older.
+
+  const paging = usePaging(String(query));
+
+  query.set("page", String(paging.page));
+
+  query.set("limit", String(paging.pageSize));
 
   const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<AuditLogEntry>>(`/audit-logs?${query}`, [
     "audit-logs",
     tableName,
     action,
+    paging.page,
+    paging.pageSize,
   ]);
   const entries = data?.results ?? [];
   const { data: tables } = useGetData<string[]>("/audit-logs/tables", ["audit-logs", "tables"]);
@@ -77,7 +89,7 @@ export function AuditLogPage() {
       <DataTable
         columns={columns}
         rows={entries}
-        totalCount={data?.total}
+        paginate={false}
         rowKey={(e) => e.id}
         isLoading={isLoading}
         error={listError}
@@ -92,6 +104,17 @@ export function AuditLogPage() {
           description: "Purchases, sales, stock adjustments, batch changes, people and payouts are recorded here as they happen.",
         }}
       />
+
+      {data && (
+        <PaginationBar
+          page={data.page}
+          pageSize={paging.pageSize}
+          total={data.total}
+          totalPages={data.totalPages}
+          onPageChange={paging.setPage}
+          onPageSizeChange={paging.setPageSize}
+        />
+      )}
 
       <AuditLogDetailDialog open={!!selected} onOpenChange={(open) => !open && setSelected(undefined)} entry={selected} />
     </div>

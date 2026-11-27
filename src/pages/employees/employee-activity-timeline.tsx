@@ -2,7 +2,7 @@ import { Award, Banknote, CreditCard, History } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatTk } from "@/lib/utils";
 import type { PayrollPayout, PayrollRecord, PerformanceScoreEntry } from "@/pages/employees/types";
 
@@ -31,10 +31,7 @@ export function EmployeeActivityTimeline({
   employeeId,
 }: EmployeeActivityTimelineProps) {
   // Wage and bonus money lives in EmployeePayout, not the generic Payment ledger.
-  const { data: payouts, isLoading } = useGetData<Paginated<PayrollPayout>>(
-    `/payroll-payouts?employee_id=${employeeId}&limit=100`,
-    ["payroll-payouts", employeeId]
-  );
+  const { data: payouts, isLoading } = useAllRows<PayrollPayout>(`/payroll-payouts?employee_id=${employeeId}`);
 
   const scoreRows: TimelineRow[] = scoreEntries.map((e) => ({
     id: `score-${e.id}`,

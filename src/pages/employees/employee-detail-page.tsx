@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus, EMPLOYMENT_STATUS_TONE, PAYOUT_STATUS_TONE } from "@/components/shared/status-tone";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useConfirm } from "@/components/shared/confirm-dialog";
-import { useGetData, usePatchData, usePostData, type Paginated } from "@/lib/api";
+import { useGetData, usePatchData, usePostData, useAllRows } from "@/lib/api";
 import { toast } from "sonner";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import { EmployeeActivityTimeline } from "@/pages/employees/employee-activity-timeline";
@@ -45,20 +45,11 @@ export function EmployeeDetailPage() {
 
   // Resolves the role's label and standard salary — needed since reference_salary
   // on the employee is now an override, not the figure itself, when it's null.
-  const { data: rolesData } = useGetData<Paginated<EmployeeRoleConfig>>(
-    "/employee-roles?limit=100",
-    ["employee-roles"]
-  );
+  const { data: rolesData } = useAllRows<EmployeeRoleConfig>("/employee-roles");
   const role = rolesData?.results.find((r) => r.code === employee?.role);
 
-  const { data: scoreEntries } = useGetData<Paginated<PerformanceScoreEntry>>(
-    `/performance-score-entries?employee_id=${id}&limit=100`,
-    ["performance-score-entries", id]
-  );
-  const { data: payrollRecords } = useGetData<Paginated<PayrollRecord>>(
-    `/payroll-records?employee_id=${id}&limit=100`,
-    ["payroll-records", id]
-  );
+  const { data: scoreEntries } = useAllRows<PerformanceScoreEntry>(`/performance-score-entries?employee_id=${id}`);
+  const { data: payrollRecords } = useAllRows<PayrollRecord>(`/payroll-records?employee_id=${id}`);
   const { confirm, confirmDialog } = useConfirm();
   const [resetCreds, setResetCreds] = useState<TempCredentials | null>(null);
 
@@ -142,10 +133,7 @@ export function EmployeeDetailPage() {
     });
   };
 
-  const { data: payouts } = useGetData<Paginated<PayrollPayout>>(
-    `/payroll-payouts?employee_id=${id}&limit=100`,
-    ["payroll-payouts", id]
-  );
+  const { data: payouts } = useAllRows<PayrollPayout>(`/payroll-payouts?employee_id=${id}`);
   // Bonus payouts have no payroll record; they belong to the bonus screens, not the payslip rows.
   const payoutByRecord = new Map(
     (payouts?.results ?? []).flatMap((p) => (p.payroll_record ? [[p.payroll_record.id, p] as const] : []))

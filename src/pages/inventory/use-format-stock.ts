@@ -1,4 +1,4 @@
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatEntered, formatStock } from "@/pages/inventory/stock-qty";
 import type { Item } from "@/pages/inventory/types";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
@@ -6,7 +6,7 @@ import { useUnitLabel } from "@/pages/inventory/use-unit-label";
 /** For rows that carry only item_id + unit (house stock, low stock, ledger...): looks the item up in the
  *  cached catalog so feed reads "X Bag Y kg" everywhere. Until the catalog loads it falls back to the unit. */
 export function useFormatStock() {
-  const { data } = useGetData<Paginated<Item>>("/items?limit=100", ["items"]);
+  const { data } = useAllRows<Item>("/items");
   const unitLabel = useUnitLabel();
   const byId = new Map((data?.results ?? []).map((i) => [i.id, i]));
   return {

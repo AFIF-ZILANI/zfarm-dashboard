@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import type { Employee } from "@/pages/employees/types";
 import type { House } from "@/pages/houses/types";
@@ -61,9 +61,9 @@ function AssignTaskForm({ onClose }: { onClose: () => void }) {
   const [dueAt, setDueAt] = useState(() => toLocalInput(new Date(Date.now() + 2 * 3_600_000)));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const { data: employeesData } = useGetData<Paginated<Employee>>("/employees?limit=100", ["employees", "assignable"]);
-  const { data: tasksData } = useGetData<Paginated<Task>>("/tasks?limit=100&active=true", ["tasks", "active"]);
-  const { data: housesData } = useGetData<Paginated<House>>("/houses?limit=100", ["houses"]);
+  const { data: employeesData } = useAllRows<Employee>("/employees");
+  const { data: tasksData } = useAllRows<Task>("/tasks?active=true");
+  const { data: housesData } = useAllRows<House>("/houses");
 
   const employees = (employeesData?.results ?? []).filter(
     (e) => e.employment_status !== "TERMINATED" && e.profile.is_active

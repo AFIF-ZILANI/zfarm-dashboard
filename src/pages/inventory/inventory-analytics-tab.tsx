@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AlertCircle, AlertTriangle, ArrowLeftRight, Boxes, Trash2, Wallet, Wheat } from "lucide-react";
 import { KPICard } from "@/components/shared/kpi-card";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, useAllRows } from "@/lib/api";
 import { DayRangeToggle } from "@/pages/analytics/day-range-toggle";
 import type { ConsumptionByCategoryRow, StockMovementTrendPoint, StockValueByCategoryRow, WastageByCategoryRow } from "@/pages/analytics/types";
 import type { Asset, LowStockItem } from "@/pages/inventory/types";
@@ -20,7 +20,7 @@ export function InventoryAnalyticsTab() {
     "/items/low-stock",
     ["items", "low-stock"]
   );
-  const { data: assets, isLoading: assetsLoading } = useGetData<Paginated<Asset>>("/assets?limit=100", ["assets"]);
+  const { data: assets, isLoading: assetsLoading } = useAllRows<Asset>("/assets");
 
   const { data: stockValue, isLoading: stockValueLoading, isError: stockValueError } = useGetData<StockValueByCategoryRow[]>(
     "/analytics/inventory/stock-value-by-category",

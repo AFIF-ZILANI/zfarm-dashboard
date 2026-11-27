@@ -3,7 +3,7 @@ import { Building2, Factory, Link2Off, Package, Plane, Store, Truck, Pencil, Plu
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import type { Organization } from "@/pages/inventory/types";
 import { OrganizationFormDialog } from "@/pages/inventory/organization-form-dialog";
 
@@ -11,7 +11,7 @@ export function OrganizationsTab() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingOrganization, setEditingOrganization] = useState<Organization | undefined>(undefined);
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Organization>>("/organizations?limit=100", ["organizations"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Organization>("/organizations");
   const orgs = data?.results ?? [];
   const totalOrganizations = data?.total ?? orgs.length;
   const withRole = (role: string) => orgs.filter((o) => (o.itemLinks ?? []).some((l) => l.role === role)).length;

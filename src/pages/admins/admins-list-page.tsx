@@ -7,7 +7,7 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import type { Admin } from "@/pages/admins/types";
 import { AdminFormDialog } from "@/pages/admins/admin-form-dialog";
 import { useConfirm } from "@/components/shared/confirm-dialog";
@@ -23,7 +23,7 @@ export function AdminsListPage() {
   const [reset, setReset] = useState<TempCredentials | null>(null);
   const { confirm, confirmDialog } = useConfirm();
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Admin>>("/admins?limit=100", ["admins"]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Admin>("/admins");
 
   const deactivate = usePostData<Admin, string>((id) => `/admins/${id}/deactivate`, ["admins"]);
   const reactivate = usePostData<Admin, string>((id) => `/admins/${id}/reactivate`, ["admins"]);

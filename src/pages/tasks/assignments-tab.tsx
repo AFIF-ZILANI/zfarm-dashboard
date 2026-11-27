@@ -16,7 +16,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { useConfirm } from "@/components/shared/confirm-dialog";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { useGetData, usePostData, type Paginated, useAllRows } from "@/lib/api";
 import { daysAgoMs, humanizeEnum } from "@/lib/utils";
 import type { Employee } from "@/pages/employees/types";
 import { AssignTaskDialog } from "@/pages/tasks/assign-task-dialog";
@@ -56,10 +56,7 @@ export function AssignmentsTab() {
   const ordered =
     statusFilter === "DONE" || statusFilter === "CANCELLED" || statusFilter === "ALL" ? [...rows].reverse() : rows;
 
-  const { data: pending, isLoading: pendingLoading } = useGetData<Paginated<TaskAssignment>>(
-    "/task-assignments?status=PENDING&limit=100",
-    ["task-assignments", "kpi-pending"]
-  );
+  const { data: pending, isLoading: pendingLoading } = useAllRows<TaskAssignment>("/task-assignments?status=PENDING");
   const weekAgo = new Date(daysAgoMs(7)).toISOString();
   const { data: doneWeek, isLoading: doneLoading } = useGetData<Paginated<TaskAssignment>>(
     `/task-assignments?status=DONE&due_from=${encodeURIComponent(weekAgo)}&limit=1`,
@@ -67,7 +64,7 @@ export function AssignmentsTab() {
   );
   const overdueCount = (pending?.results ?? []).filter((a) => isOverdue(a)).length;
 
-  const { data: employeesData } = useGetData<Paginated<Employee>>("/employees?limit=100", ["employees", "assignable"]);
+  const { data: employeesData } = useAllRows<Employee>("/employees");
   const employees = employeesData?.results ?? [];
 
   const cancel = usePostData<TaskAssignment, string>((id) => `/task-assignments/${id}/cancel`, ["task-assignments"]);

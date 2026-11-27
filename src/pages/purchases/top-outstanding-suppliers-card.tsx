@@ -1,7 +1,7 @@
 import { LoadError } from "@/components/shared/load-error";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, useAllRows } from "@/lib/api";
 import { formatTk } from "@/lib/utils";
 import type { Supplier } from "@/pages/suppliers/types";
 import type { SupplierBalance } from "@/pages/suppliers/supplier-money-types";
@@ -19,7 +19,7 @@ export function TopOutstandingSuppliersCard() {
     isError: suppliersError,
     error: suppliersErr,
     refetch: refetchSuppliers,
-  } = useGetData<Paginated<Supplier>>("/suppliers?limit=100", ["suppliers"]);
+  } = useAllRows<Supplier>("/suppliers");
   const isLoading = balancesLoading || suppliersLoading;
   const isError = balancesError || suppliersError;
   const error = balancesErr ?? suppliersErr;

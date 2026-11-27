@@ -17,7 +17,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { activeStatus } from "@/components/shared/status-tone";
-import { useGetData, usePostData, usePatchData, useDelete, type Paginated } from "@/lib/api";
+import { usePostData, usePatchData, useDelete, useAllRows } from "@/lib/api";
 import { formatTk } from "@/lib/utils";
 import { FIXED_WAGE_RATIO, type EmployeeRoleConfig } from "@/pages/employees/types";
 
@@ -28,10 +28,7 @@ export function RoleSalaryCard() {
   const [salary, setSalary] = useState("");
   const { confirm, confirmDialog } = useConfirm();
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<EmployeeRoleConfig>>(
-    "/employee-roles?limit=100",
-    ["employee-roles"]
-  );
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<EmployeeRoleConfig>("/employee-roles");
   const rows = data?.results ?? [];
 
   const create = usePostData<EmployeeRoleConfig, { label: string; reference_salary: number }>(

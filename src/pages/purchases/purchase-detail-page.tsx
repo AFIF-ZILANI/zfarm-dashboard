@@ -11,7 +11,7 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useConfirm } from "@/components/shared/confirm-dialog";
-import { useDelete, useGetData, type Paginated } from "@/lib/api";
+import { useDelete, useGetData, useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import { paymentStatus } from "@/pages/sales/types";
 import type { Purchase, PurchaseItemLine } from "@/pages/purchases/types";
@@ -37,13 +37,10 @@ export function PurchaseDetailPage() {
   usePageTitle(purchase?.invoice_no ?? "Purchase");
 
   // Purchase's own `supplier` relation has no name (see types.ts) — look it up separately.
-  const { data: suppliers } = useGetData<Paginated<Supplier>>("/suppliers?limit=100", ["suppliers"]);
+  const { data: suppliers } = useAllRows<Supplier>("/suppliers");
   const supplierName = suppliers?.results.find((s) => s.id === purchase?.supplier_id)?.profile.name;
   const { trueAmounts, isLoading: outstandingLoading } = useOutstanding("PURCHASE");
-  const { data: expenseCategories } = useGetData<Paginated<LookupRow>>(
-    "/expense-categories?active=true&limit=100",
-    ["expense-categories", "active"]
-  );
+  const { data: expenseCategories } = useAllRows<LookupRow>("/expense-categories?active=true");
   const categoryLabel = (code: string) =>
     expenseCategories?.results.find((c) => c.code === code)?.label ?? humanizeEnum(code);
 

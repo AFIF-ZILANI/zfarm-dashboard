@@ -3,7 +3,7 @@ import { Plus, Thermometer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import type { Batch, EnvironmentRecord } from "@/pages/batches/types";
 import { EnvironmentFormDialog } from "@/pages/batches/tabs/environment-form-dialog";
@@ -11,10 +11,7 @@ import { EnvironmentFormDialog } from "@/pages/batches/tabs/environment-form-dia
 export function EnvironmentTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<EnvironmentRecord>>(
-    `/environment-records?batch_id=${batch.id}&limit=100`,
-    ["environment-records", batch.id]
-  );
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<EnvironmentRecord>(`/environment-records?batch_id=${batch.id}`);
 
   const houseName = (id: string) => batch.houseBalances.find((b) => b.house_id === id)?.house.name ?? id;
 

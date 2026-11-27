@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { NumericInput } from "@/components/utils/NumaricInput";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum, toCents } from "@/lib/utils";
 import { ItemCombobox } from "@/pages/purchases/item-combobox";
 import type { Item, Warehouse } from "@/pages/inventory/types";
@@ -172,18 +172,12 @@ export function PurchaseCreatePage() {
   const globalDiscountType = useWatch({ control, name: "discount_type" });
   const globalDiscountValue = useWatch({ control, name: "discount_value" });
 
-  const { data: suppliers } = useGetData<Paginated<Supplier>>("/suppliers?limit=100", ["suppliers"]);
-  const { data: warehouses } = useGetData<Paginated<Warehouse>>("/warehouses?limit=100", ["warehouses"]);
-  const { data: items } = useGetData<Paginated<Item>>("/items?limit=100", ["items"]);
-  const { data: admins } = useGetData<Paginated<Admin>>("/admins?limit=100", ["admins"]);
-  const { data: instruments } = useGetData<Paginated<PaymentInstrument>>(
-    "/payment-instruments?limit=100&is_active=true",
-    ["payment-instruments"]
-  );
-  const { data: expenseCategories } = useGetData<Paginated<LookupRow>>(
-    "/expense-categories?active=true&limit=100",
-    ["expense-categories", "active"]
-  );
+  const { data: suppliers } = useAllRows<Supplier>("/suppliers");
+  const { data: warehouses } = useAllRows<Warehouse>("/warehouses");
+  const { data: items } = useAllRows<Item>("/items");
+  const { data: admins } = useAllRows<Admin>("/admins");
+  const { data: instruments } = useAllRows<PaymentInstrument>("/payment-instruments?is_active=true");
+  const { data: expenseCategories } = useAllRows<LookupRow>("/expense-categories?active=true");
 
   const createPurchase = usePostData<Purchase, Record<string, unknown>>("/purchases", ["purchases"]);
   const refreshSupplierMoney = useRefreshSupplierMoney();

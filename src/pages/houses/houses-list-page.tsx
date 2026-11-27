@@ -7,7 +7,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { HOUSE_TYPES, type HouseListRow, type HouseType } from "@/pages/houses/types";
 import { houseStatus } from "@/pages/houses/house-status";
@@ -22,11 +22,10 @@ export function HousesListPage() {
   const [typeFilter, setTypeFilter] = useState<HouseType | "ALL">("ALL");
   const [formOpen, setFormOpen] = useState(false);
 
-  // limit=100 (the API max) rather than paging — small enough house counts in
-  // practice that this doubles as "fetch everything" for both the table and the stats below.
-  const query = new URLSearchParams({ limit: "100" });
+  // Every row (all pages): the table, its search and the KPI cards all need the whole set.
+  const query = new URLSearchParams();
   if (typeFilter !== "ALL") query.set("type", typeFilter);
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<HouseListRow>>(`/houses?${query}`, ["houses", typeFilter]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<HouseListRow>(`/houses?${query}`);
 
   const houses = data?.results ?? [];
   const totalHouses = data?.total ?? houses.length;

@@ -10,7 +10,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { useGetData, usePostData, type Paginated, useAllRows } from "@/lib/api";
 import type { House } from "@/pages/houses/types";
 import { mortalityCauseText, type MortalityCause } from "@/pages/batches/types";
 import { HouseFormDialog } from "@/pages/houses/house-form-dialog";
@@ -63,7 +63,7 @@ export function HouseDetailPage() {
   );
   const waterLine = house?.water_line ?? null;
   const houseId = house?.id;
-  const { data: activeHouses } = useGetData<Paginated<House>>("/houses?is_active=true&limit=100", ["houses", "active"], {
+  const { data: activeHouses } = useAllRows<House>("/houses?is_active=true", {
     enabled: !!waterLine,
   });
   const waterPartners = waterLine

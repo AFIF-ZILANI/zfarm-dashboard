@@ -14,7 +14,7 @@ import { NumericInput } from "@/components/utils/NumaricInput";
 import { FarmAccountSelect } from "@/components/shared/farm-account-select";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import { cn, formatTk, humanizeEnum } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { Customer } from "@/pages/customers/types";
@@ -153,8 +153,8 @@ export function BirdSaleCreatePage() {
   const [showErrors, setShowErrors] = useState(false);
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setF((p) => ({ ...p, [key]: value }));
 
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?status=RUNNING&limit=100", ["batches", "running"]);
-  const { data: customers } = useGetData<Paginated<Customer>>("/customers?limit=100&is_active=true", ["customers"]);
+  const { data: batches } = useAllRows<Batch>("/batches?status=RUNNING");
+  const { data: customers } = useAllRows<Customer>("/customers?is_active=true");
   const createSale = usePostData<BirdSale, Record<string, unknown>>("/bird-sales", ["bird-sales"]);
 
   const batch = batches?.results.find((b) => b.id === f.batch_id);

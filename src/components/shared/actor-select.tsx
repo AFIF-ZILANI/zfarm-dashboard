@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 
 type ActorOption = { id: string; profile: { id: string; name: string } };
 
@@ -17,7 +17,7 @@ type ActorSelectProps = {
  * the server stamps it from the session (server/src/lib/current-actor.ts).
  */
 export function ActorSelect({ id, value, onChange, invalid }: ActorSelectProps) {
-  const { data } = useGetData<Paginated<ActorOption>>("/admins?limit=100", ["admins"]);
+  const { data } = useAllRows<ActorOption>("/admins");
   const admins = data?.results ?? [];
 
   const handleChange = (v: string | null) => onChange(v ?? "");

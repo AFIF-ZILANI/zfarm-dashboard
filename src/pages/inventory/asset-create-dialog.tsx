@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import type { Asset, StockUnit } from "@/pages/inventory/types";
 
 const assetSchema = z.object({
@@ -55,10 +55,7 @@ export function AssetCreateDialog({ open, onOpenChange }: AssetCreateDialogProps
   // Settings, which silently breaks this query with no error -- needs a
   // stable-key mechanism (e.g. an is_system flag) if renaming this
   // specific category becomes a real risk.
-  const { data: eligibleUnits } = useGetData<Paginated<StockUnit>>(
-    "/stock-units?status=BOUND&category=EQUIPMENT&limit=100",
-    ["stock-units", "eligible-for-asset"]
-  );
+  const { data: eligibleUnits } = useAllRows<StockUnit>("/stock-units?status=BOUND&category=EQUIPMENT");
   const units = (eligibleUnits?.results ?? []).filter((u) => !u.asset);
 
   const queryClient = useQueryClient();

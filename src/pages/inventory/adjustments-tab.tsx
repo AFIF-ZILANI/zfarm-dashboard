@@ -4,7 +4,7 @@ import { ClipboardEdit, Package, PackageX, Plus, ShieldAlert, TrendingDown, Tren
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { cn, daysAgoMs } from "@/lib/utils";
 import type { InventoryAdjustment } from "@/pages/inventory/types";
 import { AdjustmentFormDialog } from "@/pages/inventory/adjustment-form-dialog";
@@ -13,9 +13,7 @@ import { useFormatStock } from "@/pages/inventory/use-format-stock";
 export function AdjustmentsTab() {
   const [formOpen, setFormOpen] = useState(false);
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<InventoryAdjustment>>("/inventory-adjustments?limit=100", [
-    "inventory-adjustments",
-  ]);
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<InventoryAdjustment>("/inventory-adjustments");
   const adjustments = data?.results ?? [];
   const totalAdjustments = data?.total ?? adjustments.length;
   // ponytail: 30-day figures come from the latest 100 rows; a server summary if a month ever exceeds 100.

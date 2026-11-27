@@ -5,7 +5,7 @@ import type { TooltipValueType } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatTk, formatTkCompact } from "@/lib/utils";
 import { CHART_HEIGHT, chartAxisProps, chartGridProps, chartTooltipContentStyle, SINGLE_SERIES_STROKE } from "@/pages/analytics/chart-theme";
 import type { PayrollRecord } from "@/pages/employees/types";
@@ -17,9 +17,7 @@ const TRAILING_MONTHS = 12;
  * daily data to bucket, so this shows a fixed trailing window instead of
  * a DayRangeToggle. */
 export function PayrollCostTrendChart() {
-  const { data, isLoading, isError, error, refetch } = useGetData<Paginated<PayrollRecord>>("/payroll-records?limit=100", [
-    "payroll-records",
-  ]);
+  const { data, isLoading, isError, error, refetch } = useAllRows<PayrollRecord>("/payroll-records");
 
   const byMonth = new Map<string, number>();
   for (const r of data?.results ?? []) {

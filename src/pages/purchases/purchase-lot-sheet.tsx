@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { STOCK_UNIT_STATUS_TONE } from "@/components/shared/status-tone";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import type { StockUnit } from "@/pages/inventory/types";
 import type { PurchaseItemLine } from "@/pages/purchases/types";
@@ -37,12 +37,8 @@ export function PurchaseLotSheet({ lot, landedUnitCost, onOpenChange }: Purchase
   const [printOpen, setPrintOpen] = useState(false);
   const queryClient = useQueryClient();
 
-  // ponytail: one page of 100 -- the list shows "showing 100 of N" beyond that; page it if lots get that big.
-  const { data, isLoading } = useGetData<Paginated<StockUnit>>(
-    lot ? `/stock-units?purchase_item_id=${lot.id}&limit=100` : "",
-    ["stock-units", "lot", lot?.id ?? ""],
-    { enabled: !!lot }
-  );
+  // Every code in the lot (all pages): printing or binding from here must cover the whole lot, not the first 100.
+  const { data, isLoading } = useAllRows<StockUnit>(`/stock-units?purchase_item_id=${lot?.id ?? ""}`, { enabled: !!lot });
   const units = data?.results ?? [];
   const total = data?.total ?? 0;
   const ids = units.map((u) => u.id);

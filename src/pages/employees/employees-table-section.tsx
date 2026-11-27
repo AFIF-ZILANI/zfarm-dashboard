@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus, EMPLOYMENT_STATUS_TONE } from "@/components/shared/status-tone";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { formatTk } from "@/lib/utils";
 import {
   EMPLOYEE_ROLE_LABELS,
@@ -66,10 +66,7 @@ export function EmployeesTableSection() {
   // Same endpoint/key as the detail page, form and Settings card -- shares the
   // cache instead of refetching. Unfiltered: the filter offers every role,
   // including one an employee still holds after it was deactivated.
-  const { data: rolesData } = useGetData<Paginated<EmployeeRoleConfig>>(
-    "/employee-roles?limit=100",
-    ["employee-roles"]
-  );
+  const { data: rolesData } = useAllRows<EmployeeRoleConfig>("/employee-roles");
   const roles = rolesData?.results ?? [];
 
   const employees = data?.results ?? [];

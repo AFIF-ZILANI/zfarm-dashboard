@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FarmAccountSelect } from "@/components/shared/farm-account-select";
 import { NumericInput } from "@/components/utils/NumaricInput";
-import { useGetData, usePostData, type Paginated } from "@/lib/api";
+import { usePostData, useAllRows } from "@/lib/api";
 import { formatTk } from "@/lib/utils";
 import { farmToday } from "@/lib/farm-day";
 import type { Batch } from "@/pages/batches/types";
@@ -106,7 +106,7 @@ export function RecordLoanDialog({ open, onOpenChange }: { open: boolean; onOpen
   }).map((x) => Number(x) || 0);
   const preview = schedule(principal, terms, rate, total, count, frequency);
 
-  const { data: batches } = useGetData<Paginated<Batch>>("/batches?limit=100", ["batches"], { enabled: purpose === "BATCH" });
+  const { data: batches } = useAllRows<Batch>("/batches", { enabled: purpose === "BATCH" });
   const openBatches = (batches?.results ?? []).filter((b) => b.status !== "CLOSED");
 
   const queryClient = useQueryClient();

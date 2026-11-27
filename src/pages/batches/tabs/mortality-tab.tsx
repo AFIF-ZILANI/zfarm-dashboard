@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { mortalityCauseText, type Batch, type MortalityLog } from "@/pages/batches/types";
 import { MortalityFormDialog } from "@/pages/batches/tabs/mortality-form-dialog";
 import { MortalityDiseaseDialog } from "@/pages/batches/tabs/mortality-disease-dialog";
@@ -27,10 +27,7 @@ export function MortalityTab({ batch }: { batch: Batch }) {
   const [fixing, setFixing] = useState<MortalityLog | null>(null);
   const [chart, setChart] = useState<"cumulative" | "age">("cumulative");
 
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<MortalityLog>>(
-    `/mortality-logs?batch_id=${batch.id}&limit=100`,
-    ["mortality-logs", batch.id]
-  );
+  const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<MortalityLog>(`/mortality-logs?batch_id=${batch.id}`);
 
   const { data: casesData } = useDiseaseCases(batch.id);
   const cases = casesData?.results ?? [];

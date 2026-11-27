@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from "react-router";
-import { useGetData, type Paginated } from "@/lib/api";
+import { useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import type { Fund, PaymentInstrument } from "@/pages/payments/types";
 
@@ -19,10 +19,7 @@ type FarmAccountSelectProps = {
  * balance and in the cash position.
  */
 export function FarmAccountSelect({ id, value, onChange, invalid, fund }: FarmAccountSelectProps) {
-  const { data, error, refetch } = useGetData<Paginated<PaymentInstrument>>(
-    "/payment-instruments?limit=100&is_active=true",
-    ["payment-instruments"],
-  );
+  const { data, error, refetch } = useAllRows<PaymentInstrument>("/payment-instruments?is_active=true");
   const accounts = (data?.results ?? []).filter((a) => !fund || a.fund === fund);
   const label = (i: PaymentInstrument) => `${i.label} (${humanizeEnum(i.type)})`;
 
