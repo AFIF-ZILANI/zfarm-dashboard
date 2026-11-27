@@ -48,7 +48,7 @@ export function DepreciationTab() {
   const depreciations = data?.results ?? [];
 
   const columns: Column<AssetDepreciation>[] = [
-    { key: "date", header: "Computed", render: (d) => new Date(d.computed_at).toLocaleDateString() },
+    { key: "date", header: "Computed", render: (d) => formatDate(d.computed_at) },
     { key: "asset", header: "Asset", render: (d) => d.asset.name },
     { key: "batch", header: "Batch", render: (d) => batchCode(d.batch_id) },
     { key: "purchase_cost", header: "Purchase cost", render: (d) => formatTk(d.asset.purchase_cost), numeric: true },

@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useGetData, useAllRows } from "@/lib/api";
 import { printSheet } from "@/lib/print";
-import { formatTk, humanizeEnum } from "@/lib/utils";
+import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import {
   EMPLOYEE_ROLE_LABELS,
   PAYOUT_METHOD_LABELS,
@@ -74,6 +74,8 @@ export function PayslipPage() {
   const month = new Date(slip.month).toLocaleDateString(undefined, {
     year: "numeric",
     month: "long",
+    // Payroll months are stored as the 1st at UTC midnight; read in a zone west of UTC that's the month before.
+    timeZone: "UTC",
   });
 
   return (
@@ -115,7 +117,7 @@ export function PayslipPage() {
           </div>
           <div className="text-right">
             <p className="text-xs text-muted-foreground">Joined</p>
-            <p>{new Date(slip.employee.joining_date).toLocaleDateString()}</p>
+            <p>{formatDate(slip.employee.joining_date)}</p>
           </div>
         </section>
 
@@ -147,7 +149,7 @@ export function PayslipPage() {
                 <li key={e.id} className="flex break-inside-avoid justify-between gap-4">
                   <span className="min-w-0">
                     <span className="text-muted-foreground">
-                      {new Date(e.incident_date).toLocaleDateString()}
+                      {formatDate(e.incident_date)}
                     </span>{" "}
                     {humanizeEnum(e.criterion)} — {e.reason}
                   </span>
@@ -179,7 +181,7 @@ export function PayslipPage() {
               )}
               <p className="text-xs text-muted-foreground">
                 {humanizeEnum(slip.payout.status)}
-                {slip.payout.paid_at && ` on ${new Date(slip.payout.paid_at).toLocaleDateString()}`}
+                {slip.payout.paid_at && ` on ${formatDate(slip.payout.paid_at)}`}
                 {slip.payout.transaction_ref && ` · ref ${slip.payout.transaction_ref}`}
               </p>
             </div>

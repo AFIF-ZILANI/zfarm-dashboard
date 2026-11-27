@@ -7,7 +7,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useGetData, type Paginated } from "@/lib/api";
-import { humanizeEnum } from "@/lib/utils";
+import { humanizeEnum, formatDateTime } from "@/lib/utils";
 import { AuditLogDetailDialog } from "@/pages/audit-log/audit-log-detail-dialog";
 import { AUDIT_ACTIONS, type AuditAction, type AuditLogEntry } from "@/pages/audit-log/types";
 
@@ -43,7 +43,7 @@ export function AuditLogPage() {
   const { data: tables } = useGetData<string[]>("/audit-logs/tables", ["audit-logs", "tables"]);
 
   const columns: Column<AuditLogEntry>[] = [
-    { key: "occurred_at", header: "When", render: (e) => new Date(e.occurred_at).toLocaleString() },
+    { key: "occurred_at", header: "When", render: (e) => formatDateTime(e.occurred_at) },
     { key: "changed_by", header: "By", render: (e) => e.changed_by.name },
     { key: "table_name", header: "Table", render: (e) => e.table_name },
     { key: "record_id", header: "Record", render: (e) => e.record_id },

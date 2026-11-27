@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useGetData, usePostData, useAllRows } from "@/lib/api";
-import { formatTk } from "@/lib/utils";
+import { formatTk, formatDate } from "@/lib/utils";
 import type { Customer } from "@/pages/customers/types";
 import { CustomerFormDialog } from "@/pages/customers/customer-form-dialog";
 
@@ -66,7 +66,7 @@ export function CustomerDetailPage() {
   const totalReceivable = saleRows.reduce((sum, r) => sum + r.due, 0);
 
   const saleColumns: Column<SaleRow>[] = [
-    { key: "date", header: "Date", render: (r) => new Date(r.date).toLocaleDateString() },
+    { key: "date", header: "Date", render: (r) => formatDate(r.date) },
     { key: "type", header: "Type", render: (r) => r.type },
     { key: "total", header: "Total", render: (r) => formatTk(r.total), numeric: true },
     { key: "paid", header: "Paid", render: (r) => formatTk(r.paid), numeric: true },

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
 import { useAllRows } from "@/lib/api";
-import { humanizeEnum } from "@/lib/utils";
+import { humanizeEnum, formatDateTime } from "@/lib/utils";
 import type { Batch, EnvironmentRecord } from "@/pages/batches/types";
 import { EnvironmentFormDialog } from "@/pages/batches/tabs/environment-form-dialog";
 
@@ -20,7 +20,7 @@ export function EnvironmentTab({ batch }: { batch: Batch }) {
     {
       key: "recorded",
       header: "Recorded",
-      render: (e) => new Date(e.recorded_at).toLocaleString(),
+      render: (e) => formatDateTime(e.recorded_at),
       sortValue: (e) => e.recorded_at,
     },
     { key: "house", header: "House", render: (e) => houseName(e.house_id), sortValue: (e) => houseName(e.house_id) },

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDate } from "@/lib/utils";
 import { LoadError } from "@/components/shared/load-error";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Bird, Package, Pencil, Skull, Thermometer, Trash2 } from "lucide-react";
@@ -90,13 +91,13 @@ export function HouseDetailPage() {
   ];
 
   const mortalityColumns: Column<MortalityLog>[] = [
-    { key: "date", header: "Date", render: (m) => new Date(m.date).toLocaleDateString() },
+    { key: "date", header: "Date", render: (m) => formatDate(m.date) },
     { key: "count", header: "Died", render: (m) => m.count_died, numeric: true },
     { key: "cause", header: "Cause", render: (m) => mortalityCauseText(m) ?? "Unknown" },
   ];
 
   const environmentColumns: Column<EnvironmentRecord>[] = [
-    { key: "date", header: "Date", render: (e) => (e.date ? new Date(e.date).toLocaleDateString() : "—") },
+    { key: "date", header: "Date", render: (e) => (e.date ? formatDate(e.date) : "—") },
     { key: "period", header: "Time", render: (e) => e.time_period },
     { key: "temp", header: "Temp (°C)", render: (e) => e.temperature_c, numeric: true },
     { key: "humidity", header: "Humidity (%)", render: (e) => e.humidity_percent, numeric: true },

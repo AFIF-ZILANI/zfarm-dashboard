@@ -28,7 +28,7 @@ export function PayrollCostTrendChart() {
     .sort(([a], [b]) => a.localeCompare(b))
     .slice(-TRAILING_MONTHS)
     .map(([month, total]) => ({
-      month: new Date(`${month}-01`).toLocaleDateString(undefined, { month: "short", year: "2-digit" }),
+      month: new Date(`${month}-01`).toLocaleDateString(undefined, { month: "short", year: "2-digit", timeZone: "UTC" }),
       total,
     }));
 

@@ -18,7 +18,7 @@ import { QrCode } from "@/components/shared/qr-code";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { apiFetch, ApiError, usePostData, useAllRows } from "@/lib/api";
-import { humanizeEnum } from "@/lib/utils";
+import { humanizeEnum, formatDate } from "@/lib/utils";
 import type { Consumption, Item, StockUnit, Warehouse } from "@/pages/inventory/types";
 import type { House } from "@/pages/houses/types";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
@@ -138,7 +138,7 @@ export function StockUnitDetailSheet({ unit, onOpenChange }: StockUnitDetailShee
   };
 
   const historyColumns: Column<Consumption>[] = [
-    { key: "date", header: "Date", render: (c) => new Date(c.date).toLocaleDateString() },
+    { key: "date", header: "Date", render: (c) => formatDate(c.date) },
     { key: "quantity", header: "Quantity", render: (c) => c.quantity, numeric: true },
     { key: "house", header: "House", render: (c) => c.house.name },
   ];
@@ -166,7 +166,7 @@ export function StockUnitDetailSheet({ unit, onOpenChange }: StockUnitDetailShee
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Bound at</p>
-              <p>{unit.bound_at ? new Date(unit.bound_at).toLocaleDateString() : "—"}</p>
+              <p>{unit.bound_at ? formatDate(unit.bound_at) : "—"}</p>
             </div>
           </div>
 

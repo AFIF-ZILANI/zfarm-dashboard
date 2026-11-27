@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDate } from "@/lib/utils";
 import { Building2, Factory, Link2Off, Package, Plane, Store, Truck, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
@@ -29,7 +30,7 @@ export function OrganizationsTab() {
 
   const columns: Column<Organization>[] = [
     { key: "name", header: "Name", render: (o) => <span className="font-medium">{o.label_name}</span> },
-    { key: "created", header: "Added", render: (o) => new Date(o.created_at).toLocaleDateString() },
+    { key: "created", header: "Added", render: (o) => formatDate(o.created_at) },
     {
       key: "actions",
       header: "",

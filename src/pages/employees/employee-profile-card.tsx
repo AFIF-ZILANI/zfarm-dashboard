@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { formatDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { EDUCATION_LABELS, ageFrom, type EducationLevel, type Employee } from "@/pages/employees/types";
@@ -19,7 +20,7 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
  */
 export function EmployeeProfileCard({ employee }: { employee: Employee }) {
   const age = ageFrom(employee.date_of_birth);
-  const dob = employee.date_of_birth ? new Date(employee.date_of_birth).toLocaleDateString() : null;
+  const dob = employee.date_of_birth ? formatDate(employee.date_of_birth) : null;
   const title = (s: string | null) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : null);
 
   const contactLine = (name: string | null, relation: string | null, phone: string | null) =>
@@ -54,12 +55,12 @@ export function EmployeeProfileCard({ employee }: { employee: Employee }) {
                     .join(" · ")
             }
           />
-          <Detail label="Joined" value={new Date(employee.joining_date).toLocaleDateString()} />
+          <Detail label="Joined" value={formatDate(employee.joining_date)} />
           <Detail
             label="Probation ends"
             value={
               employee.probation_end_date
-                ? new Date(employee.probation_end_date).toLocaleDateString()
+                ? formatDate(employee.probation_end_date)
                 : null
             }
           />

@@ -5,7 +5,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useAllRows } from "@/lib/api";
-import { formatTk, humanizeEnum } from "@/lib/utils";
+import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { Purchase } from "@/pages/purchases/types";
 import type { Sale, BirdSale } from "@/pages/sales/types";
@@ -46,7 +46,7 @@ export function PaymentsTab() {
     }
     if (p.ref_type === "SALE") {
       const sale = sales?.results.find((x) => x.id === p.ref_id);
-      return sale ? `Sale · ${new Date(sale.sale_date).toLocaleDateString()}` : "Sale";
+      return sale ? `Sale · ${formatDate(sale.sale_date)}` : "Sale";
     }
     if (p.ref_type === "BIRD_SALE") {
       const birdSale = birdSales?.results.find((x) => x.id === p.ref_id);
@@ -65,7 +65,7 @@ export function PaymentsTab() {
   const rows = groupSupplierPayments(payments);
 
   const columns: Column<Row>[] = [
-    { key: "date", header: "Date", render: (p) => new Date(p.payment_date).toLocaleDateString() },
+    { key: "date", header: "Date", render: (p) => formatDate(p.payment_date) },
     {
       key: "direction",
       header: "Direction",

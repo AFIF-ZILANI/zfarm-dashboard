@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NumericInput } from "@/components/utils/NumaricInput";
 import { useGetData, usePatchData, usePostData, type Paginated } from "@/lib/api";
-import { humanizeEnum } from "@/lib/utils";
+import { humanizeEnum, formatDate } from "@/lib/utils";
 import type { Consumption, StockUnit } from "@/pages/inventory/types";
 import { formatEntered } from "@/pages/inventory/stock-qty";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
@@ -113,7 +113,7 @@ export function FixUsageDialog({ consumption, onClose }: FixUsageDialogProps) {
           <DialogTitle>Fix usage</DialogTitle>
           <DialogDescription>
             {formatEntered(consumption.quantity, consumption.unit, item, unitLabel)} {item.name} in {consumption.house.name}
-            {consumption.batch ? `, batch ${consumption.batch.batch_code}` : ""} on {new Date(consumption.date).toLocaleDateString()}.
+            {consumption.batch ? `, batch ${consumption.batch.batch_code}` : ""} on {formatDate(consumption.date)}.
             Enter what really happened; stock and the batch's cost follow.
           </DialogDescription>
         </DialogHeader>

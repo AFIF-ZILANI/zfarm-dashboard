@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
-import { humanizeEnum } from "@/lib/utils";
+import { humanizeEnum, formatDateTime } from "@/lib/utils";
 import type { AuditAction, AuditLogEntry } from "@/pages/audit-log/types";
 
 const ACTION_TONE: Record<AuditAction, Tone> = { CREATE: "success", UPDATE: "info", DELETE: "critical" };
@@ -32,7 +32,7 @@ export function AuditLogDetailDialog({ open, onOpenChange, entry }: AuditLogDeta
             {entry.table_name} · {entry.record_id}
           </DialogTitle>
           <DialogDescription>
-            {new Date(entry.occurred_at).toLocaleString()} · by {entry.changed_by.name}
+            {formatDateTime(entry.occurred_at)} · by {entry.changed_by.name}
           </DialogDescription>
         </DialogHeader>
 

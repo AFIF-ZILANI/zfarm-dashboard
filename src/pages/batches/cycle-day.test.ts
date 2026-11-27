@@ -1,6 +1,6 @@
 // Run with `bun test src/pages/batches` -- no web test runner is set up, bun's built-in one needs none.
 import { afterEach, expect, test } from "bun:test";
-import { cycleDay, dayStart } from "./cycle-day";
+import { batchAge, cycleDay, dayStart } from "./cycle-day";
 import { farmToday, setDayStartHour } from "../../lib/farm-day";
 
 const placed = "2026-10-25T00:00:00.000Z";
@@ -31,4 +31,12 @@ test("never below Day 1", () => {
 test("dayStart: Day 1 is the placement date, Day 3 two days later", () => {
   expect(dayStart(placed, 1).toISOString()).toBe("2026-10-25T00:00:00.000Z");
   expect(dayStart(placed, 3).toISOString()).toBe("2026-10-27T00:00:00.000Z");
+});
+
+test("a finished batch stops ageing on its end date", () => {
+  const now = new Date("2026-11-27T06:00:00Z");
+  const base = { starting_date: "2026-08-10T00:00:00Z" };
+  expect(batchAge({ ...base, status: "CLOSED", actual_end_date: "2026-10-17T00:00:00Z" }, now)).toBe(69);
+  expect(batchAge({ ...base, status: "SOLD", actual_end_date: null }, now)).toBe(cycleDay(base.starting_date, now));
+  expect(batchAge({ ...base, status: "RUNNING", actual_end_date: null }, now)).toBe(110);
 });

@@ -8,7 +8,7 @@ import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus, EMPLOYMENT_STATUS_TONE } from "@/components/shared/status-tone";
 import { useGetData, type Paginated, useAllRows } from "@/lib/api";
-import { formatTk } from "@/lib/utils";
+import { formatTk, formatDate } from "@/lib/utils";
 import {
   EMPLOYEE_ROLE_LABELS,
   EMPLOYMENT_STATUS_LABELS,
@@ -108,7 +108,7 @@ export function EmployeesTableSection() {
       numeric: true,
     },
     { key: "rating", header: "Rating", render: (e) => (e.rating ? `★ ${e.rating.toFixed(1)}` : "—"), numeric: true },
-    { key: "joining_date", header: "Joined", render: (e) => new Date(e.joining_date).toLocaleDateString() },
+    { key: "joining_date", header: "Joined", render: (e) => formatDate(e.joining_date) },
     {
       key: "employment_status",
       header: "Stage",

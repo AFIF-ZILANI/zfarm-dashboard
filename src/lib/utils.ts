@@ -48,11 +48,23 @@ export function toCents(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100
 }
 
-/** Sale/purchase dates are stored as UTC midnight (a Zod `coerce.date()` of a
- * "YYYY-MM-DD" input), so rendering them in local time shows the previous day
- * for any negative UTC offset. Always read these back in UTC. */
+/** One date format everywhere, matching the phone app: "27 Nov 2026", on farm (Dhaka) time.
+ * Dhaka time is right for both kinds of date the API sends: a stored farm date is UTC midnight
+ * (06:00 in Dhaka, same calendar day), and a timestamp (created_at, occurred_at) after midnight in
+ * Dhaka lands on the farm's day rather than the UTC one. The browser's own zone and locale are
+ * deliberately ignored -- "11/27/2026" vs "27/11/2026" depended on whose laptop it was. */
+const DATE_FMT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
+// Time on its own, joined below: browsers disagree on the date-time joiner (", " vs " at ").
+const TIME_FMT = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Dhaka" });
+
 export function formatDate(value: string | Date): string {
-  return new Date(value).toLocaleDateString(undefined, { timeZone: "UTC" })
+  return DATE_FMT.format(new Date(value))
+}
+
+/** "27 Nov 2026, 14:05" on farm time -- for timestamps where the hour matters (alerts, audit log). */
+export function formatDateTime(value: string | Date): string {
+  const d = new Date(value)
+  return `${DATE_FMT.format(d)}, ${TIME_FMT.format(d)}`
 }
 
 /** Epoch ms for `days` days ago. A function, not inline, so render code can call it without tripping the purity lint. */

@@ -12,7 +12,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { useDelete, useGetData, useAllRows } from "@/lib/api";
-import { formatTk, humanizeEnum } from "@/lib/utils";
+import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import { paymentStatus } from "@/pages/sales/types";
 import type { Purchase, PurchaseItemLine } from "@/pages/purchases/types";
 import type { Supplier } from "@/pages/suppliers/types";
@@ -69,11 +69,11 @@ export function PurchaseDetailPage() {
           },
         ]
       : []),
-    { key: "mfg", header: "Mfg date", render: (l) => (l.mfg_date ? new Date(l.mfg_date).toLocaleDateString() : "—") },
+    { key: "mfg", header: "Mfg date", render: (l) => (l.mfg_date ? formatDate(l.mfg_date) : "—") },
     {
       key: "exp",
       header: "Expires",
-      render: (l) => (l.expiration_date ? new Date(l.expiration_date).toLocaleDateString() : "—"),
+      render: (l) => (l.expiration_date ? formatDate(l.expiration_date) : "—"),
     },
     {
       key: "codes",
@@ -132,7 +132,7 @@ export function PurchaseDetailPage() {
           <div>
             <CardTitle className="text-xl">{purchase.invoice_no ?? "No invoice number"}</CardTitle>
             <p className="text-sm text-muted-foreground">
-              {supplierName ?? "No supplier on file"} · {new Date(purchase.purchase_date).toLocaleDateString()}
+              {supplierName ?? "No supplier on file"} · {formatDate(purchase.purchase_date)}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -211,7 +211,7 @@ export function PurchaseDetailPage() {
                     <Truck className="size-4 text-muted-foreground" />
                     {categoryLabel(c.category)}
                     {c.remarks && <span className="text-muted-foreground">· {c.remarks}</span>}
-                    <span className="text-xs text-muted-foreground">{new Date(c.date).toLocaleDateString()}</span>
+                    <span className="text-xs text-muted-foreground">{formatDate(c.date)}</span>
                   </span>
                   <span className="tabular-nums">{formatTk(c.amount)}</span>
                 </li>

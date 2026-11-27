@@ -6,7 +6,7 @@ import { ASSET_STATUS_TONE } from "@/components/shared/status-tone";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { useGetData, usePatchData, useDelete } from "@/lib/api";
 import { useConfirm } from "@/components/shared/confirm-dialog";
-import { formatTk, humanizeEnum } from "@/lib/utils";
+import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import type { Asset, AssetDepreciation, AssetStatus } from "@/pages/inventory/types";
 import { History, Trash2 } from "lucide-react";
 
@@ -62,7 +62,7 @@ export function AssetDetailSheet({ assetId, onOpenChange }: AssetDetailSheetProp
   const depreciationColumns: Column<AssetDepreciation>[] = [
     { key: "batch", header: "Batch", render: (d) => d.batch?.batch_code ?? "—" },
     { key: "amount", header: "Amount", render: (d) => formatTk(d.amount), numeric: true },
-    { key: "computed_at", header: "Computed", render: (d) => new Date(d.computed_at).toLocaleDateString() },
+    { key: "computed_at", header: "Computed", render: (d) => formatDate(d.computed_at) },
   ];
 
   return (
@@ -85,7 +85,7 @@ export function AssetDetailSheet({ assetId, onOpenChange }: AssetDetailSheetProp
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Purchase date</p>
-              <p>{new Date(asset.purchase_date).toLocaleDateString()}</p>
+              <p>{formatDate(asset.purchase_date)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Useful life</p>

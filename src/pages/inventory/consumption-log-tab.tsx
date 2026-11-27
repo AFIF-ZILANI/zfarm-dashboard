@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { KPICard } from "@/components/shared/kpi-card";
 import { useGetData, type Paginated, useAllRows } from "@/lib/api";
-import { daysAgoMs, formatTk, humanizeEnum } from "@/lib/utils";
+import { daysAgoMs, formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import type { ConsumptionByCategoryRow } from "@/pages/analytics/types";
 import type { Consumption, Item } from "@/pages/inventory/types";
 import type { Batch } from "@/pages/batches/types";
@@ -81,7 +81,7 @@ export function ConsumptionLogTab() {
     {
       key: "date",
       header: "Date",
-      render: (c) => new Date(c.date).toLocaleDateString(),
+      render: (c) => formatDate(c.date),
       sortValue: (c) => new Date(c.date).getTime(),
     },
     {
@@ -94,7 +94,7 @@ export function ConsumptionLogTab() {
             <Tooltip>
               <TooltipTrigger render={<Badge variant="outline">Fixed</Badge>} />
               <TooltipContent>
-                {c.fixed_by?.name ?? "Someone"}, {new Date(c.fixed_at).toLocaleDateString()}: {c.fix_reason}
+                {c.fixed_by?.name ?? "Someone"}, {formatDate(c.fixed_at)}: {c.fix_reason}
               </TooltipContent>
             </Tooltip>
           )}

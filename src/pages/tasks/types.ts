@@ -39,8 +39,5 @@ export type TaskAssignment = {
 export const isOverdue = (a: TaskAssignment, now = Date.now()) =>
   a.status === "PENDING" && new Date(a.due_at).getTime() < now;
 
-export const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+// One date-time format across the dashboard (farm time); kept exported here for the task screens' imports.
+export { formatDateTime } from "@/lib/utils";
