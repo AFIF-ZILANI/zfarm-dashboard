@@ -19,8 +19,8 @@ const SECTION_ORDER: StatementSection[] = ["CHICKS", "FEED", "HEALTH", "SUPPLIES
 const SECTION_LABEL: Record<StatementSection, string> = {
   CHICKS: "Chicks",
   FEED: "Feed",
-  HEALTH: "Medicine & vaccines",
-  SUPPLIES: "Bedding & supplements",
+  HEALTH: "Medicine, vaccines & supplements",
+  SUPPLIES: "Bedding & other supplies",
   DIRECT: "Direct expenses",
   DEPRECIATION: "Equipment depreciation",
 };
