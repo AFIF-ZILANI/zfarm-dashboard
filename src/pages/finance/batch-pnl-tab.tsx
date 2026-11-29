@@ -117,7 +117,7 @@ export function BatchPnlTab() {
           />
           <CompareChart
             title="Cost per kg produced"
-            description="All costs divided by kg sold plus live weight on hand"
+            description="Cost ÷ live weight at the latest weighing; ÷ kg sold once the batch is sold"
             rows={statements.filter((s) => s.per_unit.cost_per_kg !== null).map((s) => ({ id: s.batch.id, label: s.batch.batch_code, value: s.per_unit.cost_per_kg! }))}
             selectedId={selectedId}
           />
@@ -212,7 +212,7 @@ function Statement({ s }: { s: BatchStatement }) {
               ? "Shows after a weighing past Day 1"
               : s.per_unit.fcr === null
                 ? "Some feed has no kg conversion"
-                : `${s.snapshot.current.feed_kg?.toLocaleString()} kg feed ÷ ${s.snapshot.current.weight_kg.toLocaleString()} kg live`
+                : `${s.snapshot.current.feed_kg?.toLocaleString()} kg feed ÷ ${s.snapshot.current.gain_kg?.toLocaleString()} kg gained`
           }
         />
       </div>

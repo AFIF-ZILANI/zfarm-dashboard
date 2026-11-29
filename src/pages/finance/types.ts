@@ -120,6 +120,8 @@ export type Snapshot = {
   avg_weight_g: number | null;
   birds: number;
   weight_kg: number;
+  /** FCR's denominator: live weight less the chicks' placement weight. */
+  gain_kg: number | null;
   feed_kg: number | null;
   fcr: number | null;
   cost: number;
