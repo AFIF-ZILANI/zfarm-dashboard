@@ -1,7 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { BatchReadOnly } from "@/pages/batches/batch-read-only";
 import { Plus, Scale } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,63 +10,42 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
 import { useGetData, useAllRows } from "@/lib/api";
-import { formatDate, formatMoney } from "@/lib/utils";
+import { formatDate, formatMoney, formatTk } from "@/lib/utils";
 import type { Batch, WeightRecord } from "@/pages/batches/types";
 import { WeightFormDialog } from "@/pages/batches/tabs/weight-form-dialog";
-import { cycleDay } from "@/pages/batches/cycle-day";
-import { CATEGORICAL_COLORS, CHART_HEIGHT, chartAxisProps, chartGridProps, chartTooltipContentStyle, SINGLE_SERIES_STROKE } from "@/pages/analytics/chart-theme";
-import { feedVsGain, type DayRow, type FeedGainRow } from "@/pages/batches/tabs/weekly";
+import { CHART_HEIGHT, chartAxisProps, chartGridProps, chartTooltipContentStyle, SINGLE_SERIES_STROKE } from "@/pages/analytics/chart-theme";
+import type { BatchPnl } from "@/pages/finance/types";
 
 export function WeightTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
-  const [chart, setChart] = useState<"curve" | "gain" | "feed">("curve");
+  const [chart, setChart] = useState<"curve" | "gain" | "fcr">("curve");
 
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<WeightRecord>(`/weight-records?batch_id=${batch.id}`);
-  // Same query as the Consumption tab, so it's shared from cache.
-  const { data: stock, isLoading: stockLoading } = useGetData<{ daily: DayRow[]; feed_kg_complete: boolean }>(`/analytics/batches/${batch.id}/stock`, [
-    "analytics",
-    "batch-stock",
-    batch.id,
-  ]);
+  // Same query as the Financials tab: the server's figures at each weighing (one formula for every page).
+  const { data: pnl, isLoading: pnlLoading } = useGetData<BatchPnl>(`/analytics/batches/${batch.id}/pnl`, ["analytics", "pnl", batch.id]);
+  const chartsLoading = isLoading || pnlLoading;
 
   const houseName = (id: string) => batch.houseBalances.find((b) => b.house_id === id)?.house.name ?? id;
 
-  const growthSeries = useMemo(() => {
-    const byDate = new Map<string, number[]>();
-    for (const w of data?.results ?? []) {
-      const key = w.date.slice(0, 10);
-      const list = byDate.get(key) ?? [];
-      list.push(parseFloat(w.average_wt_grams));
-      byDate.set(key, list);
-    }
-    return Array.from(byDate.entries())
-      .map(([date, weights]) => ({ date, weight: weights.reduce((sum, w) => sum + w, 0) / weights.length }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-  }, [data]);
+  // Each weighing day's average across its houses, by their birds: Σ(house avg × birds) ÷ Σ birds.
+  const growthSeries = (pnl?.statement.snapshot.weighings ?? []).flatMap((w) =>
+    w.day === null || w.avg_weight_g === null ? [] : [{ ...w, dayNo: w.day, day: `Day ${w.day}`, weight: w.avg_weight_g }],
+  );
 
   // Gain since the sample before, by batch day; the first point is the Day-1 start weight, so it has no bar.
   // Bars are g/day (average daily gain): samples aren't evenly spaced, so a total over 12 days would
   // tower over one over 7 days at the same growth rate. The total stays as the bar's label.
-  const gainSeries = useMemo(() => {
-    const points = growthSeries.map(({ date, weight }) => ({ day: cycleDay(batch.starting_date, new Date(date)), weight }));
-    return points.map(({ day, weight }, i) => {
-      // The first point is the Day-1 start weight: the baseline, a zero-height bar labelled with the weight itself.
-      if (i === 0) return { day: `Day ${day}`, gain: 0, days: 0, perDay: 0, start: Math.round(weight), label: `${Math.round(weight)}g` };
-      const prev = points[i - 1]!;
-      const gain = weight - prev.weight;
-      const days = Math.max(day - prev.day, 1);
-      return { day: `Day ${day}`, gain: Math.round(gain), days, perDay: Math.round((gain / days) * 10) / 10, start: undefined, label: `${gain >= 0 ? "+" : ""}${Math.round(gain)}g` };
-    });
-  }, [growthSeries, batch.starting_date]);
+  const gainSeries = growthSeries.map(({ dayNo, day, weight }, i) => {
+    // The first point is the Day-1 start weight: the baseline, a zero-height bar labelled with the weight itself.
+    if (i === 0) return { day, gain: 0, days: 0, perDay: 0, start: Math.round(weight), label: `${Math.round(weight)}g` };
+    const prev = growthSeries[i - 1]!;
+    const gain = weight - prev.weight;
+    const days = Math.max(dayNo - prev.dayNo, 1);
+    return { day, gain: Math.round(gain), days, perDay: Math.round((gain / days) * 10) / 10, start: undefined, label: `${gain >= 0 ? "+" : ""}${Math.round(gain)}g` };
+  });
 
-  // Each weighing against the feed eaten since the one before (weighed day 8 = feed of days 1-7).
-  const feedGain = feedVsGain(
-    stock?.daily ?? [],
-    growthSeries.map(({ date, weight }) => ({ day: cycleDay(batch.starting_date, new Date(date)), weight })),
-  )
-    // Feed with no kg conversion is missing from the daily kg: an FCR off a short total would flatter.
-    .map((r) => (stock?.feed_kg_complete === false ? { ...r, fcr: null } : r))
-    .map((r) => ({ ...r, day: `Day ${r.to}`, label: r.fcr === null ? "" : `FCR ${r.fcr}` }));
+  // FCR at each weighing: weighed day 8 = feed of days 1-7 ÷ live weight that morning.
+  const fcrSeries = growthSeries.filter((w) => w.fcr !== null);
 
   const latest = growthSeries.at(-1);
   const previous = growthSeries.at(-2);
@@ -123,28 +102,28 @@ export function WeightTab({ batch }: { batch: Batch }) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              {chart === "curve" ? "Growth curve" : chart === "gain" ? "Daily weight gain between samples" : "Feed eaten vs weight gained, per bird"}
+              {chart === "curve" ? "Growth curve" : chart === "gain" ? "Daily weight gain between samples" : "FCR at each weighing"}
             </CardTitle>
             <Tabs value={chart} onValueChange={(v) => setChart(v as typeof chart)}>
               <TabsList>
                 <TabsTrigger value="curve">Growth curve</TabsTrigger>
                 <TabsTrigger value="gain">Weight gain</TabsTrigger>
-                <TabsTrigger value="feed">Feed vs gain</TabsTrigger>
+                <TabsTrigger value="fcr">FCR</TabsTrigger>
               </TabsList>
             </Tabs>
           </CardHeader>
           <CardContent>
-            {isLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
-            {!isLoading && growthSeries.length === 0 && (
+            {chartsLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
+            {!chartsLoading && growthSeries.length === 0 && (
               <div className="flex items-center justify-center text-sm text-muted-foreground" style={{ height: CHART_HEIGHT }}>
                 No weight samples logged yet — the curve appears after the first entry.
               </div>
             )}
-            {!isLoading && growthSeries.length > 0 && chart === "curve" && (
+            {!chartsLoading && growthSeries.length > 0 && chart === "curve" && (
               <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
                 <LineChart data={growthSeries}>
                   <CartesianGrid {...chartGridProps} />
-                  <XAxis dataKey="date" {...chartAxisProps} />
+                  <XAxis dataKey="day" {...chartAxisProps} />
                   <YAxis {...chartAxisProps} />
                   <Tooltip
                     contentStyle={chartTooltipContentStyle}
@@ -154,7 +133,7 @@ export function WeightTab({ batch }: { batch: Batch }) {
                 </LineChart>
               </ResponsiveContainer>
             )}
-            {!isLoading && growthSeries.length > 0 && chart === "gain" && (
+            {!chartsLoading && growthSeries.length > 0 && chart === "gain" && (
               <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
                 <BarChart data={gainSeries} margin={{ top: 20 }}>
                   <CartesianGrid {...chartGridProps} />
@@ -178,34 +157,31 @@ export function WeightTab({ batch }: { batch: Batch }) {
                 </BarChart>
               </ResponsiveContainer>
             )}
-            {!isLoading && growthSeries.length > 0 && chart === "feed" && stockLoading && (
-              <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />
-            )}
-            {!isLoading && growthSeries.length > 0 && chart === "feed" && !stockLoading && feedGain.length === 0 && (
+            {!chartsLoading && growthSeries.length > 0 && chart === "fcr" && fcrSeries.length === 0 && (
               <div className="flex items-center justify-center text-sm text-muted-foreground" style={{ height: CHART_HEIGHT }}>
-                Needs two weighings: the gain between them is set against the feed eaten in those days.
+                Needs a weighing after Day 1, and feed logged in a unit with a kg conversion.
               </div>
             )}
-            {!isLoading && chart === "feed" && !stockLoading && feedGain.length > 0 && (
+            {!chartsLoading && chart === "fcr" && fcrSeries.length > 0 && (
               <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                <BarChart data={feedGain} margin={{ top: 20 }}>
+                <BarChart data={fcrSeries} margin={{ top: 20 }}>
                   <CartesianGrid {...chartGridProps} />
                   <XAxis dataKey="day" {...chartAxisProps} />
-                  <YAxis {...chartAxisProps} unit=" g" />
+                  <YAxis {...chartAxisProps} />
                   <Tooltip
                     contentStyle={chartTooltipContentStyle}
                     labelFormatter={(_l, items) => {
-                      const r = items[0]?.payload as FeedGainRow | undefined;
-                      if (!r) return "";
-                      const fcr = r.fcr === null ? "" : ` · FCR ${r.fcr}`;
-                      return `Weighed day ${r.to} · feed of days ${r.from}–${r.to - 1}${fcr}`;
+                      const w = items[0]?.payload as (typeof fcrSeries)[number] | undefined;
+                      return w ? `Weighed day ${w.dayNo} · feed and cost of days 1–${w.dayNo - 1}` : "";
                     }}
-                    formatter={(v: TooltipValueType | undefined, name) => [`${v} g`, name]}
+                    formatter={(v: TooltipValueType | undefined, _name, item) => {
+                      const w = item.payload as (typeof fcrSeries)[number];
+                      const cost = w.cost_per_kg === null ? "" : ` · ${formatTk(w.cost_per_kg)} / kg`;
+                      return [`${v} (${w.feed_kg?.toLocaleString()} kg feed ÷ ${w.weight_kg.toLocaleString()} kg live)${cost}`, "FCR"];
+                    }}
                   />
-                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="feed_g_per_bird" name="Feed per bird" fill={CATEGORICAL_COLORS[0]} radius={[2, 2, 0, 0]} />
-                  <Bar dataKey="gain_g" name="Weight gained" fill={SINGLE_SERIES_STROKE} radius={[2, 2, 0, 0]}>
-                    <LabelList dataKey="label" position="top" className="fill-muted-foreground text-xs tabular-nums" />
+                  <Bar dataKey="fcr" name="FCR" fill={SINGLE_SERIES_STROKE} radius={[2, 2, 0, 0]}>
+                    <LabelList dataKey="fcr" position="top" className="fill-muted-foreground text-xs tabular-nums" />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>

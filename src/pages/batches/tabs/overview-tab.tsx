@@ -4,9 +4,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
-import { useAllRows } from "@/lib/api";
+import { useAllRows, useGetData } from "@/lib/api";
+import type { BatchPnl } from "@/pages/finance/types";
 import { formatDate, humanizeEnum } from "@/lib/utils";
-import { liveBirdCount, type Batch, type HouseBalance, type MortalityLog, type WeightRecord } from "@/pages/batches/types";
+import { liveBirdCount, type Batch, type HouseBalance, type MortalityLog } from "@/pages/batches/types";
 import { batchAge } from "@/pages/batches/cycle-day";
 import { useStartWeight } from "@/pages/batches/use-start-weight";
 
@@ -54,9 +55,10 @@ export function OverviewTab({ batch }: { batch: Batch }) {
   const [now] = useState(() => Date.now());
   const { data: mortalityLogs, isLoading: mortalityLoading } = useAllRows<MortalityLog>(`/mortality-logs?batch_id=${batch.id}`);
 
-  const { data: weightRecords, isLoading: weightLoading } = useAllRows<WeightRecord>(`/weight-records?batch_id=${batch.id}`);
+  // Same query as the Financials and Weight tabs: the latest weighing day, averaged across houses by their birds.
+  const { data: pnl, isLoading: weightLoading } = useGetData<BatchPnl>(`/analytics/batches/${batch.id}/pnl`, ["analytics", "pnl", batch.id]);
 
-  const startWeight = useStartWeight(batch.id).grams;
+  const { grams: startWeight, isLoading: startLoading } = useStartWeight(batch.id);
   const live = liveBirdCount(batch);
   const totalDied = (mortalityLogs?.results ?? []).reduce((sum, m) => sum + m.count_died, 0);
   const mortalityRate = batch.initial_chick_count > 0 ? (totalDied / batch.initial_chick_count) * 100 : 0;
@@ -65,9 +67,7 @@ export function OverviewTab({ batch }: { batch: Batch }) {
   const daysToSelling = Math.ceil(
     (new Date(batch.expected_selling_date).getTime() - now) / (1000 * 60 * 60 * 24),
   );
-  const latestWeight = (weightRecords?.results ?? [])
-    .slice()
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+  const latestWeight = pnl?.statement.snapshot.weighings.filter((w) => w.day! > 1).at(-1);
 
   const columns: Column<HouseBalance>[] = [
     { key: "house", header: "House", render: (b) => b.house.name, sortValue: (b) => b.house.name },
@@ -101,10 +101,10 @@ export function OverviewTab({ batch }: { batch: Batch }) {
         />
         <Stat
           label="Latest avg weight"
-          value={latestWeight ? `${latestWeight.average_wt_grams.toLocaleString()} g` : "—"}
+          value={latestWeight?.avg_weight_g != null ? `${Math.round(latestWeight.avg_weight_g).toLocaleString()} g` : "—"}
           icon={TrendingUp}
           isLoading={weightLoading}
-          hint={latestWeight ? `sampled ${formatDate(latestWeight.date)}` : "no samples yet"}
+          hint={latestWeight ? `day ${latestWeight.day} weighing, all houses` : "no weighing after Day 1 yet"}
         />
         <Stat label={batch.status === "RUNNING" ? "Age" : "Final age"} value={`Day ${batchAge(batch)}`} icon={CalendarDays} hint={`placed ${formatDate(batch.starting_date)}`} />
         <Stat
@@ -114,7 +114,7 @@ export function OverviewTab({ batch }: { batch: Batch }) {
           tone={batch.status === "RUNNING" && daysToSelling < 0 ? "warning" : undefined}
           hint={batch.status === "RUNNING" ? `expected ${formatDate(batch.expected_selling_date)}` : "batch ended"}
         />
-        <Stat label="Start weight" value={startWeight === undefined ? "—" : `${startWeight.toLocaleString()} g`} icon={Scale} isLoading={weightLoading} hint="at placement" />
+        <Stat label="Start weight" value={startWeight === undefined ? "—" : `${startWeight.toLocaleString()} g`} icon={Scale} isLoading={startLoading} hint="at placement" />
       </div>
 
       <div className="flex flex-col gap-3">

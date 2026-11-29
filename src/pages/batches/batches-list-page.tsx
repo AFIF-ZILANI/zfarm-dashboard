@@ -20,7 +20,6 @@ const STATUS_TONE: Record<BatchStatus, Tone> = { RUNNING: "success", CLOSED: "ne
 
 const daysUntil = (dateStr: string) => farmDaysUntil(dateStr);
 
-const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 function runningKpis(rows: BatchPerformance[]) {
   const initial = rows.reduce((s, r) => s + r.initial_chick_count, 0);
@@ -29,19 +28,18 @@ function runningKpis(rows: BatchPerformance[]) {
     (w, r) => (!w || r.cumulative_mortality_rate > w.cumulative_mortality_rate ? r : w),
     null,
   );
-  const weights = rows.flatMap((r) => (r.latest_average_weight_grams ? [Number(r.latest_average_weight_grams)] : []));
-  const costs = rows.flatMap((r) => (r.cost_per_kg === null ? [] : [Number(r.cost_per_kg)]));
+  // Pooled like the Analytics page: a 200-bird batch doesn't weigh as much as a 7,500-bird one.
+  const pooled = farmKpis(rows);
   const due = rows.filter((r) => r.expected_selling_date && daysUntil(r.expected_selling_date) <= 7).length;
   return {
     count: rows.length,
     live: rows.reduce((s, r) => s + r.live_count, 0),
     mortality: initial ? died / initial : null,
     worst,
-    weight: avg(weights),
-    // Pooled like the Analytics page: a 200-bird batch doesn't weigh as much as a 7,500-bird one.
-    fcr: farmKpis(rows).fcr,
-    costPerKg: avg(costs),
-    cost: rows.reduce((s, r) => s + Number(r.cost_to_date), 0),
+    weight: pooled.weightG,
+    fcr: pooled.fcr,
+    costPerKg: pooled.costPerKg,
+    cost: rows.reduce((s, r) => s + r.cost_to_date, 0),
     due,
   };
 }
@@ -161,9 +159,9 @@ export function BatchesListPage() {
           isLoading={runningLoading}
           isError={runningError}
         />
-        <KPICard label="Avg weight" value={kpis.weight === null ? "—" : `${Math.round(kpis.weight)} g`} hint="latest weighing per batch" icon={Scale} isLoading={runningLoading} isError={runningError} />
-        <KPICard label="Avg FCR" value={kpis.fcr === null ? "—" : kpis.fcr.toFixed(2)} hint="feed kg per kg live weight, at each batch's latest weighing" icon={Wheat} isLoading={runningLoading} isError={runningError} />
-        <KPICard label="Avg cost / kg" money={kpis.costPerKg} hint="per kg of live weight" icon={Coins} isLoading={runningLoading} isError={runningError} />
+        <KPICard label="Avg weight" value={kpis.weight === null ? "—" : `${Math.round(kpis.weight)} g`} hint="latest weighing, by birds" icon={Scale} isLoading={runningLoading} isError={runningError} />
+        <KPICard label="Avg FCR" value={kpis.fcr === null ? "—" : kpis.fcr.toFixed(2)} hint="at each batch's latest weighing" icon={Wheat} isLoading={runningLoading} isError={runningError} />
+        <KPICard label="Avg cost / kg" money={kpis.costPerKg} hint="per kg live weight, at the latest weighing" icon={Coins} isLoading={runningLoading} isError={runningError} />
         <KPICard label="Spend to date" money={kpis.cost} hint="running batches" icon={Wallet} isLoading={runningLoading} isError={runningError} />
       </div>
 

@@ -4,7 +4,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { formatTk, formatDate } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { BatchPerformance } from "@/pages/analytics/types";
-import { fcrNote } from "@/pages/analytics/farm-kpis";
+import { snapshotNote } from "@/pages/analytics/farm-kpis";
 
 function isOverdue(p: BatchPerformance) {
   return p.expected_selling_date !== null && p.actual_end_date === null && new Date(p.expected_selling_date).getTime() < Date.now();
@@ -31,12 +31,12 @@ export function BatchPerformanceRow({ batch, performance }: { batch: Batch; perf
         <StatusBadge tone={mortalityTone} label={`${mortalityPercent}%`} />
       </TableCell>
       <TableCell className="text-right tabular-nums">
-        {performance.latest_average_weight_grams ? `${performance.latest_average_weight_grams} g` : "—"}
+        {performance.latest_average_weight_grams !== null ? `${Math.round(performance.latest_average_weight_grams).toLocaleString()} g` : "—"}
       </TableCell>
-      <TableCell className="text-right tabular-nums" title={performance.fcr === null ? undefined : fcrNote(performance.fcr_day)}>
+      <TableCell className="text-right tabular-nums" title={performance.fcr === null ? undefined : snapshotNote(performance.snapshot_day)}>
         {performance.fcr !== null ? performance.fcr.toFixed(2) : "—"}
       </TableCell>
-      <TableCell className="text-right tabular-nums">
+      <TableCell className="text-right tabular-nums" title={performance.cost_per_kg === null ? undefined : snapshotNote(performance.snapshot_day)}>
         {performance.cost_per_kg !== null ? formatTk(performance.cost_per_kg) : "—"}
       </TableCell>
       <TableCell>

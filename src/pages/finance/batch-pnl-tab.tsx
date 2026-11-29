@@ -13,7 +13,7 @@ import { useGetData } from "@/lib/api";
 import { cn, formatDate, formatTk, humanizeEnum, formatTkCompact } from "@/lib/utils";
 import { CHART_HEIGHT, chartAxisProps, chartGridProps, chartTooltipContentStyle, OTHER_COLOR, SINGLE_SERIES_STROKE } from "@/pages/analytics/chart-theme";
 import type { BatchStatement, StatementSection } from "@/pages/finance/types";
-import { fcrNote } from "@/pages/analytics/farm-kpis";
+import { snapshotNote } from "@/pages/analytics/farm-kpis";
 
 const SECTION_ORDER: StatementSection[] = ["CHICKS", "FEED", "HEALTH", "SUPPLIES", "DIRECT", "DEPRECIATION"];
 const SECTION_LABEL: Record<StatementSection, string> = {
@@ -195,11 +195,25 @@ function Statement({ s }: { s: BatchStatement }) {
           money={profitPerBird(s)}
           hint={running ? "Shown once the batch is sold" : `${s.birds.sold.toLocaleString()} birds sold`}
         />
-        <KPICard label="Cost per kg" money={s.per_unit.cost_per_kg} hint={s.per_unit.avg_price_per_kg === null ? undefined : `Sold at ${formatTk(s.per_unit.avg_price_per_kg)} / kg`} />
+        <KPICard
+          label="Cost per kg"
+          money={s.per_unit.cost_per_kg}
+          hint={
+            s.snapshot.current === null
+              ? "Shows after a weighing past Day 1"
+              : [snapshotNote(s.snapshot.current.day), s.per_unit.avg_price_per_kg === null ? null : `sold at ${formatTk(s.per_unit.avg_price_per_kg)} / kg`].filter(Boolean).join(" · ")
+          }
+        />
         <KPICard
           label="FCR"
           value={s.per_unit.fcr === null ? "—" : s.per_unit.fcr.toFixed(2)}
-          hint={s.per_unit.fcr === null ? (s.kg.feed === null ? "Some feed has no kg conversion" : "Shows after a weighing past Day 1") : `${fcrNote(s.per_unit.fcr_day)} · ${s.per_unit.fcr_feed_kg?.toLocaleString()} kg`}
+          hint={
+            s.snapshot.current === null
+              ? "Shows after a weighing past Day 1"
+              : s.per_unit.fcr === null
+                ? "Some feed has no kg conversion"
+                : `${s.snapshot.current.feed_kg?.toLocaleString()} kg feed ÷ ${s.snapshot.current.weight_kg.toLocaleString()} kg live`
+          }
         />
       </div>
 
