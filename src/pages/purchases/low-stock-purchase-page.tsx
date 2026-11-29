@@ -1,15 +1,16 @@
+import { useCategoryLabel } from "@/pages/inventory/use-unit-label";
 import { useNavigate } from "react-router";
 import { ArrowLeft, CheckCircle2, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useGetData } from "@/lib/api";
-import { humanizeEnum } from "@/lib/utils";
 import type { LowStockItem } from "@/pages/inventory/types";
 import { useFormatStock } from "@/pages/inventory/use-format-stock";
 
 /** Every item below its reorder level, each one a click away from a purchase prefilled with it. */
 export function LowStockPurchasePage() {
+  const categoryLabel = useCategoryLabel();
   const fmt = useFormatStock();
   usePageTitle("Below reorder level");
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ export function LowStockPurchasePage() {
 
   const columns: Column<LowStockItem>[] = [
     { key: "name", header: "Item", render: (i) => <span className="font-medium">{i.name}</span>, sortValue: (i) => i.name },
-    { key: "category", header: "Category", render: (i) => humanizeEnum(i.category), sortValue: (i) => i.category },
+    { key: "category", header: "Category", render: (i) => categoryLabel(i.category), sortValue: (i) => i.category },
     {
       key: "current_balance",
       header: "Current balance",

@@ -97,7 +97,7 @@ export function PayslipPage() {
       >
         <header className="flex items-start justify-between gap-6 border-b border-border pb-4">
           <div>
-            <h1 className="text-lg font-semibold">{FARM.name}</h1>
+            <h2 className="text-lg font-semibold">{FARM.name}</h2>
             <p className="text-xs text-muted-foreground">{FARM.address}</p>
             <p className="text-xs text-muted-foreground">{FARM.contact}</p>
           </div>

@@ -41,6 +41,12 @@ const NAMES: Record<string, string> = {
   number: "house number",
 };
 
+/** An audit-log table name for people: "StockUnit" -> "QR code", "Batches" -> "Batch", "FarmSettings" -> "Farm settings". */
+export function tableLabel(table: string): string {
+  const label = fieldLabel(table.replace(/ches$/, "ch").replace(/(?<!Setting|s)s$/, ""));
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 /** "purchase_item_id" -> "purchase item", "items.0.unit_price" -> "line 1 unit price", "PaymentInstrument" -> "farm account". */
 export function fieldLabel(key: string): string {
   const parts = key.split(".");

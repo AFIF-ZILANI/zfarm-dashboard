@@ -297,7 +297,7 @@ export function BirdSaleCreatePage() {
           <ArrowLeft />
           Back to bird sales
         </Button>
-        <h1 className="text-xl font-semibold">Record a bird sale</h1>
+        <h2 className="text-xl font-semibold">Record a bird sale</h2>
         <p className="text-sm text-muted-foreground">
           Enter the load as it was weighed. Crates, deduction, net weight and the amounts work themselves out.
         </p>

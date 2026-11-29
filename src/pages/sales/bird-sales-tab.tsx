@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
@@ -32,9 +33,9 @@ const GRADE_TONE = { HIGH: "success", LOW: "warning", CULL: "neutral" } as const
 export function BirdSalesTab() {
   const navigate = useNavigate();
   const [paymentSaleId, setPaymentSaleId] = useState<string | null>(null);
-  const [gradeFilter, setGradeFilter] = useState<BirdGrade | "ALL">("ALL");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const [gradeFilter, setGradeFilter] = useUrlState<BirdGrade | "ALL">("grade", "ALL");
+  const [dateFrom, setDateFrom] = useUrlState("from", "");
+  const [dateTo, setDateTo] = useUrlState("to", "");
 
   const query = new URLSearchParams();
   if (gradeFilter !== "ALL") query.set("grade", gradeFilter);

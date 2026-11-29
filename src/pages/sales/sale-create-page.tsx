@@ -276,7 +276,7 @@ export function SaleCreatePage() {
           <ArrowLeft />
           Back to sales
         </Button>
-        <h1 className="text-xl font-semibold">Record a sale</h1>
+        <h2 className="text-xl font-semibold">Record a sale</h2>
         <p className="text-sm text-muted-foreground">For anything other than birds.</p>
       </div>
 

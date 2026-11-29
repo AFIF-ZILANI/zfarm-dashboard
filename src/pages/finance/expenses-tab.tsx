@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
@@ -42,11 +43,11 @@ import type { LookupRow } from "@/pages/settings/lookup-types";
 export function ExpensesTab() {
   const [createOpen, setCreateOpen] = useState(false);
   const [payExpenseId, setPayExpenseId] = useState<string | null>(null);
-  const [category, setCategory] = useState<string>("ALL");
-  const [costType, setCostType] = useState<string>("ALL");
-  const [batchId, setBatchId] = useState<string>("ALL");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const [category, setCategory] = useUrlState<string>("category", "ALL");
+  const [costType, setCostType] = useUrlState<string>("cost", "ALL");
+  const [batchId, setBatchId] = useUrlState<string>("batch", "ALL");
+  const [dateFrom, setDateFrom] = useUrlState("from", "");
+  const [dateTo, setDateTo] = useUrlState("to", "");
 
   const query = new URLSearchParams();
   if (category !== "ALL") query.set("category", category);
@@ -118,7 +119,7 @@ export function ExpensesTab() {
         ) : due < amount ? (
           <StatusBadge tone="warning" label={`${formatTk(due)} due`} />
         ) : (
-          <StatusBadge tone="neutral" label="Unpaid" />
+          <StatusBadge tone="warning" label="Unpaid" />
         );
       },
       sortValue: (e) => owed(e),

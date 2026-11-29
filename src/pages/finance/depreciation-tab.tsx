@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useUrlState } from "@/lib/use-url-state";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
 import { Link } from "react-router";
@@ -19,8 +19,8 @@ import type { AssetDepreciation, FinanceAsset } from "@/pages/finance/types";
 // Read-only — rows are only ever written by BatchService.close()'s
 // depreciation trigger, never posted from the UI (asset-depreciation.service.ts).
 export function DepreciationTab() {
-  const [assetId, setAssetId] = useState("ALL");
-  const [batchId, setBatchId] = useState("ALL");
+  const [assetId, setAssetId] = useUrlState("asset", "ALL");
+  const [batchId, setBatchId] = useUrlState("batch", "ALL");
 
   const query = new URLSearchParams();
   if (assetId !== "ALL") query.set("asset_id", assetId);

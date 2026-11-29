@@ -30,7 +30,8 @@ export function KPICard({ label, value, money, signed, icon: Icon, isLoading, is
   const isMoney = !Number.isNaN(amount);
   const shown = isMoney ? `${signed && amount > 0 ? "+" : ""}${formatTkShort(amount)}` : (value ?? "—");
   return (
-    <Card>
+    // h-full: a card wrapped in a button (to open a list) still matches the height of its row.
+    <Card className="h-full">
       <CardContent className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</p>

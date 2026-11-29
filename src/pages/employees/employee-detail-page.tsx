@@ -1,3 +1,4 @@
+import { EmployeeAvatar } from "@/pages/employees/employee-avatar";
 import { useState } from "react";
 import { LoadError } from "@/components/shared/load-error";
 import { TempPasswordDialog, type TempCredentials } from "@/components/shared/temp-password-dialog";
@@ -172,11 +173,11 @@ export function EmployeeDetailPage() {
     {
       key: "month",
       header: "Month",
-      render: (p) => new Date(p.month).toLocaleDateString(undefined, { year: "numeric", month: "long", timeZone: "UTC" }),
+      render: (p) => new Date(p.month).toLocaleDateString("en-GB", { year: "numeric", month: "long", timeZone: "UTC" }),
     },
     { key: "fixed", header: "Fixed wage", render: (p) => formatTk(p.fixed_wage), numeric: true },
-    { key: "score_sum", header: "Score sum", render: (p) => p.score_sum, numeric: true },
-    { key: "adjustment", header: "P", render: (p) => `${p.adjustment_percent > 0 ? "+" : ""}${p.adjustment_percent}`, numeric: true },
+    { key: "score_sum", header: "Points earned", render: (p) => p.score_sum, numeric: true },
+    { key: "adjustment", header: "Points applied", render: (p) => `${p.adjustment_percent > 0 ? "+" : ""}${p.adjustment_percent}`, numeric: true },
     { key: "allowance", header: "Allowance", render: (p) => formatTk(p.allowance), numeric: true },
     { key: "total", header: "Total pay", render: (p) => formatTk(p.total_pay), numeric: true },
     {
@@ -246,17 +247,7 @@ export function EmployeeDetailPage() {
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
-            {employee.profile.avatar ? (
-              <img
-                src={employee.profile.avatar.image_url}
-                alt={employee.profile.name}
-                className="size-16 shrink-0 rounded-full object-cover"
-              />
-            ) : (
-              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted text-xl font-medium text-muted-foreground">
-                {employee.profile.name.charAt(0).toUpperCase()}
-              </span>
-            )}
+            <EmployeeAvatar name={employee.profile.name} url={employee.profile.avatar?.image_url} className="size-16 text-xl" />
             <div className="min-w-0">
               <CardTitle className="text-xl">{employee.profile.name}</CardTitle>
               <p className="truncate text-sm text-muted-foreground">

@@ -50,6 +50,8 @@ function Button({
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      // An icon alone says little to a mouse user: its aria-label doubles as the hover tooltip.
+      title={size?.startsWith("icon") ? props["aria-label"] : undefined}
       {...props}
     />
   )

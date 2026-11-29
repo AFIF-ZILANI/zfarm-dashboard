@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
@@ -22,10 +23,10 @@ import { useOutstanding } from "@/pages/sales/use-outstanding";
 export function RegularSalesTab() {
   const navigate = useNavigate();
   const [paymentSaleId, setPaymentSaleId] = useState<string | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
-  const [kindFilter, setKindFilter] = useState<SaleKind | "ALL">("ALL");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const [categoryFilter, setCategoryFilter] = useUrlState<string>("category", "ALL");
+  const [kindFilter, setKindFilter] = useUrlState<SaleKind | "ALL">("kind", "ALL");
+  const [dateFrom, setDateFrom] = useUrlState("from", "");
+  const [dateTo, setDateTo] = useUrlState("to", "");
 
   const query = new URLSearchParams();
   if (categoryFilter !== "ALL") query.set("item_category", categoryFilter);

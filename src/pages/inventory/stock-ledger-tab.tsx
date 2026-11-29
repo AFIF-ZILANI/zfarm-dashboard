@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { ArrowRightLeft, BookText, PackageMinus, PackagePlus, Trash2, Wallet } from "lucide-react";
@@ -23,9 +24,9 @@ type LedgerSummary = {
 
 export function StockLedgerTab() {
   const [transferOpen, setTransferOpen] = useState(false);
-  const [itemFilter, setItemFilter] = useState<string>("ALL");
-  const [directionFilter, setDirectionFilter] = useState<StockDirection | "ALL">("ALL");
-  const [reasonFilter, setReasonFilter] = useState<StockReason | "ALL">("ALL");
+  const [itemFilter, setItemFilter] = useUrlState<string>("item", "ALL");
+  const [directionFilter, setDirectionFilter] = useUrlState<StockDirection | "ALL">("direction", "ALL");
+  const [reasonFilter, setReasonFilter] = useUrlState<StockReason | "ALL">("reason", "ALL");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   // Filter/size changes reshape the page set server-side, so they go back to page 1.
@@ -114,7 +115,7 @@ export function StockLedgerTab() {
         </Button>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Select value={itemFilter} onValueChange={(v) => resetting(setItemFilter)(v ?? "ALL")}>
           <SelectTrigger className="w-40">
             <SelectValue>

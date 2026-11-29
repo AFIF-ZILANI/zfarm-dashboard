@@ -109,7 +109,7 @@ export function BatchDetailPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-semibold tracking-tight">{batch.batch_code}</h1>
+                <h2 className="text-2xl font-semibold tracking-tight">{batch.batch_code}</h2>
                 <StatusBadge tone={STATUS_TONE[batch.status]} label={humanizeEnum(batch.status)} />
               </div>
               <p className="text-sm text-muted-foreground">

@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
@@ -8,6 +9,7 @@ import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useGetData, type Paginated } from "@/lib/api";
 import { humanizeEnum, formatDateTime } from "@/lib/utils";
+import { tableLabel } from "@/lib/error-message";
 import { AuditLogDetailDialog } from "@/pages/audit-log/audit-log-detail-dialog";
 import { AUDIT_ACTIONS, type AuditAction, type AuditLogEntry } from "@/pages/audit-log/types";
 
@@ -16,8 +18,8 @@ const ACTION_TONE: Record<AuditAction, Tone> = { CREATE: "success", UPDATE: "inf
 export function AuditLogPage() {
   usePageTitle("Audit Log");
 
-  const [tableName, setTableName] = useState("ALL");
-  const [action, setAction] = useState<AuditAction | "ALL">("ALL");
+  const [tableName, setTableName] = useUrlState("table", "ALL");
+  const [action, setAction] = useUrlState<AuditAction | "ALL">("action", "ALL");
   const [selected, setSelected] = useState<AuditLogEntry | undefined>(undefined);
 
   const query = new URLSearchParams();
@@ -45,8 +47,13 @@ export function AuditLogPage() {
   const columns: Column<AuditLogEntry>[] = [
     { key: "occurred_at", header: "When", render: (e) => formatDateTime(e.occurred_at) },
     { key: "changed_by", header: "By", render: (e) => e.changed_by.name },
-    { key: "table_name", header: "Table", render: (e) => e.table_name },
-    { key: "record_id", header: "Record", render: (e) => e.record_id },
+    { key: "table_name", header: "Record type", render: (e) => tableLabel(e.table_name) },
+    {
+      key: "record_id",
+      header: "Record",
+      // The full id is in the details dialog; the end is enough to tell rows apart.
+      render: (e) => <span className="font-mono text-xs text-muted-foreground" title={e.record_id}>…{e.record_id.slice(-8)}</span>,
+    },
     {
       key: "action",
       header: "Action",
@@ -59,14 +66,14 @@ export function AuditLogPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Select value={tableName} onValueChange={(v) => setTableName(v ?? "ALL")}>
-          <SelectTrigger className="w-56" aria-label="Table">
-            <SelectValue>{(v: string) => (v && v !== "ALL" ? v : "All tables")}</SelectValue>
+          <SelectTrigger className="w-56" aria-label="Record type">
+            <SelectValue>{(v: string) => (v && v !== "ALL" ? tableLabel(v) : "All record types")}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">All tables</SelectItem>
+            <SelectItem value="ALL">All record types</SelectItem>
             {(tables ?? []).map((t) => (
               <SelectItem key={t} value={t}>
-                {t}
+                {tableLabel(t)}
               </SelectItem>
             ))}
           </SelectContent>

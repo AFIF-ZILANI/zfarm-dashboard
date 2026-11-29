@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Boxes, CheckCircle2, Clock, PackageCheck, Plus, Printer, QrCode as QrCodeIcon, Search, Trash2, X, XCircle } from "lucide-react";
@@ -31,8 +32,8 @@ import { StockUnitDetailSheet } from "@/pages/inventory/stock-unit-detail-sheet"
 const PAGE_SIZES = [10, 20, 50, 100] as const;
 
 export function CodedUnitsTab() {
-  const [statusFilter, setStatusFilter] = useState<StockUnitStatus | "ALL">("ALL");
-  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useUrlState<StockUnitStatus | "ALL">("status", "ALL");
+  const [search, setSearch] = useUrlState("q", "");
   const [provisionOpen, setProvisionOpen] = useState(false);
   const [bindOpen, setBindOpen] = useState(false);
   const [reprintOpen, setReprintOpen] = useState(false);
@@ -189,8 +190,8 @@ export function CodedUnitsTab() {
         <KPICard label="Disposed" value={counts?.DISPOSED ?? 0} hint="discarded unused" icon={XCircle} isLoading={!counts} />
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-1 items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap flex-1 items-center gap-3">
           <div className="relative w-full max-w-xs">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input

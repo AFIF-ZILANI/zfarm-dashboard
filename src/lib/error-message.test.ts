@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fieldLabel, friendlyErrorMessage, friendlyFieldMessage } from "./error-message";
+import { fieldLabel, friendlyErrorMessage, friendlyFieldMessage, tableLabel } from "./error-message";
 
 test("generic server messages become plain words", () => {
   expect(friendlyErrorMessage({ status: 0, detail: "Network request failed" })).toMatch(/internet connection/);
@@ -37,4 +37,12 @@ test("helpers", () => {
   expect(fieldLabel("purchase_item_id")).toBe("purchase item");
   expect(friendlyFieldMessage("Required")).toBe("is required");
   expect(friendlyFieldMessage("Pick a date")).toBe("Pick a date");
+});
+
+test("audit table names read as record types", () => {
+  expect(tableLabel("StockUnit")).toBe("QR code");
+  expect(tableLabel("Batches")).toBe("Batch");
+  expect(tableLabel("Employees")).toBe("Employee");
+  expect(tableLabel("FarmSettings")).toBe("Farm settings");
+  expect(tableLabel("BatchVaccineSchedule")).toBe("Batch vaccine schedule");
 });

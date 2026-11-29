@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { useCategoryLabel } from "@/pages/inventory/use-unit-label";
 import { Combobox } from "@base-ui/react/combobox";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
-import { cn, humanizeEnum } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { Item } from "@/pages/inventory/types";
 
 type ItemComboboxProps = {
@@ -14,15 +14,16 @@ type ItemComboboxProps = {
 /** Type-to-search item picker, grouped by category and sorted by name. Full names wrap in the
  * list rather than truncating, so similar names ("Vitamin A 100ml" / "Vitamin A 500ml") stay apart. */
 export function ItemCombobox({ items, value, onChange, invalid }: ItemComboboxProps) {
-  const groups = useMemo(() => {
+  const categoryLabel = useCategoryLabel();
+  const groups = (() => {
     const byCategory = new Map<string, Item[]>();
     for (const item of [...items].sort((a, b) => a.name.localeCompare(b.name))) {
       byCategory.set(item.category, [...(byCategory.get(item.category) ?? []), item]);
     }
     return [...byCategory.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([category, list]) => ({ value: humanizeEnum(category), items: list }));
-  }, [items]);
+      .map(([category, list]) => ({ value: categoryLabel(category), items: list }));
+  })();
   const selected = items.find((i) => i.id === value) ?? null;
 
   return (
