@@ -17,6 +17,9 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { useGetData, usePostData, type Paginated, useAllRows } from "@/lib/api";
+import { usePaging } from "@/lib/use-paging";
+import { useUrlState } from "@/lib/use-url-state";
+import { PaginationBar } from "@/components/shared/pagination-bar";
 import { daysAgoMs, humanizeEnum } from "@/lib/utils";
 import type { Employee } from "@/pages/employees/types";
 import { AssignTaskDialog } from "@/pages/tasks/assign-task-dialog";
@@ -36,33 +39,45 @@ function statusOf(a: TaskAssignment): { tone: Tone; label: string } {
 const place = (a: TaskAssignment) => a.house?.name ?? a.location_note ?? "—";
 
 export function AssignmentsTab() {
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("PENDING");
-  const [employeeFilter, setEmployeeFilter] = useState(ALL_EMPLOYEES);
+  const [statusFilter, setStatusFilter] = useUrlState<StatusFilter>("status", "PENDING");
+  const [employeeFilter, setEmployeeFilter] = useUrlState("employee", ALL_EMPLOYEES);
   const [assignOpen, setAssignOpen] = useState(false);
   const [selected, setSelected] = useState<TaskAssignment | null>(null);
   const { confirm, confirmDialog } = useConfirm();
 
-  const query = new URLSearchParams({ limit: "100" });
-  // Overdue is pending-and-late, worked out here: the API filters by stored status only.
-  if (statusFilter !== "ALL") query.set("status", statusFilter === "OVERDUE" ? "PENDING" : statusFilter);
+  // Server-filtered and server-paged: overdue (pending and past due) is worked out by the API, so the list
+  // no longer stops at the first 100.
+  const query = new URLSearchParams();
+  if (statusFilter === "OVERDUE") query.set("overdue", "true");
+  else if (statusFilter !== "ALL") query.set("status", statusFilter);
   if (employeeFilter !== ALL_EMPLOYEES) query.set("employee_id", employeeFilter);
+  // Soonest due first for what's still open; newest first for finished work.
+  if (statusFilter === "DONE" || statusFilter === "CANCELLED" || statusFilter === "ALL") query.set("order", "desc");
+  const paging = usePaging(String(query));
+  query.set("page", String(paging.page));
+  query.set("limit", String(paging.pageSize));
   const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<TaskAssignment>>(`/task-assignments?${query}`, [
     "task-assignments",
     statusFilter,
     employeeFilter,
+    paging.page,
+    paging.pageSize,
   ]);
-  const rows = (data?.results ?? []).filter((a) => statusFilter !== "OVERDUE" || isOverdue(a));
-  // Newest due first for finished work; soonest first (the API order) for what's still open.
-  const ordered =
-    statusFilter === "DONE" || statusFilter === "CANCELLED" || statusFilter === "ALL" ? [...rows].reverse() : rows;
+  const rows = data?.results ?? [];
 
-  const { data: pending, isLoading: pendingLoading } = useAllRows<TaskAssignment>("/task-assignments?status=PENDING");
+  const { data: pending, isLoading: pendingLoading } = useGetData<Paginated<TaskAssignment>>("/task-assignments?status=PENDING&limit=1", [
+    "task-assignments",
+    "kpi-pending",
+  ]);
+  const { data: overdue, isLoading: overdueLoading } = useGetData<Paginated<TaskAssignment>>("/task-assignments?overdue=true&limit=1", [
+    "task-assignments",
+    "kpi-overdue",
+  ]);
   const weekAgo = new Date(daysAgoMs(7)).toISOString();
   const { data: doneWeek, isLoading: doneLoading } = useGetData<Paginated<TaskAssignment>>(
     `/task-assignments?status=DONE&due_from=${encodeURIComponent(weekAgo)}&limit=1`,
     ["task-assignments", "kpi-done-week"]
   );
-  const overdueCount = (pending?.results ?? []).filter((a) => isOverdue(a)).length;
 
   const { data: employeesData } = useAllRows<Employee>("/employees");
   const employees = employeesData?.results ?? [];
@@ -127,7 +142,7 @@ export function AssignmentsTab() {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <KPICard label="Open tasks" value={pending?.total ?? 0} icon={ClipboardList} isLoading={pendingLoading} />
-        <KPICard label="Overdue" value={overdueCount} icon={AlarmClock} isLoading={pendingLoading} />
+        <KPICard label="Overdue" value={overdue?.total ?? 0} icon={AlarmClock} isLoading={overdueLoading} />
         <KPICard label="Done this week" value={doneWeek?.total ?? 0} icon={CheckCircle2} isLoading={doneLoading} />
       </div>
 
@@ -175,12 +190,18 @@ export function AssignmentsTab() {
 
       <DataTable
         columns={columns}
-        rows={ordered}
-        totalCount={data?.total}
+        rows={rows}
+        paginate={false}
         rowKey={(a) => a.id}
         isLoading={isLoading}
         error={listError}
         onRetry={refetchList}
+        noun="tasks"
+        filtered={statusFilter !== "PENDING" || employeeFilter !== ALL_EMPLOYEES}
+        onClearFilters={() => {
+          setStatusFilter("PENDING");
+          setEmployeeFilter(ALL_EMPLOYEES);
+        }}
         onRowClick={setSelected}
         empty={{
           icon: ClipboardList,
@@ -189,6 +210,17 @@ export function AssignmentsTab() {
           action: { label: "Assign task", onClick: () => setAssignOpen(true) },
         }}
       />
+
+      {data && (
+        <PaginationBar
+          page={data.page}
+          pageSize={paging.pageSize}
+          total={data.total}
+          totalPages={data.totalPages}
+          onPageChange={paging.setPage}
+          onPageSizeChange={paging.setPageSize}
+        />
+      )}
 
       <AssignTaskDialog open={assignOpen} onOpenChange={setAssignOpen} />
 
