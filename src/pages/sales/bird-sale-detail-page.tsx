@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { LoadError } from "@/components/shared/load-error";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Bird, CreditCard } from "lucide-react";
@@ -14,13 +13,12 @@ import type { Batch } from "@/pages/batches/types";
 import type { Customer } from "@/pages/customers/types";
 import type { House } from "@/pages/houses/types";
 import { paymentStatus, type BirdSale } from "@/pages/sales/types";
-import { PaymentCreateDialog } from "@/pages/payments/payment-create-dialog";
+import { recordPaymentPath } from "@/pages/payments/payment-path";
 import { useOutstanding } from "@/pages/sales/use-outstanding";
 
 export function BirdSaleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [paymentOpen, setPaymentOpen] = useState(false);
 
   const {
     data: sale,
@@ -96,7 +94,7 @@ export function BirdSaleDetailPage() {
               size="sm"
               disabled={parseFloat(amounts.due) <= 0}
               title={parseFloat(amounts.due) <= 0 ? "Fully paid" : undefined}
-              onClick={() => setPaymentOpen(true)}
+              onClick={() => navigate(recordPaymentPath("BIRD_SALE", sale.id))}
             >
               <CreditCard />
               {parseFloat(amounts.due) <= 0 ? "Fully paid" : "Record payment"}
@@ -180,12 +178,6 @@ export function BirdSaleDetailPage() {
         </CardContent>
       </Card>
 
-      <PaymentCreateDialog
-        open={paymentOpen}
-        onOpenChange={setPaymentOpen}
-        defaultRefType="BIRD_SALE"
-        defaultRefId={sale.id}
-      />
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useUrlState } from "@/lib/use-url-state";
-import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
 import { useNavigate } from "react-router";
@@ -17,12 +16,11 @@ import { paymentStatus, type Sale, type SaleKind, type SalesSummary } from "@/pa
 import { SALE_KIND_LABEL, scanLabel } from "@/pages/sales/sale-kinds";
 import type { Customer } from "@/pages/customers/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
-import { PaymentCreateDialog } from "@/pages/payments/payment-create-dialog";
+import { recordPaymentPath } from "@/pages/payments/payment-path";
 import { useOutstanding } from "@/pages/sales/use-outstanding";
 
 export function RegularSalesTab() {
   const navigate = useNavigate();
-  const [paymentSaleId, setPaymentSaleId] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useUrlState<string>("category", "ALL");
   const [kindFilter, setKindFilter] = useUrlState<SaleKind | "ALL">("kind", "ALL");
   const [dateFrom, setDateFrom] = useUrlState("from", "");
@@ -143,7 +141,7 @@ export function RegularSalesTab() {
             }
             onClick={(e) => {
               e.stopPropagation();
-              setPaymentSaleId(s.id);
+              navigate(recordPaymentPath("SALE", s.id));
             }}
           >
             <CreditCard />
@@ -268,12 +266,6 @@ export function RegularSalesTab() {
         />
       )}
 
-      <PaymentCreateDialog
-        open={paymentSaleId !== null}
-        onOpenChange={(open) => !open && setPaymentSaleId(null)}
-        defaultRefType="SALE"
-        defaultRefId={paymentSaleId ?? undefined}
-      />
     </div>
   );
 }

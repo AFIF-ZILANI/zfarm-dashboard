@@ -2,7 +2,7 @@ import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { BarChart3, CircleCheck, CreditCard, Layers, Plus, Receipt, Wallet } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { PaymentCreateDialog } from "@/pages/payments/payment-create-dialog";
+import { recordPaymentPath } from "@/pages/payments/payment-path";
 import { useOutstanding } from "@/pages/sales/use-outstanding";
 import { CHART_HEIGHT, chartAxisProps, chartGridProps, chartTooltipContentStyle, OTHER_COLOR, SINGLE_SERIES_STROKE } from "@/pages/analytics/chart-theme";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ import type { LookupRow } from "@/pages/settings/lookup-types";
 
 export function ExpensesTab() {
   const [createOpen, setCreateOpen] = useState(false);
-  const [payExpenseId, setPayExpenseId] = useState<string | null>(null);
+  const navigate = useNavigate();
   const [category, setCategory] = useUrlState<string>("category", "ALL");
   const [costType, setCostType] = useUrlState<string>("cost", "ALL");
   const [batchId, setBatchId] = useUrlState<string>("batch", "ALL");
@@ -140,7 +140,7 @@ export function ExpensesTab() {
             title={PAYROLL_CATEGORIES.includes(e.category) ? "Paid through payroll" : e.category === LOAN_INTEREST ? "Paid through its loan" : due <= 0 ? "Fully paid" : "Record payment"}
             onClick={(ev) => {
               ev.stopPropagation();
-              setPayExpenseId(e.id);
+              navigate(recordPaymentPath("EXPENSE", e.id));
             }}
           >
             <CreditCard />
@@ -319,12 +319,6 @@ export function ExpensesTab() {
       </div>
 
       <ExpenseCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
-      <PaymentCreateDialog
-        open={payExpenseId !== null}
-        onOpenChange={(open) => !open && setPayExpenseId(null)}
-        defaultRefType="EXPENSE"
-        defaultRefId={payExpenseId ?? undefined}
-      />
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useUrlState } from "@/lib/use-url-state";
-import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
 import { useNavigate } from "react-router";
@@ -23,7 +22,7 @@ import {
   type BirdSale,
   type BirdSalesSummary,
 } from "@/pages/sales/types";
-import { PaymentCreateDialog } from "@/pages/payments/payment-create-dialog";
+import { recordPaymentPath } from "@/pages/payments/payment-path";
 import { useOutstanding } from "@/pages/sales/use-outstanding";
 
 // A cull sale is normal business, not an error -- "critical" red made every
@@ -32,7 +31,6 @@ const GRADE_TONE = { HIGH: "success", LOW: "warning", CULL: "neutral" } as const
 
 export function BirdSalesTab() {
   const navigate = useNavigate();
-  const [paymentSaleId, setPaymentSaleId] = useState<string | null>(null);
   const [gradeFilter, setGradeFilter] = useUrlState<BirdGrade | "ALL">("grade", "ALL");
   const [dateFrom, setDateFrom] = useUrlState("from", "");
   const [dateTo, setDateTo] = useUrlState("to", "");
@@ -153,7 +151,7 @@ export function BirdSalesTab() {
             }
             onClick={(e) => {
               e.stopPropagation();
-              setPaymentSaleId(s.id);
+              navigate(recordPaymentPath("BIRD_SALE", s.id));
             }}
           >
             <CreditCard />
@@ -254,12 +252,6 @@ export function BirdSalesTab() {
         />
       )}
 
-      <PaymentCreateDialog
-        open={paymentSaleId !== null}
-        onOpenChange={(open) => !open && setPaymentSaleId(null)}
-        defaultRefType="BIRD_SALE"
-        defaultRefId={paymentSaleId ?? undefined}
-      />
     </div>
   );
 }

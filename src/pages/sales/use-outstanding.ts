@@ -20,16 +20,18 @@ type PaidByRefRow = { ref_id: string; total_paid: string };
  * Totals come from GET /payments/outstanding, which is unpaginated -- a
  * limit=100 list fetch silently dropped older payments, so any sale whose
  * payments fell off that page reverted to looking unpaid. */
-export function useOutstanding(refType: PaymentRefType) {
-  const { data, isLoading, isError } = useGetData<PaidByRefRow[]>(
+export function useOutstanding(refType: PaymentRefType, enabled = true) {
+  const { data, isLoading, isError, refetch } = useGetData<PaidByRefRow[]>(
     `/payments/outstanding?ref_type=${refType}`,
-    ["payments", "outstanding", refType]
+    ["payments", "outstanding", refType],
+    { enabled }
   );
   const paidByRef = new Map((data ?? []).map((row) => [row.ref_id, parseFloat(row.total_paid)]));
 
   return {
     isLoading,
     isError,
+    refetch,
     /** Returns the true paid/due for one row, given its snapshot fields. */
     trueAmounts(id: string, snapshotPaid: string, snapshotDue: string): { paid: string; due: string } {
       const extra = paidByRef.get(id) ?? 0;

@@ -27,6 +27,7 @@ import { SaleCreatePage } from "@/pages/sales/sale-create-page";
 import { BirdSaleDetailPage } from "@/pages/sales/bird-sale-detail-page";
 import { BirdSaleCreatePage } from "@/pages/sales/bird-sale-create-page";
 import { FinancePage } from "@/pages/finance/finance-page";
+import { RecordPaymentPage } from "@/pages/payments/record-payment-page";
 import { EmployeesListPage } from "@/pages/employees/employees-list-page";
 import { EmployeeDetailPage } from "@/pages/employees/employee-detail-page";
 import { EmployeeFormPage } from "@/pages/employees/employee-form-page";
@@ -79,6 +80,7 @@ function App() {
             {/* Payments moved into Finance: old links and bookmarks still land on the right tab. */}
             <Route path="payments" element={<PaymentsRedirect />} />
             <Route path="finance" element={<FinancePage />} />
+            <Route path="finance/payments/new" element={<RecordPaymentPage />} />
             <Route path="tasks" element={<TasksPage />} />
             <Route path="employees" element={<EmployeesListPage />} />
             <Route path="employees/new" element={<EmployeeFormPage />} />

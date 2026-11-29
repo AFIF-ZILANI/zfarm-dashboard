@@ -1,5 +1,4 @@
 import { useUrlState } from "@/lib/use-url-state";
-import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
 import { useNavigate } from "react-router";
@@ -16,7 +15,7 @@ import { paymentStatus } from "@/pages/sales/types";
 import type { Purchase } from "@/pages/purchases/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
 import type { Supplier } from "@/pages/suppliers/types";
-import { PaymentCreateDialog } from "@/pages/payments/payment-create-dialog";
+import { recordPaymentPath } from "@/pages/payments/payment-path";
 import { ReorderSuggestionsPanel } from "@/pages/purchases/reorder-suggestions-panel";
 import { PurchasesAnalyticsSection } from "@/pages/purchases/purchases-analytics-section";
 import { useOutstanding } from "@/pages/sales/use-outstanding";
@@ -24,7 +23,6 @@ import { useOutstanding } from "@/pages/sales/use-outstanding";
 export function PurchasesListPage() {
   usePageTitle("Purchases");
   const navigate = useNavigate();
-  const [paymentPurchaseId, setPaymentPurchaseId] = useState<string | null>(null);
   const [supplierFilter, setSupplierFilter] = useUrlState<string>("supplier", "ALL");
   const [categoryFilter, setCategoryFilter] = useUrlState<string>("category", "ALL");
   const [dateFrom, setDateFrom] = useUrlState("from", "");
@@ -98,7 +96,7 @@ export function PurchasesListPage() {
             }
             onClick={(e) => {
               e.stopPropagation();
-              setPaymentPurchaseId(p.id);
+              navigate(recordPaymentPath("PURCHASE", p.id));
             }}
           >
             <CreditCard />
@@ -207,12 +205,6 @@ export function PurchasesListPage() {
         />
       )}
 
-      <PaymentCreateDialog
-        open={paymentPurchaseId !== null}
-        onOpenChange={(open) => !open && setPaymentPurchaseId(null)}
-        defaultRefType="PURCHASE"
-        defaultRefId={paymentPurchaseId ?? undefined}
-      />
     </div>
   );
 }
