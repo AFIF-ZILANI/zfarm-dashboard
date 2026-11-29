@@ -44,7 +44,7 @@ export function WeightTab({ batch }: { batch: Batch }) {
     return { day, gain: Math.round(gain), days, perDay: Math.round((gain / days) * 10) / 10, start: undefined, label: `${gain >= 0 ? "+" : ""}${Math.round(gain)}g` };
   });
 
-  // FCR at each weighing: weighed day 8 = feed of days 1-7 ÷ live weight that morning.
+  // FCR at each weighing: weighed day 8 = feed of days 1-7 ÷ weight gained since placement.
   const fcrSeries = growthSeries.filter((w) => w.fcr !== null);
 
   const latest = growthSeries.at(-1);
@@ -177,7 +177,7 @@ export function WeightTab({ batch }: { batch: Batch }) {
                     formatter={(v: TooltipValueType | undefined, _name, item) => {
                       const w = item.payload as (typeof fcrSeries)[number];
                       const cost = w.cost_per_kg === null ? "" : ` · ${formatTk(w.cost_per_kg)} / kg`;
-                      return [`${v} (${w.feed_kg?.toLocaleString()} kg feed ÷ ${w.weight_kg.toLocaleString()} kg live)${cost}`, "FCR"];
+                      return [`${v} (${w.feed_kg?.toLocaleString()} kg feed ÷ ${w.gain_kg?.toLocaleString()} kg gained)${cost}`, "FCR"];
                     }}
                   />
                   <Bar dataKey="fcr" name="FCR" fill={SINGLE_SERIES_STROKE} radius={[2, 2, 0, 0]}>

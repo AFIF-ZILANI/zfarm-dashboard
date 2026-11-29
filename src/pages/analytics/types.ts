@@ -24,6 +24,8 @@ export type BatchPerformance = {
   feed_kg: number | null;
   /** Live weight at that weighing + kg sold before it. Null until a weighing after Day 1. */
   weight_kg: number | null;
+  /** FCR's denominator: weight_kg less the chicks' placement weight. */
+  gain_kg: number | null;
   /** Spent before that weighing. */
   snapshot_cost: number | null;
   fcr: number | null;
