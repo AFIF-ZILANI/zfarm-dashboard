@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { PieChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,7 @@ import { MoveMoneyDialog, type MoveAsk } from "@/pages/finance/move-money-dialog
 import { SplitDecisionDialog } from "@/pages/finance/split-decision-dialog";
 import { SplitReasonDialog, type ReasonAsk } from "@/pages/finance/split-reason-dialog";
 import type { ProfitSplitOverview, SplitDone, SplitWaiting } from "@/pages/finance/types";
-import { PaymentCreateDialog } from "@/pages/payments/payment-create-dialog";
+import { recordPaymentPath } from "@/pages/payments/payment-path";
 
 const n = (v: string) => parseFloat(v);
 const signed = (v: string) => (n(v) < 0 ? `−${formatTk(-n(v))}` : formatTk(n(v)));
@@ -25,7 +25,7 @@ export function ProfitSplitTab() {
   const [deciding, setDeciding] = useState<SplitWaiting | null>(null);
   const [moving, setMoving] = useState<MoveAsk | null>(null);
   const [asking, setAsking] = useState<ReasonAsk | null>(null);
-  const [drawOpen, setDrawOpen] = useState(false);
+  const navigate = useNavigate();
 
   if (error) return <EmptyState icon={PieChart} title="Couldn't load the profit split" description={error.message} />;
   if (!data) return <Skeleton className="h-96 w-full" />;
@@ -93,7 +93,7 @@ export function ProfitSplitTab() {
             ["Drawn", formatTk(n(data.owner.drawn))],
           ]}
           action={
-            <Button variant={toDraw > 0 ? "default" : "outline"} onClick={() => setDrawOpen(true)}>
+            <Button variant={toDraw > 0 ? "default" : "outline"} onClick={() => navigate(recordPaymentPath("OWNER_DRAW"))}>
               Record draw
             </Button>
           }
@@ -213,7 +213,6 @@ export function ProfitSplitTab() {
       <SplitDecisionDialog batch={deciding && (data.waiting.find((w) => w.batch_id === deciding.batch_id) ?? null)} overview={data} onClose={() => setDeciding(null)} />
       <MoveMoneyDialog ask={moving} spendable={spendable} onClose={() => setMoving(null)} />
       <SplitReasonDialog ask={asking} onClose={() => setAsking(null)} />
-      <PaymentCreateDialog open={drawOpen} onOpenChange={setDrawOpen} defaultKind="OWNER_DRAW" />
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { LoadError } from "@/components/shared/load-error";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { useNavigate, useParams } from "react-router";
@@ -15,7 +14,7 @@ import { formatDate, formatTk } from "@/lib/utils";
 import { paymentStatus, type SaleDetail, type SoldBottle } from "@/pages/sales/types";
 import { SALE_KIND_LABEL } from "@/pages/sales/sale-kinds";
 import type { Customer } from "@/pages/customers/types";
-import { PaymentCreateDialog } from "@/pages/payments/payment-create-dialog";
+import { recordPaymentPath } from "@/pages/payments/payment-path";
 import { useOutstanding } from "@/pages/sales/use-outstanding";
 import { useFormatStock } from "@/pages/inventory/use-format-stock";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
@@ -23,7 +22,6 @@ import { useUnitLabel } from "@/pages/inventory/use-unit-label";
 export function SaleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [paymentOpen, setPaymentOpen] = useState(false);
 
   const { data: sale, isLoading, isError, error, refetch } = useGetData<SaleDetail>(`/sales/${id}`, ["sales", id]);
   usePageTitle(sale ? `Sale · ${formatDate(sale.sale_date)}` : "Sale");
@@ -124,7 +122,7 @@ export function SaleDetailPage() {
               size="sm"
               disabled={parseFloat(amounts.due) <= 0}
               title={parseFloat(amounts.due) <= 0 ? "Fully paid" : undefined}
-              onClick={() => setPaymentOpen(true)}
+              onClick={() => navigate(recordPaymentPath("SALE", sale.id))}
             >
               <CreditCard />
               {parseFloat(amounts.due) <= 0 ? "Fully paid" : "Record payment"}
@@ -190,7 +188,6 @@ export function SaleDetailPage() {
         </Card>
       )}
 
-      <PaymentCreateDialog open={paymentOpen} onOpenChange={setPaymentOpen} defaultRefType="SALE" defaultRefId={sale.id} />
     </div>
   );
 }

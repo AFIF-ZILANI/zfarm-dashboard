@@ -16,7 +16,7 @@ import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import { paymentStatus } from "@/pages/sales/types";
 import type { Purchase, PurchaseItemLine } from "@/pages/purchases/types";
 import type { Supplier } from "@/pages/suppliers/types";
-import { PaymentCreateDialog } from "@/pages/payments/payment-create-dialog";
+import { recordPaymentPath } from "@/pages/payments/payment-path";
 import { useOutstanding } from "@/pages/sales/use-outstanding";
 import { PurchaseChargeDialog } from "@/pages/purchases/purchase-charge-dialog";
 import { PurchaseLotSheet } from "@/pages/purchases/purchase-lot-sheet";
@@ -26,7 +26,6 @@ import { useFormatStock } from "@/pages/inventory/use-format-stock";
 export function PurchaseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [paymentOpen, setPaymentOpen] = useState(false);
   const [chargeOpen, setChargeOpen] = useState(false);
   const [lotId, setLotId] = useState<string | null>(null);
 
@@ -142,7 +141,7 @@ export function PurchaseDetailPage() {
               size="sm"
               disabled={parseFloat(amounts.due) <= 0}
               title={parseFloat(amounts.due) <= 0 ? "Fully paid" : undefined}
-              onClick={() => setPaymentOpen(true)}
+              onClick={() => navigate(recordPaymentPath("PURCHASE", purchase.id))}
             >
               <CreditCard />
               {parseFloat(amounts.due) <= 0 ? "Fully paid" : "Record payment"}
@@ -231,12 +230,6 @@ export function PurchaseDetailPage() {
         onOpenChange={(open) => !open && setLotId(null)}
       />
       <PurchaseChargeDialog purchaseId={purchase.id} open={chargeOpen} onOpenChange={setChargeOpen} />
-      <PaymentCreateDialog
-        open={paymentOpen}
-        onOpenChange={setPaymentOpen}
-        defaultRefType="PURCHASE"
-        defaultRefId={purchase.id}
-      />
       {confirmDialog}
     </div>
   );
