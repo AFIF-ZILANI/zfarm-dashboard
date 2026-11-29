@@ -18,11 +18,14 @@ export type BatchPerformance = {
   actual_end_date: string | null;
   latest_average_weight_grams: string | null;
   latest_weight_date: string | null;
-  /** Null when any of the batch's feed has no kg conversion -- a partial total would flatter FCR. */
+  /** Feed FCR counts: eaten before the latest weighing (all of it once the birds are gone). Null when some of
+   * it has no kg conversion -- a partial total would flatter FCR. */
   feed_kg: number | null;
-  /** Null until the batch has a weighing. */
-  weight_gain_kg: number | null;
+  /** Live weight at that weighing (birds then x sample weight) + kg sold before it. Null until a weighing after Day 1. */
+  weight_kg: number | null;
   fcr: number | null;
+  /** The weighing day FCR is taken at; null = final (every bird gone) or no FCR yet. */
+  fcr_day: number | null;
   cost_to_date: string;
   cost_per_kg: string | null;
 };

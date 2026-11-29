@@ -57,8 +57,8 @@ export function AnalyticsPage() {
           value={kpis.fcr !== null ? kpis.fcr.toFixed(2) : "—"}
           hint={
             kpis.fcr !== null
-              ? `kg feed per kg gain · ${kpis.fcrBatchCount} of ${performances?.length ?? 0} batches`
-              : "Log feed against a batch to compute"
+              ? `kg feed per kg live weight · ${kpis.fcrBatchCount} of ${performances?.length ?? 0} batches`
+              : "Shows after a weighing past Day 1"
           }
           icon={Wheat}
           isLoading={performancesLoading}

@@ -139,6 +139,10 @@ export type BatchStatement = {
     profit_per_bird: number | null;
     avg_price_per_kg: number | null;
     fcr: number | null;
+    /** The weighing day FCR is taken at; null = final (every bird gone) or no FCR yet. */
+    fcr_day: number | null;
+    /** The feed FCR counts: eaten before that weighing. */
+    fcr_feed_kg: number | null;
   };
   money: { received: number; due: number };
 };

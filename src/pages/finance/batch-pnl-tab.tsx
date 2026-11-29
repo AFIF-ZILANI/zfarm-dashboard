@@ -13,6 +13,7 @@ import { useGetData } from "@/lib/api";
 import { cn, formatDate, formatTk, humanizeEnum, formatTkCompact } from "@/lib/utils";
 import { CHART_HEIGHT, chartAxisProps, chartGridProps, chartTooltipContentStyle, OTHER_COLOR, SINGLE_SERIES_STROKE } from "@/pages/analytics/chart-theme";
 import type { BatchStatement, StatementSection } from "@/pages/finance/types";
+import { fcrNote } from "@/pages/analytics/farm-kpis";
 
 const SECTION_ORDER: StatementSection[] = ["CHICKS", "FEED", "HEALTH", "SUPPLIES", "DIRECT", "DEPRECIATION"];
 const SECTION_LABEL: Record<StatementSection, string> = {
@@ -195,7 +196,11 @@ function Statement({ s }: { s: BatchStatement }) {
           hint={running ? "Shown once the batch is sold" : `${s.birds.sold.toLocaleString()} birds sold`}
         />
         <KPICard label="Cost per kg" money={s.per_unit.cost_per_kg} hint={s.per_unit.avg_price_per_kg === null ? undefined : `Sold at ${formatTk(s.per_unit.avg_price_per_kg)} / kg`} />
-        <KPICard label="FCR" value={s.per_unit.fcr === null ? "—" : s.per_unit.fcr.toFixed(2)} hint={s.kg.feed === null ? undefined : `${s.kg.feed.toLocaleString()} kg feed`} />
+        <KPICard
+          label="FCR"
+          value={s.per_unit.fcr === null ? "—" : s.per_unit.fcr.toFixed(2)}
+          hint={s.per_unit.fcr === null ? (s.kg.feed === null ? "Some feed has no kg conversion" : "Shows after a weighing past Day 1") : `${fcrNote(s.per_unit.fcr_day)} · ${s.per_unit.fcr_feed_kg?.toLocaleString()} kg`}
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

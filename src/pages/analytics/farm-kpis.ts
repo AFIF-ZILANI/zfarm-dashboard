@@ -11,7 +11,7 @@ export function farmKpis(performances: BatchPerformance[], now = Date.now()) {
 
   const withFcr = performances.filter((p) => p.fcr !== null);
   const feedKg = withFcr.reduce((s, p) => s + (p.feed_kg ?? 0), 0);
-  const gainKg = withFcr.reduce((s, p) => s + (p.weight_gain_kg ?? 0), 0);
+  const weightKg = withFcr.reduce((s, p) => s + (p.weight_kg ?? 0), 0);
 
   const due = performances.filter(
     (p) => p.actual_end_date === null && p.expected_selling_date !== null && new Date(p.expected_selling_date).getTime() <= now + WEEK_MS,
@@ -19,10 +19,14 @@ export function farmKpis(performances: BatchPerformance[], now = Date.now()) {
 
   return {
     mortalityRate: placed > 0 ? died / placed : 0,
-    fcr: gainKg > 0 ? feedKg / gainKg : null,
+    fcr: weightKg > 0 ? feedKg / weightKg : null,
     fcrBatchCount: withFcr.length,
     dueBirds: due.reduce((s, p) => s + p.live_count, 0),
     dueBatchCount: due.length,
     overdueBatchCount: due.filter((p) => new Date(p.expected_selling_date!).getTime() < now).length,
   };
 }
+
+/** Says what an FCR figure covers: a running flock's is taken at its latest weighing, not today. */
+export const fcrNote = (day: number | null) =>
+  day === null ? "All feed ÷ all kg sold" : `At the day ${day} weighing: feed of days 1–${day - 1}`;

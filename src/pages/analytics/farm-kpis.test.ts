@@ -17,7 +17,8 @@ const perf = (p: Partial<BatchPerformance>): BatchPerformance => ({
   latest_average_weight_grams: null,
   latest_weight_date: null,
   feed_kg: null,
-  weight_gain_kg: null,
+  weight_kg: null,
+  fcr_day: null,
   fcr: null,
   cost_to_date: "0",
   cost_per_kg: null,
@@ -27,8 +28,8 @@ const perf = (p: Partial<BatchPerformance>): BatchPerformance => ({
 test("pools ratios by bird count and counts sales due within 7 days", () => {
   const k = farmKpis(
     [
-      perf({ initial_chick_count: 7500, cumulative_died: 150, live_count: 7300, feed_kg: 9000, weight_gain_kg: 6000, fcr: 1.5, expected_selling_date: day(-3) }),
-      perf({ initial_chick_count: 500, cumulative_died: 50, live_count: 450, feed_kg: 100, weight_gain_kg: 50, fcr: 2, expected_selling_date: day(5) }),
+      perf({ initial_chick_count: 7500, cumulative_died: 150, live_count: 7300, feed_kg: 9000, weight_kg: 6000, fcr: 1.5, expected_selling_date: day(-3) }),
+      perf({ initial_chick_count: 500, cumulative_died: 50, live_count: 450, feed_kg: 100, weight_kg: 50, fcr: 2, expected_selling_date: day(5) }),
       perf({ initial_chick_count: 2000, live_count: 2000, expected_selling_date: day(30) }), // no FCR, not due
     ],
     NOW,
