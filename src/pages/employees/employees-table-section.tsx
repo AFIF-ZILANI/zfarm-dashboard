@@ -1,3 +1,5 @@
+import { useUrlState } from "@/lib/use-url-state";
+import { EmployeeAvatar } from "@/pages/employees/employee-avatar";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Plus, Search, Users, X } from "lucide-react";
@@ -29,9 +31,9 @@ function roleLabel(roles: EmployeeRoleConfig[], code: string): string {
 
 export function EmployeesTableSection() {
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<string>("ALL");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const [search, setSearch] = useUrlState("q", "");
+  const [roleFilter, setRoleFilter] = useUrlState<string>("role", "ALL");
+  const [statusFilter, setStatusFilter] = useUrlState<"ALL" | "ACTIVE" | "INACTIVE">("status", "ALL");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
 
@@ -78,17 +80,7 @@ export function EmployeesTableSection() {
       header: "Name",
       render: (e) => (
         <div className="flex items-center gap-2.5">
-          {e.profile.avatar ? (
-            <img
-              src={e.profile.avatar.image_url}
-              alt=""
-              className="size-8 shrink-0 rounded-full object-cover"
-            />
-          ) : (
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
-              {e.profile.name.charAt(0).toUpperCase()}
-            </span>
-          )}
+          <EmployeeAvatar name={e.profile.name} url={e.profile.avatar?.image_url} className="size-8 text-xs" />
           <div className="min-w-0">
             <p className="truncate font-medium">{e.profile.name}</p>
             <p className="truncate text-xs text-muted-foreground">{e.profile.mobile}</p>

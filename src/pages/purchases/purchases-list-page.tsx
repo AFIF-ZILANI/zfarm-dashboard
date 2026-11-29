@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
@@ -24,10 +25,10 @@ export function PurchasesListPage() {
   usePageTitle("Purchases");
   const navigate = useNavigate();
   const [paymentPurchaseId, setPaymentPurchaseId] = useState<string | null>(null);
-  const [supplierFilter, setSupplierFilter] = useState<string>("ALL");
-  const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const [supplierFilter, setSupplierFilter] = useUrlState<string>("supplier", "ALL");
+  const [categoryFilter, setCategoryFilter] = useUrlState<string>("category", "ALL");
+  const [dateFrom, setDateFrom] = useUrlState("from", "");
+  const [dateTo, setDateTo] = useUrlState("to", "");
 
   const query = new URLSearchParams();
   if (supplierFilter !== "ALL") query.set("supplier_id", supplierFilter);

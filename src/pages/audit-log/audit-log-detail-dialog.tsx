@@ -1,3 +1,4 @@
+import { tableLabel } from "@/lib/error-message";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { humanizeEnum, formatDateTime } from "@/lib/utils";
@@ -29,7 +30,7 @@ export function AuditLogDetailDialog({ open, onOpenChange, entry }: AuditLogDeta
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <StatusBadge tone={ACTION_TONE[entry.action]} label={humanizeEnum(entry.action)} />
-            {entry.table_name} · {entry.record_id}
+            {tableLabel(entry.table_name)} · {entry.record_id}
           </DialogTitle>
           <DialogDescription>
             {formatDateTime(entry.occurred_at)} · by {entry.changed_by.name}

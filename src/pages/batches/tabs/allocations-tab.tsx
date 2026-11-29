@@ -15,7 +15,7 @@ export function AllocationsTab({ batch }: { batch: Batch }) {
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<BatchHouseAllocation>(`/batch-house-allocations?batch_id=${batch.id}`);
 
   // Every house this batch has ever touched appears in houseBalances (docs/PRD.md §6.2 notes) — enough for id -> name lookup here.
-  const houseName = (id: string | null) => (id ? (batch.houseBalances.find((b) => b.house_id === id)?.house.name ?? id) : "Outside");
+  const houseName = (id: string | null) => (id ? (batch.houseBalances.find((b) => b.house_id === id)?.house.name ?? "Another house") : "Outside");
 
   const columns: Column<BatchHouseAllocation>[] = [
     {

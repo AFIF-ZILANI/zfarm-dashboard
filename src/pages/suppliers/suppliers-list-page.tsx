@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CheckCircle2, Plus, Truck, XCircle } from "lucide-react";
@@ -17,7 +18,7 @@ import { SupplierFormDialog } from "@/pages/suppliers/supplier-form-dialog";
 export function SuppliersListPage() {
   usePageTitle("Suppliers");
   const navigate = useNavigate();
-  const [roleFilter, setRoleFilter] = useState<SupplierRole | "ALL">("ALL");
+  const [roleFilter, setRoleFilter] = useUrlState<SupplierRole | "ALL">("role", "ALL");
   const [formOpen, setFormOpen] = useState(false);
 
   // Every row (all pages): the table, its search and the KPI cards all need the whole set.
@@ -101,7 +102,7 @@ export function SuppliersListPage() {
         <KPICard label="Inactive" value={inactiveSuppliers} icon={XCircle} isLoading={isLoading} isError={!!listError} />
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as SupplierRole | "ALL")}>
           <SelectTrigger className="w-48">
             <SelectValue>

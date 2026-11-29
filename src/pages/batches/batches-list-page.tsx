@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useUrlState } from "@/lib/use-url-state";
 import { farmDaysUntil } from "@/lib/farm-day";
 import { useNavigate } from "react-router";
 import { Bird, CalendarClock, Coins, Plus, Scale, Skull, TrendingUp, Wheat, Wallet } from "lucide-react";
@@ -48,10 +48,10 @@ function runningKpis(rows: BatchPerformance[]) {
 export function BatchesListPage() {
   usePageTitle("Batches");
   const navigate = useNavigate();
-  const [statusFilter, setStatusFilter] = useState<BatchStatus | "ALL">("ALL");
-  const [breedFilter, setBreedFilter] = useState<BirdBreed | "ALL">("ALL");
-  const [phaseFilter, setPhaseFilter] = useState<Phase | "ALL">("ALL");
-  const [sortBy, setSortBy] = useState<"starting_date" | "days_running" | "mortality_rate">("starting_date");
+  const [statusFilter, setStatusFilter] = useUrlState<BatchStatus | "ALL">("status", "ALL");
+  const [breedFilter, setBreedFilter] = useUrlState<BirdBreed | "ALL">("breed", "ALL");
+  const [phaseFilter, setPhaseFilter] = useUrlState<Phase | "ALL">("phase", "ALL");
+  const [sortBy, setSortBy] = useUrlState<"starting_date" | "days_running" | "mortality_rate">("sort", "starting_date");
 
   const query = new URLSearchParams();
   if (statusFilter !== "ALL") query.set("status", statusFilter);
@@ -166,8 +166,8 @@ export function BatchesListPage() {
         <KPICard label="Spend to date" money={kpis.cost} hint="running batches" icon={Wallet} isLoading={runningLoading} isError={runningError} />
       </div>
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as BatchStatus | "ALL")}>
             <SelectTrigger className="w-40">
               <SelectValue>

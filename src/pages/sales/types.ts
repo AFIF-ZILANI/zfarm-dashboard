@@ -100,7 +100,8 @@ export function paymentStatus(paid: string, due: string): PaymentStatusInfo {
   const paidNum = parseFloat(paid);
   if (dueNum <= 0) return { tone: "success", label: "Paid" };
   if (paidNum > 0) return { tone: "warning", label: "Partial" };
-  return { tone: "neutral", label: "Unpaid" };
+  // Nothing paid is at least as urgent as part paid, so it never reads calmer (grey) than Partial (amber).
+  return { tone: "warning", label: "Unpaid" };
 }
 
 /** Whole-set totals from GET /sales/summary -- the KPI row can't sum these

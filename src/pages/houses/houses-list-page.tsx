@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { dueLabel, farmDaysSince, farmDaysUntil } from "@/lib/farm-day";
 import { Link, useNavigate } from "react-router";
@@ -20,7 +21,7 @@ const TYPE_LABEL: Record<HouseType, string> = { BROODER: "Brooder", GROWER: "Gro
 export function HousesListPage() {
   usePageTitle("Houses");
   const navigate = useNavigate();
-  const [typeFilter, setTypeFilter] = useState<HouseType | "ALL">("ALL");
+  const [typeFilter, setTypeFilter] = useUrlState<HouseType | "ALL">("type", "ALL");
   const [formOpen, setFormOpen] = useState(false);
 
   // Every row (all pages): the table, its search and the KPI cards all need the whole set.
@@ -166,7 +167,7 @@ export function HousesListPage() {
         />
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as HouseType | "ALL")}>
           <SelectTrigger className="w-40">
             <SelectValue>{(value: HouseType | "ALL" | "") => (value && value !== "ALL" ? TYPE_LABEL[value] : "All types")}</SelectValue>

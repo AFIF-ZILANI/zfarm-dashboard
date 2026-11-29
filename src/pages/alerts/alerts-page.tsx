@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
@@ -27,8 +28,8 @@ const STATUS_TONE: Record<AlertStatus, Tone> = { ACTIVE: "warning", RESOLVED: "s
 export function AlertsPage() {
   usePageTitle("Alerts");
 
-  const [typeFilter, setTypeFilter] = useState<AlertType | "ALL">("ALL");
-  const [levelFilter, setLevelFilter] = useState<AlertLevel | "ALL">("ALL");
+  const [typeFilter, setTypeFilter] = useUrlState<AlertType | "ALL">("type", "ALL");
+  const [levelFilter, setLevelFilter] = useUrlState<AlertLevel | "ALL">("level", "ALL");
   const [statusFilter, setStatusFilter] = useState<AlertStatus | "ALL">("ACTIVE");
 
   const query = new URLSearchParams();

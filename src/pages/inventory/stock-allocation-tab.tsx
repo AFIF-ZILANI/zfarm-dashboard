@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { ArrowRightLeft, Boxes, Home, PackagePlus, Plus, Route, Undo2 } from "lucide-react";
@@ -16,8 +17,8 @@ import { StockAllocationFormDialog } from "@/pages/inventory/stock-allocation-fo
 
 export function StockAllocationTab() {
   const [allocateOpen, setAllocateOpen] = useState(false);
-  const [houseFilter, setHouseFilter] = useState("ALL");
-  const [typeFilter, setTypeFilter] = useState<AllocationType | "ALL">("ALL");
+  const [houseFilter, setHouseFilter] = useUrlState("house", "ALL");
+  const [typeFilter, setTypeFilter] = useUrlState<AllocationType | "ALL">("type", "ALL");
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -83,8 +84,8 @@ export function StockAllocationTab() {
         <KPICard label="Returns" value={recent.filter((e) => e.type === "RETURN").length} hint="back to warehouse, 30 days" icon={Undo2} isLoading={allEntriesLoading} />
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={houseFilter} onValueChange={(v) => resetting(setHouseFilter)(v ?? "ALL")}>
             <SelectTrigger className="w-40">
               <SelectValue>

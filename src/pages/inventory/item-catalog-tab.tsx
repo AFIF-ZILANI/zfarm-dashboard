@@ -1,3 +1,5 @@
+import { useUrlState } from "@/lib/use-url-state";
+import { useCategoryLabel } from "@/pages/inventory/use-unit-label";
 import { useMemo, useState } from "react";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { useNavigate } from "react-router";
@@ -24,9 +26,10 @@ function sumBalances(rows: ItemStockByLocation[]) {
 }
 
 export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void }) {
+  const categoryLabel = useCategoryLabel();
   const navigate = useNavigate();
-  const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
-  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useUrlState<string>("category", "ALL");
+  const [search, setSearch] = useUrlState("q", "");
   const query = new URLSearchParams();
   if (categoryFilter !== "ALL") query.set("category", categoryFilter);
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Item>(`/items?${query}`);
@@ -36,7 +39,7 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
   const allItems = data?.results ?? [];
   const q = search.trim().toLowerCase();
   const matches = q
-    ? allItems.filter((i) => i.name.toLowerCase().includes(q) || humanizeEnum(i.category).toLowerCase().includes(q))
+    ? allItems.filter((i) => i.name.toLowerCase().includes(q) || categoryLabel(i.category).toLowerCase().includes(q))
     : allItems;
   const items = matches.filter((i) => i.is_active);
   const inactiveItems = matches.filter((i) => !i.is_active);
@@ -130,7 +133,7 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
 
   const columns: Column<Item>[] = [
     { key: "name", header: "Name", render: (i) => <TruncatedText text={i.name} className="max-w-48 font-medium" />, sortValue: (i) => i.name.toLowerCase() },
-    { key: "category", header: "Category", render: (i) => humanizeEnum(i.category) },
+    { key: "category", header: "Category", render: (i) => categoryLabel(i.category) },
     {
       key: "warehouse_stock",
       header: "Warehouse stock",
@@ -208,8 +211,8 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
         <KPICard label="No reorder level" value={noReorderLevel} hint="never flagged as low" icon={Settings2} tone={noReorderLevel > 0 ? "warning" : undefined} isLoading={isLoading} isError={!!listError} />
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-1 items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap flex-1 items-center gap-3">
           <div className="relative w-full max-w-xs">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input

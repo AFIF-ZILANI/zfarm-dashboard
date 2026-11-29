@@ -1,13 +1,14 @@
+import { useCategoryLabel } from "@/pages/inventory/use-unit-label";
 import { AlertCircle, AlertTriangle, CheckCircle2, ClipboardList, Hourglass, TrendingDown } from "lucide-react";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
 import { useGetData } from "@/lib/api";
-import { humanizeEnum } from "@/lib/utils";
 import type { LowStockItem } from "@/pages/inventory/types";
 import { useFormatStock } from "@/pages/inventory/use-format-stock";
 
 export function LowStockTab() {
+  const categoryLabel = useCategoryLabel();
   const fmt = useFormatStock();
   const { data, isLoading, error: listError, refetch: refetchList } = useGetData<LowStockItem[]>("/items/low-stock", ["items", "low-stock"]);
   const items = data ?? [];
@@ -25,7 +26,7 @@ export function LowStockTab() {
 
   const columns: Column<LowStockItem>[] = [
     { key: "name", header: "Item", render: (i) => <TruncatedText text={i.name} className="max-w-48 font-medium" /> },
-    { key: "category", header: "Category", render: (i) => humanizeEnum(i.category) },
+    { key: "category", header: "Category", render: (i) => categoryLabel(i.category) },
     {
       key: "current_balance",
       header: "Current balance",

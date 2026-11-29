@@ -342,7 +342,7 @@ export function PurchaseCreatePage() {
           <CardHeader>
             <CardTitle className="text-base">Purchase details</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-4 gap-4">
+          <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="supplier_id">Supplier</Label>
               <Controller

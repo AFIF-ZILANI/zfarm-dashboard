@@ -1,3 +1,4 @@
+import { useCategoryLabel } from "@/pages/inventory/use-unit-label";
 import { useState } from "react";
 import { Home, Package } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -192,6 +193,7 @@ function CategoryDonut({ items, categories, title, noun }: { items: ItemRow[]; c
 
 /** Per-house breakdown of one item, plus when the batch was in each house. */
 function ItemHousesSheet({ item, stays, onClose }: { item: ItemRow | null; stays: BatchStock["stays"]; onClose: () => void }) {
+  const categoryLabel = useCategoryLabel();
   const columns: Column<HouseRow>[] = [
     { key: "house", header: "House", render: (h) => h.house_name, sortValue: (h) => h.house_name },
     { key: "used", header: "Used", render: (h) => formatStock(h.used, item!), numeric: true, sortValue: (h) => h.used },
@@ -208,7 +210,7 @@ function ItemHousesSheet({ item, stays, onClose }: { item: ItemRow | null; stays
           <SheetHeader>
             <SheetTitle>{item.item_name}</SheetTitle>
             <SheetDescription>
-              {humanizeEnum(item.category)} · amounts in {humanizeEnum(item.unit)}
+              {categoryLabel(item.category)} · amounts in {humanizeEnum(item.unit)}
               {item.unit_cost !== null && !item.non_depleting && ` · avg ${tk(item.unit_cost)} per ${humanizeEnum(item.unit)}`}
             </SheetDescription>
           </SheetHeader>
@@ -245,6 +247,7 @@ function ItemHousesSheet({ item, stays, onClose }: { item: ItemRow | null; stays
 }
 
 export function ConsumptionTab({ batch }: { batch: Batch }) {
+  const categoryLabel = useCategoryLabel();
   const [selected, setSelected] = useState<ItemRow | null>(null);
   const [feedView, setFeedView] = useState<FeedView>("weekly");
   const { data, isLoading, error: listError, refetch: refetchList, isError } = useGetData<BatchStock>(`/analytics/batches/${batch.id}/stock`, [
@@ -297,7 +300,7 @@ export function ConsumptionTab({ batch }: { batch: Batch }) {
       render: (i) => (
         <div>
           <TruncatedText text={i.item_name} className="max-w-56 font-medium" />
-          <p className="text-xs text-muted-foreground">{humanizeEnum(i.category)}</p>
+          <p className="text-xs text-muted-foreground">{categoryLabel(i.category)}</p>
         </div>
       ),
       sortValue: (i) => i.item_name,

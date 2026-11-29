@@ -1,3 +1,4 @@
+import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { KPICard } from "@/components/shared/kpi-card";
 import { useGetData, type Paginated, useAllRows } from "@/lib/api";
-import { daysAgoMs, formatTk, humanizeEnum, formatDate } from "@/lib/utils";
+import { daysAgoMs, formatTk, formatDate } from "@/lib/utils";
 import type { ConsumptionByCategoryRow } from "@/pages/analytics/types";
 import type { Consumption, Item } from "@/pages/inventory/types";
 import type { Batch } from "@/pages/batches/types";
@@ -21,15 +22,16 @@ import { ConsumptionFormDialog } from "@/pages/inventory/consumption-form-dialog
 import { CodedConsumptionDialog } from "@/pages/inventory/coded-consumption-dialog";
 import { formatEntered } from "@/pages/inventory/stock-qty";
 import { FixUsageDialog } from "@/pages/inventory/fix-usage-dialog";
-import { useUnitLabel } from "@/pages/inventory/use-unit-label";
+import { useCategoryLabel, useUnitLabel } from "@/pages/inventory/use-unit-label";
 
 export function ConsumptionLogTab() {
+  const categoryLabel = useCategoryLabel();
   const unitLabel = useUnitLabel();
-  const [batchFilter, setBatchFilter] = useState<string>("ALL");
-  const [houseFilter, setHouseFilter] = useState<string>("ALL");
-  const [itemFilter, setItemFilter] = useState<string>("ALL");
-  const [occurredFrom, setOccurredFrom] = useState("");
-  const [occurredTo, setOccurredTo] = useState("");
+  const [batchFilter, setBatchFilter] = useUrlState<string>("batch", "ALL");
+  const [houseFilter, setHouseFilter] = useUrlState<string>("house", "ALL");
+  const [itemFilter, setItemFilter] = useUrlState<string>("item", "ALL");
+  const [occurredFrom, setOccurredFrom] = useUrlState("from", "");
+  const [occurredTo, setOccurredTo] = useUrlState("to", "");
   const [recordOpen, setRecordOpen] = useState(false);
   const [codedOpen, setCodedOpen] = useState(false);
   const [fixing, setFixing] = useState<Consumption | null>(null);
@@ -131,7 +133,7 @@ export function ConsumptionLogTab() {
         <KPICard label="Draws (30 days)" value={monthConsumptions?.total ?? 0} icon={CalendarDays} isLoading={monthLoading} />
         <KPICard label="Value consumed" money={monthValue} hint="last 30 days, at avg purchase cost" icon={Coins} isLoading={categoryLoading} isError={categoryError} />
         <KPICard label="Avg per day" money={monthValue / 30} hint="consumption value" icon={Wheat} isLoading={categoryLoading} isError={categoryError} />
-        <KPICard label="Top category" value={topCategory ? humanizeEnum(topCategory.category) : "—"} hint={topCategory ? formatTk(topCategory.total) + ", last 30 days" : "no consumption yet"} icon={Tags} isLoading={categoryLoading} isError={categoryError} />
+        <KPICard label="Top category" value={topCategory ? categoryLabel(topCategory.category) : "—"} hint={topCategory ? formatTk(topCategory.total) + ", last 30 days" : "no consumption yet"} icon={Tags} isLoading={categoryLoading} isError={categoryError} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
