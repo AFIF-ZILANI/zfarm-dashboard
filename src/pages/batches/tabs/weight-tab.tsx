@@ -23,7 +23,7 @@ export function WeightTab({ batch }: { batch: Batch }) {
 
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<WeightRecord>(`/weight-records?batch_id=${batch.id}`);
   // Same query as the Consumption tab, so it's shared from cache.
-  const { data: stock, isLoading: stockLoading } = useGetData<{ daily: DayRow[] }>(`/analytics/batches/${batch.id}/stock`, [
+  const { data: stock, isLoading: stockLoading } = useGetData<{ daily: DayRow[]; feed_kg_complete: boolean }>(`/analytics/batches/${batch.id}/stock`, [
     "analytics",
     "batch-stock",
     batch.id,
@@ -63,7 +63,10 @@ export function WeightTab({ batch }: { batch: Batch }) {
   const feedGain = feedVsGain(
     stock?.daily ?? [],
     growthSeries.map(({ date, weight }) => ({ day: cycleDay(batch.starting_date, new Date(date)), weight })),
-  ).map((r) => ({ ...r, day: `Day ${r.to}`, label: r.fcr === null ? "" : `FCR ${r.fcr}` }));
+  )
+    // Feed with no kg conversion is missing from the daily kg: an FCR off a short total would flatter.
+    .map((r) => (stock?.feed_kg_complete === false ? { ...r, fcr: null } : r))
+    .map((r) => ({ ...r, day: `Day ${r.to}`, label: r.fcr === null ? "" : `FCR ${r.fcr}` }));
 
   const latest = growthSeries.at(-1);
   const previous = growthSeries.at(-2);

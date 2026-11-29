@@ -13,6 +13,7 @@ import { useGetData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
 import { BATCH_STATUSES, BIRD_BREEDS, PHASES, liveBirdCount, type Batch, type BatchStatus, type BirdBreed, type Phase } from "@/pages/batches/types";
 import type { BatchPerformance } from "@/pages/analytics/types";
+import { farmKpis } from "@/pages/analytics/farm-kpis";
 import { batchAge } from "@/pages/batches/cycle-day";
 
 const STATUS_TONE: Record<BatchStatus, Tone> = { RUNNING: "success", CLOSED: "neutral", SOLD: "neutral" };
@@ -29,7 +30,6 @@ function runningKpis(rows: BatchPerformance[]) {
     null,
   );
   const weights = rows.flatMap((r) => (r.latest_average_weight_grams ? [Number(r.latest_average_weight_grams)] : []));
-  const fcrs = rows.flatMap((r) => (r.fcr === null ? [] : [r.fcr]));
   const costs = rows.flatMap((r) => (r.cost_per_kg === null ? [] : [Number(r.cost_per_kg)]));
   const due = rows.filter((r) => r.expected_selling_date && daysUntil(r.expected_selling_date) <= 7).length;
   return {
@@ -38,7 +38,8 @@ function runningKpis(rows: BatchPerformance[]) {
     mortality: initial ? died / initial : null,
     worst,
     weight: avg(weights),
-    fcr: avg(fcrs),
+    // Pooled like the Analytics page: a 200-bird batch doesn't weigh as much as a 7,500-bird one.
+    fcr: farmKpis(rows).fcr,
     costPerKg: avg(costs),
     cost: rows.reduce((s, r) => s + Number(r.cost_to_date), 0),
     due,
@@ -161,7 +162,7 @@ export function BatchesListPage() {
           isError={runningError}
         />
         <KPICard label="Avg weight" value={kpis.weight === null ? "—" : `${Math.round(kpis.weight)} g`} hint="latest weighing per batch" icon={Scale} isLoading={runningLoading} isError={runningError} />
-        <KPICard label="Avg FCR" value={kpis.fcr === null ? "—" : kpis.fcr.toFixed(2)} hint="feed kg per kg gained" icon={Wheat} isLoading={runningLoading} isError={runningError} />
+        <KPICard label="Avg FCR" value={kpis.fcr === null ? "—" : kpis.fcr.toFixed(2)} hint="feed kg per kg live weight, at each batch's latest weighing" icon={Wheat} isLoading={runningLoading} isError={runningError} />
         <KPICard label="Avg cost / kg" money={kpis.costPerKg} hint="per kg of live weight" icon={Coins} isLoading={runningLoading} isError={runningError} />
         <KPICard label="Spend to date" money={kpis.cost} hint="running batches" icon={Wallet} isLoading={runningLoading} isError={runningError} />
       </div>
