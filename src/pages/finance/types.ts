@@ -59,6 +59,7 @@ export type BatchPnl = {
   depreciation_share: string;
   shared_period_expenses_unallocated: string;
   profit: string;
+  statement: BatchStatement;
 };
 
 /** GET /analytics/finance/summary -- one period's figures. Costs count what was used (batch P&L rules). */
@@ -111,6 +112,20 @@ export type OwedSide = {
 };
 export type FinanceOwed = { receivables: OwedSide; payables: OwedSide };
 
+/** One weighing's figures (server lib/batch-snapshot): weighed on day 8 = feed and cost of days 1-7 against
+ * the birds alive that morning × their bird-weighted average weight, plus kg sold before. day null = the
+ * final figures once every bird has gone: all feed and cost ÷ all kg sold. */
+export type Snapshot = {
+  day: number | null;
+  avg_weight_g: number | null;
+  birds: number;
+  weight_kg: number;
+  feed_kg: number | null;
+  fcr: number | null;
+  cost: number;
+  cost_per_kg: number | null;
+};
+
 /** GET /analytics/batches/:id/pnl -> .statement, and each row of GET /analytics/batches-pnl. */
 export type StatementSection = "CHICKS" | "FEED" | "HEALTH" | "SUPPLIES" | "DIRECT" | "DEPRECIATION";
 export type BatchStatement = {
@@ -121,6 +136,7 @@ export type BatchStatement = {
     status: "RUNNING" | "CLOSED" | "SOLD";
     starting_date: string;
     actual_end_date: string | null;
+    expected_selling_date: string;
     age_days: number;
   };
   revenue: { gross: number; discounts: number; other_sales: number; net: number };
@@ -132,18 +148,17 @@ export type BatchStatement = {
   net_profit: number;
   margin: number | null;
   birds: { placed: number; died: number; sold: number; live: number; mortality_rate: number };
-  kg: { sold: number; produced: number; feed: number | null };
+  /** feed: all of it so far; null when some has no kg conversion. */
+  kg: { sold: number; feed: number | null };
   per_unit: {
     cost_per_bird: number | null;
     cost_per_kg: number | null;
     profit_per_bird: number | null;
     avg_price_per_kg: number | null;
     fcr: number | null;
-    /** The weighing day FCR is taken at; null = final (every bird gone) or no FCR yet. */
-    fcr_day: number | null;
-    /** The feed FCR counts: eaten before that weighing. */
-    fcr_feed_kg: number | null;
   };
+  /** FCR, cost per kg and weight at each weighing (oldest first), and the batch's current figures. */
+  snapshot: { weighings: Snapshot[]; current: Snapshot | null };
   money: { received: number; due: number };
 };
 

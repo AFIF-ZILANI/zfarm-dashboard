@@ -32,7 +32,7 @@ const METRICS = {
   },
   cost: {
     label: "Cost / kg",
-    value: (p: BatchPerformance) => (p.cost_per_kg === null ? null : parseFloat(p.cost_per_kg)),
+    value: (p: BatchPerformance) => p.cost_per_kg,
     format: (v: number) => formatTk(v),
     empty: "Needs a weighing and at least one batch cost.",
   },

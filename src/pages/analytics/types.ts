@@ -16,18 +16,20 @@ export type BatchPerformance = {
   age_days: number;
   expected_selling_date: string | null;
   actual_end_date: string | null;
-  latest_average_weight_grams: string | null;
-  latest_weight_date: string | null;
-  /** Feed FCR counts: eaten before the latest weighing (all of it once the birds are gone). Null when some of
-   * it has no kg conversion -- a partial total would flatter FCR. */
+  /** Bird-weighted across the houses weighed on the latest weighing day after Day 1. */
+  latest_average_weight_grams: number | null;
+  /** The batch's current snapshot (see Snapshot in finance/types): the weighing day, null for the final figures. */
+  snapshot_day: number | null;
+  /** Feed before that weighing; null when some has no kg conversion -- a partial total would flatter FCR. */
   feed_kg: number | null;
-  /** Live weight at that weighing (birds then x sample weight) + kg sold before it. Null until a weighing after Day 1. */
+  /** Live weight at that weighing + kg sold before it. Null until a weighing after Day 1. */
   weight_kg: number | null;
+  /** Spent before that weighing. */
+  snapshot_cost: number | null;
   fcr: number | null;
-  /** The weighing day FCR is taken at; null = final (every bird gone) or no FCR yet. */
-  fcr_day: number | null;
-  cost_to_date: string;
-  cost_per_kg: string | null;
+  cost_per_kg: number | null;
+  /** Everything spent so far, farm-wide costs' share included (the P&L's total). */
+  cost_to_date: number;
 };
 
 export type MortalityTrendPoint = {

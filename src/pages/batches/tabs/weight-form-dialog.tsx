@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NumericInput, PositiveIntegerInput } from "@/components/utils/NumaricInput";
 import { usePostData } from "@/lib/api";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Batch, WeightRecord } from "@/pages/batches/types";
 import { farmToday } from "@/lib/farm-day";
 
@@ -69,6 +70,7 @@ export function WeightFormDialog({ open, onOpenChange, batch }: WeightFormDialog
 
   const occupiedHouses = batch.houseBalances.filter((b) => b.quantity > 0);
 
+  const queryClient = useQueryClient();
   const createWeightRecord = usePostData<WeightRecord, WeightFormValues & { batch_id: string }>(
     "/weight-records",
     ["weight-records", batch.id]
@@ -80,6 +82,8 @@ export function WeightFormDialog({ open, onOpenChange, batch }: WeightFormDialog
       { ...values, note: values.note || undefined, batch_id: batch.id },
       {
         onSuccess: () => {
+          // A weighing moves the batch's FCR, cost per kg and average weight (all off the P&L statement).
+          void queryClient.invalidateQueries({ queryKey: ["analytics"] });
           toast.success("Weight logged");
           onOpenChange(false);
         },
