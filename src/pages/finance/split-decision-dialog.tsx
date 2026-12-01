@@ -137,7 +137,7 @@ function Decision({ batch, overview, onClose }: { batch: SplitWaiting; overview:
       {outside > 0 && (
         <p className="text-xs text-muted-foreground">
           {formatTk(outside)} of costs no batch carries{overview.not_in_batches.since ? " since the last decision" : " so far"} (shared costs in
-          months with no birds, stock written off, capital spending) isn't taken off this profit.
+          months with no birds, stock written off, capital spending, equipment idle and write-offs) isn't taken off this profit.
         </p>
       )}
 

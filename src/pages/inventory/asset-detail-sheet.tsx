@@ -191,7 +191,7 @@ export function AssetDetailSheet({ assetId, onOpenChange }: AssetDetailSheetProp
                     {monthsUsed(asset)} of {months(asset.useful_life_months)} used
                   </span>
                   <span>
-                    {formatTk(asset.book.remaining)} {asset.status === "DISPOSED" ? "written off" : "left"}
+                    {formatTk(asset.book.remaining)} {asset.status === "DISPOSED" ? "not charged" : "left"}
                   </span>
                 </div>
                 <p className="mt-3 border-t pt-3 text-sm">{nextChargeText(asset)}</p>
@@ -219,8 +219,8 @@ export function AssetDetailSheet({ assetId, onOpenChange }: AssetDetailSheetProp
                       asset.status === "DISPOSED"
                         ? "It was disposed before any batch closed."
                         : asset.farm_wide
-                          ? "Its first days are charged when the next batch closes."
-                          : "Its first days are charged when a batch in its house closes.",
+                          ? "Its days are charged when batches close."
+                          : "Its days are charged when batches close: to the batch in its house, or as idle cost.",
                   }}
                 />
               </div>

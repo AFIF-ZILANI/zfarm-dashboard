@@ -30,7 +30,8 @@ export function AssetEditDialog({ asset, open, onOpenChange }: Props) {
         .positive("It must last at least 1 month")
         .max(600, "That's more than 50 years. Check the number")
         .refine(
-          (n) => n >= least,
+          // An unchanged life isn't re-checked: switching "whole farm" on a paid-off asset must still save.
+          (n) => n === asset.useful_life_months || n >= least,
           `It has already used ${months(used)} of its life, so its life must be at least ${months(least)}`
         )
     ),

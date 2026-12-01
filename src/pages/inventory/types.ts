@@ -143,7 +143,7 @@ export type AssetDepreciation = {
   batch?: { id: string; batch_code: string } | null;
 };
 
-/** Server-computed running totals for an asset (money as 2-dp strings, batches trimmed). */
+/** Server-computed running totals for an asset (money as 2-dp strings). */
 export type AssetBook = {
   charged: string;
   remaining: string;
