@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { ArrowRight, Info, Loader2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -135,13 +135,13 @@ export function AssetCreateDialog({
 
   /** Fill what the purchase already knows; the person can still change any of it. */
   // What the last pick filled in: picking another unit replaces those, never what the person typed.
-  const filled = useRef<{ name?: string; purchase_cost?: number; purchase_date?: string }>({});
+  const [filled, setFilled] = useState<{ name?: string; purchase_cost?: number; purchase_date?: string }>({});
   const prefillFrom = (unitId: string) => {
     const unit = units.find((u) => u.id === unitId);
     if (!unit) return;
-    const untouched = <K extends keyof typeof filled.current>(key: K) => {
+    const untouched = <K extends keyof typeof filled>(key: K) => {
       const now = getValues(key);
-      return now === "" || now === undefined || now === filled.current[key];
+      return now === "" || now === undefined || now === filled[key];
     };
     const next = {
       name: unit.purchase_item?.item.name,
@@ -151,7 +151,7 @@ export function AssetCreateDialog({
     if (next.name && untouched("name")) setValue("name", next.name, PREFILLED);
     if (next.purchase_cost !== undefined && untouched("purchase_cost")) setValue("purchase_cost", next.purchase_cost, PREFILLED);
     if (next.purchase_date && untouched("purchase_date")) setValue("purchase_date", next.purchase_date, PREFILLED);
-    filled.current = next;
+    setFilled(next);
   };
 
   const queryClient = useQueryClient();
@@ -162,7 +162,7 @@ export function AssetCreateDialog({
   const close = (next: boolean) => {
     if (!next) {
       reset();
-      filled.current = {};
+      setFilled({});
     }
     onOpenChange(next);
   };
