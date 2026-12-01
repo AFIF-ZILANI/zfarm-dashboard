@@ -205,7 +205,8 @@ export type StockUnit = {
   created_at: string;
   purchase_item: PurchaseItemLine | null;
   houseAllocations: StockHouseAllocation[];
-  asset: Asset | null;
+  /** The bare Asset row (no book figures or house): stock-unit reads don't compute those. */
+  asset: Omit<Asset, "book" | "house" | "stock_unit" | "depreciations"> | null;
 };
 
 export type StockLedgerEntry = {
