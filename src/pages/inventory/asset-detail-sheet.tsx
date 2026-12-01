@@ -1,136 +1,249 @@
+import { useState } from "react";
 import { toast } from "sonner";
+import { History, Pencil, Trash2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ASSET_STATUS_TONE } from "@/components/shared/status-tone";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { useGetData, usePatchData, useDelete } from "@/lib/api";
 import { useConfirm } from "@/components/shared/confirm-dialog";
 import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
+import { assetWhere, batchesUsed, chargedPct } from "@/pages/inventory/asset-utils";
+import { AssetEditDialog } from "@/pages/inventory/asset-edit-dialog";
 import type { Asset, AssetDepreciation, AssetStatus } from "@/pages/inventory/types";
-import { History, Trash2 } from "lucide-react";
 
 type AssetDetailSheetProps = {
   assetId: string | null;
   onOpenChange: (open: boolean) => void;
 };
 
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <div className="mt-0.5">{children}</div>
+    </div>
+  );
+}
+
+/** One sentence on what the next closing batch pays, in each state the asset can be in. */
+function nextChargeText(a: Asset): string {
+  if (a.status === "DISPOSED") {
+    const wrote = parseFloat(a.book.remaining);
+    return wrote > 0
+      ? `Disposed. ${formatTk(wrote)} that hadn't reached a batch was written off to Finance.`
+      : "Disposed after it was fully paid off.";
+  }
+  if (a.status === "RETIRED") return "Retired, so no batch is charged while it's put away. Reactivate it to resume.";
+  if (a.book.paid_off) return "Paid off. Batches using it pay nothing now.";
+  if (a.farm_wide) return `Next charge: ${formatTk(a.book.per_batch)}, split across the batches running when one closes.`;
+  if (!a.house) return "Not charged to any batch: it isn't in a house.";
+  return `Next batch in ${a.house.name} pays ${formatTk(a.book.per_batch)}.`;
+}
+
 export function AssetDetailSheet({ assetId, onOpenChange }: AssetDetailSheetProps) {
-  const { data: asset } = useGetData<Asset>(`/assets/${assetId}`, ["assets", assetId ?? ""], {
+  const [editOpen, setEditOpen] = useState(false);
+  const { data: asset, isLoading } = useGetData<Asset>(`/assets/${assetId}`, ["assets", assetId ?? ""], {
     enabled: !!assetId,
   });
 
-  const setStatus = usePatchData<Asset, { status: AssetStatus }>(
-    () => `/assets/${assetId}/status`,
-    ["assets"]
-  );
+  const setStatus = usePatchData<Asset, { status: AssetStatus }>(() => `/assets/${assetId}/status`, ["assets"]);
+  const remove = useDelete<null, void>(`/assets/${assetId}`, ["assets"]);
+  const { confirm, confirmDialog } = useConfirm();
 
-  const handleStatus = (status: AssetStatus) => {
+  const name = asset?.name ?? "this asset";
+  const remaining = asset ? parseFloat(asset.book.remaining) : 0;
+  // Only while nothing has been charged: past that it carries cost history and the server refuses.
+  const deletable = (asset?.depreciations?.length ?? 0) === 0;
+
+  const changeStatus = (status: AssetStatus, done: string) =>
     setStatus.mutate(
       { status },
       {
-        onSuccess: () => toast.success(`Asset ${status.toLowerCase()}`),
-        onError: (error) => toast.error(error.message),
+        onSuccess: () => toast.success(done),
+        onError: (error) => toast.error("Couldn't change the status", { description: error.message }),
       }
     );
+
+  const handleRetire = async () => {
+    const ok = await confirm({
+      title: `Retire ${name}?`,
+      description:
+        "Batches stop being charged for it while it's put away. Nothing is written off, and you can reactivate it any time.",
+      confirmLabel: "Retire",
+    });
+    if (ok) changeStatus("RETIRED", `${name} retired`);
   };
 
-  // Only offered while the asset has no depreciation: past that it carries cost history and
-  // the server refuses the delete, so Retire/Dispose is the honest action to show instead.
-  const remove = useDelete<null, void>(`/assets/${assetId}`, ["assets"]);
-  const { confirm, confirmDialog } = useConfirm();
-  const deletable = (asset?.depreciations?.length ?? 0) === 0;
+  const handleDispose = async () => {
+    const ok = await confirm({
+      title: `Dispose of ${name}?`,
+      description:
+        remaining > 0
+          ? `${formatTk(remaining)} hasn't been charged to any batch yet. It will be written off to Finance as an equipment write-off, on no batch. This can't be undone.${
+              deletable ? " Added it by mistake? Cancel and use Delete instead." : ""
+            }`
+          : "It's fully paid off, so nothing is written off. This can't be undone.",
+      confirmLabel: "Dispose",
+      destructive: true,
+    });
+    if (ok)
+      changeStatus(
+        "DISPOSED",
+        remaining > 0 ? `${name} disposed. ${formatTk(remaining)} written off to Finance` : `${name} disposed`
+      );
+  };
 
   const handleDelete = async () => {
     const ok = await confirm({
-      title: `Delete ${asset?.name}?`,
+      title: `Delete ${name}?`,
       description:
-        "This permanently removes the asset registration and frees its coded unit to be registered again. The unit itself and its stock history are untouched.",
+        "Use this only for an asset registered by mistake. It removes the registration so the QR code can be registered again. The equipment and its stock history stay.",
       confirmLabel: "Delete",
       destructive: true,
     });
     if (!ok) return;
     remove.mutate(undefined, {
       onSuccess: () => {
-        toast.success("Asset deleted");
+        toast.success(`${name} deleted`);
         onOpenChange(false);
       },
-      onError: (error) => toast.error(error.message),
+      onError: (error) => toast.error("Couldn't delete the asset", { description: error.message }),
     });
   };
 
   const depreciationColumns: Column<AssetDepreciation>[] = [
     { key: "batch", header: "Batch", render: (d) => d.batch?.batch_code ?? "—" },
-    { key: "amount", header: "Amount", render: (d) => formatTk(d.amount), numeric: true },
-    { key: "computed_at", header: "Computed", render: (d) => formatDate(d.computed_at) },
+    ...(asset?.farm_wide
+      ? [{ key: "share", header: "Share", numeric: true, render: (d: AssetDepreciation) => `${Math.round(parseFloat(d.share) * 100)}%` }]
+      : []),
+    { key: "amount", header: "Charged", render: (d) => formatTk(d.amount), numeric: true },
+    { key: "computed_at", header: "On", render: (d) => formatDate(d.computed_at) },
   ];
+
+  const busy = setStatus.isPending || remove.isPending;
+  const idle = asset?.status === "ACTIVE" && !asset.farm_wide && !asset.house;
 
   return (
     <Sheet open={!!assetId} onOpenChange={onOpenChange}>
-      {asset && (
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>{asset.name}</SheetTitle>
-            <SheetDescription className="font-mono text-xs">{asset.stock_unit?.id}</SheetDescription>
-          </SheetHeader>
-
-          <div className="flex items-center gap-2">
-            <StatusBadge tone={ASSET_STATUS_TONE[asset.status]} label={humanizeEnum(asset.status)} />
+      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        {!asset ? (
+          <div className="flex flex-col gap-3 p-4">
+            {isLoading && (
+              <>
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-4 w-56" />
+                <Skeleton className="h-24 w-full" />
+              </>
+            )}
           </div>
+        ) : (
+          <>
+            <SheetHeader>
+              <SheetTitle>{asset.name}</SheetTitle>
+              <SheetDescription>
+                {asset.stock_unit?.purchase_item?.item.name ?? "Equipment"} ·{" "}
+                <span className="font-mono text-xs">{asset.stock_unit?.id.slice(0, 8)}</span>
+              </SheetDescription>
+            </SheetHeader>
 
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div>
-              <p className="text-xs text-muted-foreground">Purchase cost</p>
-              <p>{formatTk(asset.purchase_cost)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Purchase date</p>
-              <p>{formatDate(asset.purchase_date)}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Useful life</p>
-              <p>{asset.useful_life_batches} batches</p>
-            </div>
-          </div>
+            <div className="flex flex-col gap-5 px-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone={ASSET_STATUS_TONE[asset.status]} label={humanizeEnum(asset.status)} />
+                {asset.book.paid_off && <StatusBadge tone="success" label="Paid off" />}
+                {asset.farm_wide && <StatusBadge tone="info" label="Whole farm" />}
+              </div>
 
-          <div>
-            <p className="mb-2 text-xs font-medium text-muted-foreground uppercase">Depreciation history</p>
-            <DataTable
-              columns={depreciationColumns}
-              rows={asset.depreciations ?? []}
-              rowKey={(d) => d.id}
-              empty={{ icon: History, title: "No depreciation computed yet", description: "This runs automatically when a batch that used this asset closes." }}
-            />
-          </div>
-
-          {(asset.status === "ACTIVE" || deletable) && (
-            <SheetFooter>
-              {deletable && (
-                <Button
-                  variant="ghost"
-                  className="mr-auto"
-                  onClick={() => void handleDelete()}
-                  disabled={remove.isPending}
-                >
-                  <Trash2 />
-                  Delete
-                </Button>
+              {idle && (
+                <Alert tone="warning" title="No batch is being charged">
+                  It&apos;s in the warehouse, not a house. Move it to its house on the phone, or edit it and mark it
+                  whole farm.
+                </Alert>
               )}
-              {asset.status === "ACTIVE" && (
-                <>
-                  <Button variant="outline" onClick={() => handleStatus("RETIRED")} disabled={setStatus.isPending}>
+
+              <div className="rounded-lg border p-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-2xl font-semibold tabular-nums">{formatTk(asset.book.charged)}</p>
+                  <p className="text-sm text-muted-foreground tabular-nums">of {formatTk(asset.purchase_cost)} charged</p>
+                </div>
+                <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
+                  <div
+                    className={`h-full rounded-full ${asset.book.paid_off ? "bg-success" : "bg-primary"}`}
+                    style={{ width: `${chargedPct(asset)}%` }}
+                  />
+                </div>
+                <div className="mt-2 flex justify-between text-xs text-muted-foreground tabular-nums">
+                  <span>
+                    {batchesUsed(asset)} of {asset.useful_life_batches} batches
+                  </span>
+                  <span>
+                    {formatTk(asset.book.remaining)} {asset.status === "DISPOSED" ? "written off" : "left"}
+                  </span>
+                </div>
+                <p className="mt-3 border-t pt-3 text-sm">{nextChargeText(asset)}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <Fact label="Cost">{formatTk(asset.purchase_cost)}</Fact>
+                <Fact label="Bought on">{formatDate(asset.purchase_date)}</Fact>
+                <Fact label="Expected life">{asset.useful_life_batches} batches</Fact>
+                <Fact label="Charged to">{assetWhere(asset)}</Fact>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-medium text-muted-foreground uppercase">Charges by batch</p>
+                <DataTable
+                  columns={depreciationColumns}
+                  rows={asset.depreciations ?? []}
+                  rowKey={(d) => d.id}
+                  empty={{
+                    icon: History,
+                    title: asset.status === "DISPOSED" ? "Never charged to a batch" : "Not charged yet",
+                    description:
+                      asset.status === "DISPOSED"
+                        ? "It was disposed before any batch closed."
+                        : asset.farm_wide
+                          ? "Its first share is charged when the next batch closes."
+                          : "Its first share is charged when a batch in its house closes.",
+                  }}
+                />
+              </div>
+            </div>
+
+            {asset.status !== "DISPOSED" && (
+              <SheetFooter className="flex-row flex-wrap justify-end gap-2">
+                {deletable && (
+                  <Button variant="ghost" className="mr-auto" onClick={() => void handleDelete()} disabled={busy}>
+                    <Trash2 />
+                    Delete
+                  </Button>
+                )}
+                <Button variant="outline" onClick={() => setEditOpen(true)} disabled={busy}>
+                  <Pencil />
+                  Edit
+                </Button>
+                {asset.status === "ACTIVE" ? (
+                  <Button variant="outline" onClick={() => void handleRetire()} disabled={busy}>
                     Retire
                   </Button>
-                  <Button variant="destructive" onClick={() => handleStatus("DISPOSED")} disabled={setStatus.isPending}>
-                    Dispose
+                ) : (
+                  <Button variant="outline" onClick={() => changeStatus("ACTIVE", `${name} is active again`)} disabled={busy}>
+                    Reactivate
                   </Button>
-                </>
-              )}
-            </SheetFooter>
-          )}
-          {confirmDialog}
-        </SheetContent>
-      )}
+                )}
+                <Button variant="destructive" onClick={() => void handleDispose()} disabled={busy}>
+                  Dispose
+                </Button>
+              </SheetFooter>
+            )}
+            <AssetEditDialog asset={asset} open={editOpen} onOpenChange={setEditOpen} />
+          </>
+        )}
+        {confirmDialog}
+      </SheetContent>
     </Sheet>
   );
 }

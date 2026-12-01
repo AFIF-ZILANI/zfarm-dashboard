@@ -52,7 +52,8 @@ export function DepreciationTab() {
     { key: "asset", header: "Asset", render: (d) => d.asset.name },
     { key: "batch", header: "Batch", render: (d) => batchCode(d.batch_id) },
     { key: "purchase_cost", header: "Purchase cost", render: (d) => formatTk(d.asset.purchase_cost), numeric: true },
-    { key: "useful_life", header: "Useful life (batches)", render: (d) => d.asset.useful_life_batches, numeric: true },
+    // 100% = a whole batch's share; less = a whole-farm asset split across the batches running.
+    { key: "share", header: "Share", render: (d) => `${Math.round(parseFloat(d.share) * 100)}%`, numeric: true },
     { key: "amount", header: "Amount", render: (d) => formatTk(d.amount), numeric: true },
   ];
 
@@ -153,12 +154,14 @@ const ASSET_TONE = { ACTIVE: "success", RETIRED: "neutral", DISPOSED: "neutral" 
 /** Each piece of equipment: what it cost, how much of it the batches have used up, and what's left. */
 function AssetRegister() {
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Asset>("/assets");
-  const rows = (data?.results ?? []).map((a) => {
-    const cost = parseFloat(a.purchase_cost);
-    const used = (a.depreciations ?? []).reduce((sum, d) => sum + parseFloat(d.amount), 0);
-    const batches = a.depreciations?.length ?? 0;
-    return { ...a, cost, used, left: Math.max(0, cost - used), batches, batchesLeft: Math.max(0, a.useful_life_batches - batches) };
-  });
+  // Figures come from the server's book (a farm-wide charge counts as its share of a batch).
+  const rows = (data?.results ?? []).map((a) => ({
+    ...a,
+    cost: parseFloat(a.purchase_cost),
+    used: parseFloat(a.book.charged),
+    left: parseFloat(a.book.remaining),
+    batches: parseFloat(a.book.used),
+  }));
   const totals = rows.reduce((t, r) => ({ cost: t.cost + r.cost, used: t.used + r.used, left: t.left + (r.status === "ACTIVE" ? r.left : 0) }), { cost: 0, used: 0, left: 0 });
 
   const columns: Column<(typeof rows)[number]>[] = [
@@ -194,15 +197,27 @@ function AssetRegister() {
     { key: "used", header: "Charged to batches", render: (a) => formatTk(a.used), numeric: true, sortValue: (a) => a.used },
     {
       key: "left",
-      header: "Value left",
-      render: (a) => <span className={cn("font-medium", a.status !== "ACTIVE" && "text-muted-foreground")}>{formatTk(a.left)}</span>,
+      header: "Left to charge",
+      render: (a) =>
+        a.status === "DISPOSED" ? (
+          <span className="text-muted-foreground" title="Written off to Finance when disposed">—</span>
+        ) : (
+          <span className={cn("font-medium", a.status !== "ACTIVE" && "text-muted-foreground")}>{formatTk(a.left)}</span>
+        ),
       numeric: true,
       sortValue: (a) => a.left,
     },
     {
       key: "per_batch",
-      header: "Per batch",
-      render: (a) => formatTk(a.cost / a.useful_life_batches),
+      header: "Next batch pays",
+      render: (a) =>
+        a.status !== "ACTIVE" ? (
+          <span className="text-muted-foreground">—</span>
+        ) : a.book.paid_off ? (
+          <span className="text-success">Paid off</span>
+        ) : (
+          formatTk(a.book.per_batch)
+        ),
       numeric: true,
     },
   ];
@@ -219,7 +234,8 @@ function AssetRegister() {
           <div>
             <CardTitle className="text-base">Asset register</CardTitle>
             <CardDescription>
-              Each asset is charged cost ÷ useful life to every batch that uses it, when that batch closes.
+              Charged automatically when a batch closes: equipment in a house to batches in that house, whole-farm
+              equipment split across the batches running. Paid-off equipment costs nothing.
             </CardDescription>
           </div>
           <Link to="/inventory?tab=assets" className="text-xs font-medium text-primary underline-offset-4 hover:underline">

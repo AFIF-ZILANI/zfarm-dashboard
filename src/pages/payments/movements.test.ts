@@ -1,6 +1,6 @@
 // Run with `bun test src/pages/payments`
 import { expect, test } from "bun:test";
-import { settledElsewhere } from "../finance/types";
+import { bookedBySystem, settledElsewhere } from "../finance/types";
 import { accountsOf, flowOf, groupSupplierPayments, kindOf, signOf, totals } from "./movements";
 import { KIND_LABEL, NO_BILL_KINDS, PAYMENT_REF_TYPES, type Payment } from "./types";
 
@@ -25,6 +25,12 @@ test("totals leave transfers out", () => {
 });
 test("every kind has a label", () => {
   for (const k of [...PAYMENT_REF_TYPES, ...NO_BILL_KINDS, "LOAN", "PAYROLL", "SUPPLIER_OPENING", "SUPPLIER_ADVANCE"] as const) expect(KIND_LABEL[k]).toBeTruthy();
+});
+test("an equipment write-off is never offered for payment, nor picked by hand", () => {
+  expect(settledElsewhere("EQUIPMENT_WRITE_OFF")).toBe(true);
+  expect(bookedBySystem("EQUIPMENT_WRITE_OFF")).toBe(true);
+  expect(bookedBySystem("LOAN_INTEREST")).toBe(true);
+  expect(bookedBySystem("ELECTRICITY")).toBe(false);
 });
 test("payroll and loan interest expenses are never offered for payment", () => {
   for (const c of ["SALARY", "FESTIVAL_BONUS", "SALARY_TRANSFER_FEE", "LOAN_INTEREST"]) expect(settledElsewhere(c)).toBe(true);

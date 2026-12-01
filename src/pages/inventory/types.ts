@@ -136,8 +136,20 @@ export type AssetDepreciation = {
   asset_id: string;
   batch_id: string;
   amount: string;
+  /** 1 = house equipment; below 1 = a farm-wide asset's split across the batches running. */
+  share: string;
   computed_at: string;
   batch?: { id: string; batch_code: string };
+};
+
+/** Server-computed running totals for an asset (money as 2-dp strings, batches trimmed). */
+export type AssetBook = {
+  charged: string;
+  remaining: string;
+  used: string;
+  paid_off: boolean;
+  /** What the next batch pays for a full share (a farm-wide asset splits it across running batches). */
+  per_batch: string;
 };
 
 export type Asset = {
@@ -147,10 +159,15 @@ export type Asset = {
   purchase_cost: string;
   purchase_date: string;
   useful_life_batches: number;
+  /** Shared by the whole farm (generator, pump) rather than fixed in one house. */
+  farm_wide: boolean;
   status: AssetStatus;
   created_at: string;
-  stock_unit?: StockUnit;
+  stock_unit?: Pick<StockUnit, "id"> & { purchase_item: { item: { name: string } } | null };
   depreciations?: AssetDepreciation[];
+  book: AssetBook;
+  /** The house the equipment sits in now; null = in the warehouse. */
+  house: { id: string; name: string } | null;
 };
 
 export const ALLOCATION_TYPES = ["ALLOCATION", "REALLOCATION", "RETURN"] as const;
@@ -188,7 +205,8 @@ export type StockUnit = {
   created_at: string;
   purchase_item: PurchaseItemLine | null;
   houseAllocations: StockHouseAllocation[];
-  asset: Asset | null;
+  /** The bare Asset row (no book figures or house): stock-unit reads don't compute those. */
+  asset: Omit<Asset, "book" | "house" | "stock_unit" | "depreciations"> | null;
 };
 
 export type StockLedgerEntry = {

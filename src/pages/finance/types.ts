@@ -23,6 +23,8 @@ export type AssetDepreciation = {
   asset_id: string;
   batch_id: string;
   amount: string;
+  /** 1 = a whole batch's share; below 1 = a whole-farm asset split across the batches running. */
+  share: string;
   computed_at: string;
   asset: {
     id: string;
@@ -238,9 +240,13 @@ export type Loan = {
 export const PAYROLL_CATEGORIES = ["SALARY", "FESTIVAL_BONUS", "SALARY_TRANSFER_FEE"];
 /** Booked and paid by its loan (Loans tab), never entered by hand. */
 export const LOAN_INTEREST = "LOAN_INTEREST";
-/** Expenses some other payment settles: never owed, never offered for payment. */
+/** Written when an asset is disposed before it's paid off: a farm cost, never a bill. */
+export const EQUIPMENT_WRITE_OFF = "EQUIPMENT_WRITE_OFF";
+/** Expenses some other payment settles (or none, for a write-off): never owed, never offered for payment. */
 export const settledElsewhere = (category: string) =>
-  PAYROLL_CATEGORIES.includes(category) || category === LOAN_INTEREST;
+  PAYROLL_CATEGORIES.includes(category) || category === LOAN_INTEREST || category === EQUIPMENT_WRITE_OFF;
+/** Categories the system books itself: kept out of every "pick a category" list. */
+export const bookedBySystem = (category: string) => category === LOAN_INTEREST || category === EQUIPMENT_WRITE_OFF;
 
 // ── profit split ───────────────────────────────────────────────────────────────
 /** GET /profit-splits. Money fields are decimal strings. */

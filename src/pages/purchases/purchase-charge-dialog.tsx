@@ -18,7 +18,7 @@ import { NumericInput } from "@/components/utils/NumaricInput";
 import { FarmAccountSelect } from "@/components/shared/farm-account-select";
 import { usePostData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
-import { LOAN_INTEREST } from "@/pages/finance/types";
+import { bookedBySystem } from "@/pages/finance/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
 import { farmToday } from "@/lib/farm-day";
 
@@ -105,7 +105,7 @@ export function PurchaseChargeDialog({ purchaseId, open, onOpenChange }: Purchas
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {(categories?.results ?? []).filter((c) => c.code !== LOAN_INTEREST).map((c) => (
+                  {(categories?.results ?? []).filter((c) => !bookedBySystem(c.code)).map((c) => (
                     <SelectItem key={c.code} value={c.code}>
                       {c.label}
                     </SelectItem>

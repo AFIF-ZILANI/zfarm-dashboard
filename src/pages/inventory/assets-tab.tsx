@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Boxes, CheckCircle2, Hourglass, Percent, Plus, Receipt, Wallet } from "lucide-react";
+import { AlertTriangle, Boxes, CheckCircle2, HandCoins, Plus, Receipt, Wallet } from "lucide-react";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -9,53 +9,137 @@ import { useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import { AssetCreateDialog } from "@/pages/inventory/asset-create-dialog";
 import { AssetDetailSheet } from "@/pages/inventory/asset-detail-sheet";
-import { bookValue } from "@/pages/inventory/asset-utils";
+import { assetWhere, batchesUsed, chargedPct } from "@/pages/inventory/asset-utils";
 import type { Asset } from "@/pages/inventory/types";
+
+const STATUS_ORDER = { ACTIVE: 0, RETIRED: 1, DISPOSED: 2 } as const;
+
+/** An active asset fixed in no house is charged to no batch: worth flagging. */
+const isIdle = (a: Asset) => a.status === "ACTIVE" && !a.farm_wide && !a.house;
+
+export function ChargeProgress({ asset }: { asset: Asset }) {
+  const pct = chargedPct(asset);
+  return (
+    <div className="flex min-w-36 flex-col gap-1">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
+        <div className={`h-full rounded-full ${asset.book.paid_off ? "bg-success" : "bg-primary"}`} style={{ width: `${pct}%` }} />
+      </div>
+      <span className="text-xs text-muted-foreground tabular-nums">
+        {batchesUsed(asset)} of {asset.useful_life_batches} batches
+      </span>
+    </div>
+  );
+}
 
 export function AssetsTab() {
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Asset>("/assets");
-  const assets = data?.results ?? [];
+  const assets = [...(data?.results ?? [])].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
 
   const active = assets.filter((a) => a.status === "ACTIVE");
-  const activeCount = active.length;
+  const paidOff = active.filter((a) => a.book.paid_off).length;
   const totalCost = active.reduce((sum, a) => sum + parseFloat(a.purchase_cost), 0);
-  const totalBookValue = active.reduce((sum, a) => sum + bookValue(a), 0);
-  const depreciatedPct = totalCost > 0 ? ((totalCost - totalBookValue) / totalCost) * 100 : null;
-  // Depreciation is one row per batch, so batches left = useful life - rows booked so far.
-  const batchesLeft = (a: Asset) => Math.max(0, a.useful_life_batches - (a.depreciations ?? []).length);
-  const nearingEnd = active.filter((a) => batchesLeft(a) <= 1).length;
-  const avgLeft = active.length ? active.reduce((sum, a) => sum + batchesLeft(a), 0) / active.length : null;
+  const charged = active.reduce((sum, a) => sum + parseFloat(a.book.charged), 0);
+  const remaining = active.reduce((sum, a) => sum + parseFloat(a.book.remaining), 0);
+  const idle = active.filter(isIdle).length;
 
   const columns: Column<Asset>[] = [
-    { key: "name", header: "Name", render: (a) => <span className="font-medium">{a.name}</span> },
-    { key: "cost", header: "Purchase cost", render: (a) => formatTk(a.purchase_cost), numeric: true },
-    { key: "useful_life", header: "Useful life", render: (a) => `${a.useful_life_batches} batches`, numeric: true },
+    {
+      key: "name",
+      header: "Asset",
+      render: (a) => (
+        <div className="flex flex-col">
+          <span className="font-medium">{a.name}</span>
+          {a.stock_unit?.purchase_item?.item.name && a.stock_unit.purchase_item.item.name !== a.name && (
+            <span className="text-xs text-muted-foreground">{a.stock_unit.purchase_item.item.name}</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "where",
+      header: "Charged to",
+      render: (a) =>
+        isIdle(a) ? (
+          <span className="inline-flex items-center gap-1 text-warning" title="Not in any house, so no batch is charged. Move it to a house or mark it whole-farm.">
+            <AlertTriangle className="size-3.5" />
+            In warehouse
+          </span>
+        ) : (
+          <span className={a.farm_wide ? "font-medium" : undefined}>{assetWhere(a)}</span>
+        ),
+    },
+    {
+      key: "per_batch",
+      header: "Next batch pays",
+      numeric: true,
+      render: (a) =>
+        a.status !== "ACTIVE" ? (
+          <span className="text-muted-foreground">—</span>
+        ) : a.book.paid_off ? (
+          <span className="text-success">Paid off</span>
+        ) : (
+          <div className="flex flex-col items-end">
+            <span>{formatTk(a.book.per_batch)}</span>
+            {a.farm_wide && <span className="text-xs text-muted-foreground">split across batches</span>}
+          </div>
+        ),
+    },
+    { key: "progress", header: "Charged so far", render: (a) => <ChargeProgress asset={a} /> },
+    {
+      key: "remaining",
+      header: "Left to charge",
+      numeric: true,
+      render: (a) =>
+        a.status === "DISPOSED" ? (
+          <span className="text-muted-foreground" title="Written off to Finance when disposed">
+            —
+          </span>
+        ) : (
+          formatTk(a.book.remaining)
+        ),
+    },
     {
       key: "status",
       header: "Status",
       render: (a) => <StatusBadge tone={ASSET_STATUS_TONE[a.status]} label={humanizeEnum(a.status)} />,
     },
-    { key: "book_value", header: "Book value", render: (a) => formatTk(bookValue(a)), numeric: true },
   ];
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-end">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          Each asset&apos;s cost is charged to batches automatically when their books close: equipment in a house is
+          charged to batches in that house, and whole-farm equipment is split across the batches running.
+        </p>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus />
           Add asset
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Active assets" value={activeCount} icon={CheckCircle2} isLoading={isLoading} isError={!!listError} />
-        <KPICard label="Purchase cost" money={totalCost} hint="active assets" icon={Receipt} isLoading={isLoading} isError={!!listError} />
-        <KPICard label="Book value" money={totalBookValue} hint="what they're worth now" icon={Wallet} isLoading={isLoading} isError={!!listError} />
-        <KPICard label="Depreciated" value={depreciatedPct === null ? "—" : `${depreciatedPct.toFixed(0)}%`} hint="of purchase cost written off" icon={Percent} isLoading={isLoading} isError={!!listError} />
-        <KPICard label="Nearing end of life" value={nearingEnd} hint="one batch or less left" tone={nearingEnd > 0 ? "warning" : undefined} icon={Hourglass} isLoading={isLoading} isError={!!listError} />
-        <KPICard label="Avg batches left" value={avgLeft === null ? "—" : avgLeft.toFixed(1)} hint="of useful life" icon={Boxes} isLoading={isLoading} isError={!!listError} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <KPICard
+          label="Active assets"
+          value={active.length}
+          hint={paidOff > 0 ? `${paidOff} paid off` : "in use now"}
+          icon={CheckCircle2}
+          isLoading={isLoading}
+          isError={!!listError}
+        />
+        <KPICard label="Equipment cost" money={totalCost} hint="of active assets" icon={Receipt} isLoading={isLoading} isError={!!listError} />
+        <KPICard label="Charged to batches" money={charged} hint="so far" icon={HandCoins} isLoading={isLoading} isError={!!listError} />
+        <KPICard
+          label="Left to charge"
+          money={remaining}
+          hint={idle > 0 ? `${idle} not in any house` : "over the coming batches"}
+          tone={idle > 0 ? "warning" : undefined}
+          icon={Wallet}
+          isLoading={isLoading}
+          isError={!!listError}
+        />
       </div>
 
       <DataTable
@@ -71,7 +155,8 @@ export function AssetsTab() {
         empty={{
           icon: Boxes,
           title: "No assets yet",
-          description: "Register equipment as an asset to track its depreciation.",
+          description:
+            "Buy the equipment as a QR-tracked item, scan its label to link it, move it to its house, then register it here.",
           action: { label: "Add asset", onClick: () => setCreateOpen(true) },
         }}
       />

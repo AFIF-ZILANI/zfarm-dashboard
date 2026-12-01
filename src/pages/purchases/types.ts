@@ -19,6 +19,8 @@ export type PurchaseItemLine = {
   // QR-tracked lots only: bottles this line splits into, fixed by the first bind; null = not split yet.
   unit_count?: number | null;
   item: { id: string; name: string; category: string; unit: string; is_unit_tracked?: boolean };
+  /** Included on stock-unit reads, to prefill the asset form. */
+  purchase?: { purchase_date: string };
 };
 
 export type Purchase = {
