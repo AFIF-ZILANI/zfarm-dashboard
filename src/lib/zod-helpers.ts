@@ -9,5 +9,18 @@ import { z } from "zod";
  * before the number schema ever sees it is what actually works.
  */
 export function optionalNumber<T extends z.ZodTypeAny>(schema: T) {
-  return z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+  return z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    schema.optional(),
+  );
+}
+
+/**
+ * A required numeric field bound to a text/number input. A blank input is "" and
+ * `Number("") === 0`, so a bare z.coerce.number() turns a blank field into 0 and it fails
+ * the range check ("must be more than 0") instead of saying it's empty. Mapping "" to
+ * undefined makes coerce see NaN, so the schema's type message ("Enter the cost") shows.
+ */
+export function requiredNumber<T extends z.ZodTypeAny>(schema: T) {
+  return z.preprocess((value) => (value === "" ? undefined : value), schema);
 }

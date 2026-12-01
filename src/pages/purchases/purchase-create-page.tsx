@@ -28,7 +28,7 @@ import { usePostData, useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum, toCents } from "@/lib/utils";
 import { ItemCombobox } from "@/pages/purchases/item-combobox";
 import type { Item, Warehouse } from "@/pages/inventory/types";
-import { LOAN_INTEREST } from "@/pages/finance/types";
+import { bookedBySystem } from "@/pages/finance/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
 import { AdvanceField } from "@/pages/suppliers/advance-field";
@@ -719,7 +719,7 @@ export function PurchaseCreatePage() {
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {(expenseCategories?.results ?? []).filter((e) => e.code !== LOAN_INTEREST).map((e) => (
+                      {(expenseCategories?.results ?? []).filter((e) => !bookedBySystem(e.code)).map((e) => (
                         <SelectItem key={e.code} value={e.code}>
                           {e.label}
                         </SelectItem>

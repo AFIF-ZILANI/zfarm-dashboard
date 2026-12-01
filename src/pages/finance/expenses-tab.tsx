@@ -26,6 +26,7 @@ import { ExpenseCreateDialog } from "@/pages/finance/expense-create-dialog";
 import {
   EXPENSE_COST_TYPES,
   LOAN_INTEREST,
+  EQUIPMENT_WRITE_OFF,
   PAYROLL_CATEGORIES,
   settledElsewhere,
   type Expense,
@@ -112,6 +113,7 @@ export function ExpensesTab() {
       render: (e) => {
         if (PAYROLL_CATEGORIES.includes(e.category)) return <span className="text-xs text-muted-foreground">Via payroll</span>;
         if (e.category === LOAN_INTEREST) return <span className="text-xs text-muted-foreground">Via loan</span>;
+        if (e.category === EQUIPMENT_WRITE_OFF) return <span className="text-xs text-muted-foreground">Write-off, nothing to pay</span>;
         const due = owed(e);
         const amount = parseFloat(e.amount);
         return due <= 0 ? (
@@ -137,7 +139,7 @@ export function ExpensesTab() {
             size="icon-sm"
             disabled={due <= 0}
             aria-label={due <= 0 ? "Nothing to pay" : "Record payment"}
-            title={PAYROLL_CATEGORIES.includes(e.category) ? "Paid through payroll" : e.category === LOAN_INTEREST ? "Paid through its loan" : due <= 0 ? "Fully paid" : "Record payment"}
+            title={PAYROLL_CATEGORIES.includes(e.category) ? "Paid through payroll" : e.category === LOAN_INTEREST ? "Paid through its loan" : e.category === EQUIPMENT_WRITE_OFF ? "A write-off isn't a bill" : due <= 0 ? "Fully paid" : "Record payment"}
             onClick={(ev) => {
               ev.stopPropagation();
               navigate(recordPaymentPath("EXPENSE", e.id));
