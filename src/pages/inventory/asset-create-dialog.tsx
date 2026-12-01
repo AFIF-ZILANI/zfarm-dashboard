@@ -174,8 +174,8 @@ export function AssetCreateDialog({
         void queryClient.invalidateQueries({ queryKey: ["stock-units"] });
         toast.success(`${asset.name} added`, {
           description: values.farm_wide
-            ? "Each day's cost is split across the batches running; empty days go to idle cost."
-            : "Batches in its house pay for their days; empty days go to idle cost.",
+            ? "Each day's cost is split across the batches running."
+            : "Batches in its house pay for their days, and the empty days before they arrive.",
         });
         close(false);
       },
@@ -405,7 +405,8 @@ export function AssetCreateDialog({
                   {farmWide
                     ? "Each day is split across the batches running."
                     : "A batch in its house pays for the days it's there."}{" "}
-                  Days nobody uses it go to Finance as idle cost. After{" "}
+                  Empty days before a batch arrives (up to 30) are that batch&apos;s;
+                  longer closures are idle cost in Finance. After{" "}
                   {lifeN} {lifeN === 1 ? "month" : "months"} it costs nothing
                   while it keeps working.
                 </p>

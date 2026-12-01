@@ -41,9 +41,10 @@ function nextChargeText(a: Asset): string {
     return "Retired: no batch pays for it while it's put away. If you reactivate it, that time counts as idle cost.";
   if (a.book.paid_off) return "Paid off. Batches using it pay nothing now.";
   const rate = `About ${formatTk(a.book.per_month)} a month.`;
-  if (a.farm_wide) return `${rate} Each day is split across the batches running; days with no batch are idle cost.`;
+  if (a.farm_wide)
+    return `${rate} Each day is split across the batches running. Days with none go to the next batch to start (up to 30), longer closures to idle cost.`;
   if (!a.house) return `${rate} It isn't in a house, so its days go to idle cost until it's moved to one.`;
-  return `${rate} A batch in ${a.house.name} pays for its days there; days the house is empty are idle cost.`;
+  return `${rate} A batch in ${a.house.name} pays for its days there and up to 30 empty days before it arrived; longer closures are idle cost.`;
 }
 
 export function AssetDetailSheet({ assetId, onOpenChange }: AssetDetailSheetProps) {
@@ -220,7 +221,7 @@ export function AssetDetailSheet({ assetId, onOpenChange }: AssetDetailSheetProp
                         ? "It was disposed before any batch closed."
                         : asset.farm_wide
                           ? "Its days are charged when batches close."
-                          : "Its days are charged when batches close: to the batch in its house, or as idle cost.",
+                          : "Its days are charged when batches close: to the batch in its house, or as idle cost for long closures.",
                   }}
                 />
               </div>
