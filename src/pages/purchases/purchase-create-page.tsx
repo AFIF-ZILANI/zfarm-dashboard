@@ -57,7 +57,8 @@ const lineSchema = z.object({
 });
 
 const purchaseSchema = z.object({
-  supplier_id: z.string().min(1, "Select the supplier"),
+  // Empty = no supplier: a shop or market buy.
+  supplier_id: z.string(),
   warehouse_id: z.string().min(1, "Select a warehouse"),
   invoice_no: z.string().trim().optional(),
   purchase_date: z.string().min(1, "Purchase date is required"),
@@ -283,6 +284,7 @@ export function PurchaseCreatePage() {
     const paying = payment.status !== "UNPAID";
     const payload = {
       ...values,
+      supplier_id: values.supplier_id || undefined,
       invoice_no: values.invoice_no || undefined,
       paid_amount: paying ? paymentAmount : 0,
       ...(advanceUsed > 0 && { use_advance: advanceUsed }),
@@ -349,13 +351,14 @@ export function PurchaseCreatePage() {
                 control={control}
                 name="supplier_id"
                 render={({ field }) => (
-                  <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                  <Select value={field.value ?? ""} onValueChange={(v) => field.onChange(v ?? "")}>
                     <SelectTrigger id="supplier_id" className="w-full" aria-invalid={!!errors.supplier_id}>
                       <SelectValue>
-                        {(v: string) => suppliers?.results.find((s) => s.id === v)?.profile.name ?? "Select supplier"}
+                        {(v: string) => suppliers?.results.find((s) => s.id === v)?.profile.name ?? "No supplier"}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="">No supplier</SelectItem>
                       {(suppliers?.results ?? []).map((s) => (
                         <SelectItem key={s.id} value={s.id}>
                           {s.profile.name}
@@ -369,9 +372,12 @@ export function PurchaseCreatePage() {
               {errors.supplier_id ? (
                 <p className="text-xs text-destructive">{errors.supplier_id.message}</p>
               ) : (
-                <Link to="/suppliers" className="text-xs font-medium text-primary underline-offset-4 hover:underline">
-                  Add a supplier
-                </Link>
+                <p className="text-xs text-muted-foreground">
+                  {!supplierId && "Leave empty for a shop or market buy. "}
+                  <Link to="/suppliers" className="font-medium text-primary underline-offset-4 hover:underline">
+                    Add a supplier
+                  </Link>
+                </p>
               )}
             </div>
             <div className="flex flex-col gap-1.5">
