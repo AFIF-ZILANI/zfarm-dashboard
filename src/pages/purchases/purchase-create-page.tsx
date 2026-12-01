@@ -222,9 +222,11 @@ export function PurchaseCreatePage() {
   // The advance the supplier holds, and how much of it this bill takes after what's paid now.
   const supplierId = useWatch({ control, name: "supplier_id" });
   const held = useAdvanceHeld(supplierId);
+  // No supplier = a shop or market buy: nobody to owe, so it's paid in full (the server holds the same rule).
+  const payStatus: PaymentStatus = supplierId ? payment.status : "PAID";
   const advanceUsed = advanceToUse(
     netTotalPreview,
-    payment.status === "PARTIAL" ? Number(payment.amount) : 0,
+    payStatus === "PARTIAL" ? Number(payment.amount) : 0,
     held,
     wantAdvance
   );
@@ -234,7 +236,7 @@ export function PurchaseCreatePage() {
   const admin = admins?.results ?? [];
   /** The amount that will actually be posted as a Payment. "Paid in full" always tracks the live
    * net total rather than a stored number, so it can't go stale if a line or discount changes after picking it. */
-  const paymentAmount = payment.status === "PAID" ? toCents(netTotalPreview - advanceUsed) : Number(payment.amount);
+  const paymentAmount = payStatus === "PAID" ? toCents(netTotalPreview - advanceUsed) : Number(payment.amount);
   // Anything typed counts: the lines (RHF), a payment or a charge.
   const { blocker, allowLeave } = useUnsavedGuard(isDirty || charges.length > 0 || payment.status !== "UNPAID");
   const chargesTotal = charges.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
@@ -251,16 +253,16 @@ export function PurchaseCreatePage() {
       return;
     }
     setPaymentError(null);
-    if (payment.status === "PAID" && netTotalPreview > 0 && advanceUsed >= netTotalPreview) {
+    if (payStatus === "PAID" && netTotalPreview > 0 && advanceUsed >= netTotalPreview) {
       setPaymentError("The advance covers this bill, so nothing is paid now. Choose \"Unpaid\".");
       return;
     }
-    if (payment.status !== "UNPAID") {
+    if (payStatus !== "UNPAID") {
       if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
         setPaymentError("Enter a valid payment amount.");
         return;
       }
-      if (payment.status === "PARTIAL" && paymentAmount >= netTotalPreview) {
+      if (payStatus === "PARTIAL" && paymentAmount >= netTotalPreview) {
         setPaymentError("A partial payment must be less than the total — pick \"Paid in full\" instead.");
         return;
       }
@@ -281,7 +283,7 @@ export function PurchaseCreatePage() {
 
     // The payment travels with the purchase and is written in the same transaction, so a purchase
     // can't be saved with its payment silently missing.
-    const paying = payment.status !== "UNPAID";
+    const paying = payStatus !== "UNPAID";
     const payload = {
       ...values,
       supplier_id: values.supplier_id || undefined,
@@ -373,7 +375,7 @@ export function PurchaseCreatePage() {
                 <p className="text-xs text-destructive">{errors.supplier_id.message}</p>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  {!supplierId && "Leave empty for a shop or market buy. "}
+                  {!supplierId && "Leave empty for a shop or market buy, paid in full. "}
                   <Link to="/suppliers" className="font-medium text-primary underline-offset-4 hover:underline">
                     Add a supplier
                   </Link>
@@ -610,12 +612,13 @@ export function PurchaseCreatePage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-base">Payment</CardTitle>
             <Select
-              value={payment.status}
+              value={payStatus}
+              disabled={!supplierId}
               onValueChange={(v) =>
                 setPayment((p) => ({ ...p, status: (v as PaymentStatus) ?? "UNPAID" }))
               }
             >
-              <SelectTrigger className="w-44">
+              <SelectTrigger className="w-44" aria-describedby={supplierId ? undefined : "pay-in-full-note"}>
                 <SelectValue>{(v: PaymentStatus) => PAYMENT_STATUS_LABELS[v]}</SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -627,23 +630,30 @@ export function PurchaseCreatePage() {
               </SelectContent>
             </Select>
           </CardHeader>
+          {!supplierId && (
+            <CardContent className="-mt-2">
+              <p id="pay-in-full-note" className="text-xs text-muted-foreground">
+                No supplier, so this is paid in full now. Pick the supplier to leave some of it due.
+              </p>
+            </CardContent>
+          )}
           {held > 0 && (
             <CardContent>
               <AdvanceField held={held} used={advanceUsed} checked={wantAdvance} onChange={setWantAdvance} />
             </CardContent>
           )}
-          {payment.status !== "UNPAID" && (
+          {payStatus !== "UNPAID" && (
             <CardContent className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label>Amount (৳)</Label>
                 <NumericInput
                   allowDecimal
                   decimalPlaces={2}
-                  disabled={payment.status === "PAID"}
-                  value={payment.status === "PAID" ? String(paymentAmount) : payment.amount}
+                  disabled={payStatus === "PAID"}
+                  value={payStatus === "PAID" ? String(paymentAmount) : payment.amount}
                   onChange={(e) => setPayment((p) => ({ ...p, amount: e.target.value }))}
                 />
-                {payment.status === "PARTIAL" && (
+                {payStatus === "PARTIAL" && (
                   <p className="text-xs text-muted-foreground">
                     Due after this payment: {formatTk(Math.max(0, netTotalPreview - advanceUsed - (paymentAmount || 0)))}
                   </p>
