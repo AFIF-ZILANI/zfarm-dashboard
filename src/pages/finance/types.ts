@@ -23,6 +23,8 @@ export type AssetDepreciation = {
   asset_id: string;
   batch_id: string;
   amount: string;
+  /** 1 = a whole batch's share; below 1 = a whole-farm asset split across the batches running. */
+  share: string;
   computed_at: string;
   asset: {
     id: string;

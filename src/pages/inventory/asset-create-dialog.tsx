@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { ArrowRight, Info, Loader2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -133,16 +134,24 @@ export function AssetCreateDialog({
     costN > 0 && Number.isInteger(lifeN) && lifeN > 0 ? costN / lifeN : null;
 
   /** Fill what the purchase already knows; the person can still change any of it. */
+  // What the last pick filled in: picking another unit replaces those, never what the person typed.
+  const filled = useRef<{ name?: string; purchase_cost?: number; purchase_date?: string }>({});
   const prefillFrom = (unitId: string) => {
     const unit = units.find((u) => u.id === unitId);
     if (!unit) return;
-    const itemName = unit.purchase_item?.item.name;
-    if (itemName && !getValues("name")) setValue("name", itemName, PREFILLED);
-    const c = unitCost(unit);
-    if (c !== null && !getValues("purchase_cost")) setValue("purchase_cost", c, PREFILLED);
-    const date = unit.purchase_item?.purchase?.purchase_date;
-    if (date && !getValues("purchase_date"))
-      setValue("purchase_date", date.slice(0, 10), PREFILLED);
+    const untouched = <K extends keyof typeof filled.current>(key: K) => {
+      const now = getValues(key);
+      return now === "" || now === undefined || now === filled.current[key];
+    };
+    const next = {
+      name: unit.purchase_item?.item.name,
+      purchase_cost: unitCost(unit) ?? undefined,
+      purchase_date: unit.purchase_item?.purchase?.purchase_date?.slice(0, 10),
+    };
+    if (next.name && untouched("name")) setValue("name", next.name, PREFILLED);
+    if (next.purchase_cost !== undefined && untouched("purchase_cost")) setValue("purchase_cost", next.purchase_cost, PREFILLED);
+    if (next.purchase_date && untouched("purchase_date")) setValue("purchase_date", next.purchase_date, PREFILLED);
+    filled.current = next;
   };
 
   const queryClient = useQueryClient();
@@ -151,7 +160,10 @@ export function AssetCreateDialog({
   ]);
 
   const close = (next: boolean) => {
-    if (!next) reset();
+    if (!next) {
+      reset();
+      filled.current = {};
+    }
     onOpenChange(next);
   };
 
