@@ -39,12 +39,12 @@ const assetSchema = z.object({
       .positive("Cost must be more than ৳0"),
   ),
   purchase_date: z.string().min(1, "Enter the purchase date"),
-  useful_life_batches: requiredNumber(
+  useful_life_months: requiredNumber(
     z.coerce
-      .number({ message: "Enter how many batches you expect it to last" })
-      .int("Use a whole number of batches")
-      .positive("It must last at least 1 batch")
-      .max(500, "That's more than 500 batches. Check the number"),
+      .number({ message: "Enter how many months you expect it to last" })
+      .int("Use a whole number of months")
+      .positive("It must last at least 1 month")
+      .max(600, "That's more than 50 years. Check the number"),
   ),
   farm_wide: z.boolean(),
 });
@@ -56,7 +56,7 @@ const FIELDS = [
   "name",
   "purchase_cost",
   "purchase_date",
-  "useful_life_batches",
+  "useful_life_months",
   "farm_wide",
 ] as const;
 
@@ -105,7 +105,7 @@ export function AssetCreateDialog({
       name: "",
       purchase_cost: undefined,
       purchase_date: "",
-      useful_life_batches: undefined,
+      useful_life_months: undefined,
       farm_wide: false,
     },
   });
@@ -126,12 +126,13 @@ export function AssetCreateDialog({
 
   const [cost, life, farmWide] = useWatch({
     control,
-    name: ["purchase_cost", "useful_life_batches", "farm_wide"],
+    name: ["purchase_cost", "useful_life_months", "farm_wide"],
   });
   const costN = Number(cost);
   const lifeN = Number(life);
-  const perBatch =
+  const perMonth =
     costN > 0 && Number.isInteger(lifeN) && lifeN > 0 ? costN / lifeN : null;
+  const years = lifeN >= 12 ? ` (${Math.round((lifeN / 12) * 10) / 10} years)` : "";
 
   /** Fill what the purchase already knows; the person can still change any of it. */
   // What the last pick filled in: picking another unit replaces those, never what the person typed.
@@ -173,8 +174,8 @@ export function AssetCreateDialog({
         void queryClient.invalidateQueries({ queryKey: ["stock-units"] });
         toast.success(`${asset.name} added`, {
           description: values.farm_wide
-            ? "It will be charged across the batches running each time a batch closes."
-            : "It will be charged to each batch that closes in its house.",
+            ? "Each day's cost is split across the batches running; empty days go to idle cost."
+            : "Batches in its house pay for their days; empty days go to idle cost.",
         });
         close(false);
       },
@@ -204,8 +205,8 @@ export function AssetCreateDialog({
         <DialogHeader>
           <DialogTitle>Add asset</DialogTitle>
           <DialogDescription>
-            Register equipment that lasts many batches. Its cost is charged to
-            batches automatically, a share each time one closes.
+            Register equipment that lasts for months or years. Its cost is
+            charged by the day: batches pay for the days they use it.
           </DialogDescription>
         </DialogHeader>
 
@@ -341,27 +342,27 @@ export function AssetCreateDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="useful_life_batches">
-                Expected life (batches)
+              <Label htmlFor="useful_life_months">
+                Expected life (months)
               </Label>
               <Input
-                id="useful_life_batches"
+                id="useful_life_months"
                 type="number"
                 inputMode="numeric"
                 step="1"
                 min="1"
-                placeholder="e.g. 18"
-                {...register("useful_life_batches")}
-                aria-invalid={!!errors.useful_life_batches}
+                placeholder="e.g. 36"
+                {...register("useful_life_months")}
+                aria-invalid={!!errors.useful_life_months}
               />
-              {errors.useful_life_batches ? (
+              {errors.useful_life_months ? (
                 <p className="text-xs text-destructive">
-                  {errors.useful_life_batches.message}
+                  {errors.useful_life_months.message}
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  Your best guess. You can change it later. Batches already
-                  closed never change.
+                  Your best guess{years}. You can change it later. Batches
+                  already closed never change.
                 </p>
               )}
             </div>
@@ -392,29 +393,21 @@ export function AssetCreateDialog({
               )}
             />
 
-            {perBatch !== null && (
+            {perMonth !== null && (
               <div className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-sm">
                 <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <p>
-                  {farmWide ? (
-                    <>
-                      About{" "}
-                      <span className="font-semibold tabular-nums">
-                        {formatTk(perBatch)}
-                      </span>{" "}
-                      each time a batch closes, split across the batches
-                      running, until {formatTk(costN)} is charged.
-                    </>
-                  ) : (
-                    <>
-                      Each batch in its house will be charged{" "}
-                      <span className="font-semibold tabular-nums">
-                        {formatTk(perBatch)}
-                      </span>
-                      , for {lifeN} {lifeN === 1 ? "batch" : "batches"}. After
-                      that it costs nothing while it keeps working.
-                    </>
-                  )}
+                  About{" "}
+                  <span className="font-semibold tabular-nums">
+                    {formatTk(perMonth)}
+                  </span>{" "}
+                  a month ({formatTk(perMonth / 30.4375)} a day).{" "}
+                  {farmWide
+                    ? "Each day is split across the batches running."
+                    : "A batch in its house pays for the days it's there."}{" "}
+                  Days nobody uses it go to Finance as idle cost. After{" "}
+                  {lifeN} {lifeN === 1 ? "month" : "months"} it costs nothing
+                  while it keeps working.
                 </p>
               </div>
             )}

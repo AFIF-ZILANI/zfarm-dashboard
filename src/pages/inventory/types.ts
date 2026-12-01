@@ -134,22 +134,26 @@ export type PurchaseItemOption = PurchaseItemLine & {
 export type AssetDepreciation = {
   id: string;
   asset_id: string;
-  batch_id: string;
+  /** null = idle cost: days no batch used it, a farm-level cost. */
+  batch_id: string | null;
   amount: string;
-  /** 1 = house equipment; below 1 = a farm-wide asset's split across the batches running. */
-  share: string;
+  /** Day-equivalents this row covers (a farm-wide day shared by n batches counts 1/n). */
+  days: string;
   computed_at: string;
-  batch?: { id: string; batch_code: string };
+  batch?: { id: string; batch_code: string } | null;
 };
 
-/** Server-computed running totals for an asset (money as 2-dp strings, batches trimmed). */
+/** Server-computed running totals for an asset (money as 2-dp strings). */
 export type AssetBook = {
   charged: string;
   remaining: string;
-  used: string;
+  /** Of `charged`, the idle cost: days no batch used it. */
+  idle: string;
+  /** Months of life used so far (batch days + idle days), one decimal, rounded up. */
+  used_months: string;
   paid_off: boolean;
-  /** What the next batch pays for a full share (a farm-wide asset splits it across running batches). */
-  per_batch: string;
+  /** What a month of use costs from now on. */
+  per_month: string;
 };
 
 export type Asset = {
@@ -158,7 +162,7 @@ export type Asset = {
   name: string;
   purchase_cost: string;
   purchase_date: string;
-  useful_life_batches: number;
+  useful_life_months: number;
   /** Shared by the whole farm (generator, pump) rather than fixed in one house. */
   farm_wide: boolean;
   status: AssetStatus;
