@@ -240,8 +240,9 @@ function AssetRegister() {
           <div>
             <CardTitle className="text-base">Asset register</CardTitle>
             <CardDescription>
-              Charged by the day over each asset&apos;s life in months, when batches close: a batch pays for the days
-              it used the equipment, and days nobody used it are idle cost. Paid-off equipment costs nothing.
+              Charged by the day over each asset&apos;s life in months, when batches close: a batch pays for its days
+              and up to 30 empty days before it arrived; longer closures and warehouse time are idle cost. Paid-off
+              equipment costs nothing.
             </CardDescription>
           </div>
           <Link to="/inventory?tab=assets" className="text-xs font-medium text-primary underline-offset-4 hover:underline">

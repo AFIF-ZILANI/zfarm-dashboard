@@ -63,7 +63,7 @@ export function AssetsTab() {
       header: "Charged to",
       render: (a) =>
         isIdle(a) ? (
-          <span className="inline-flex items-center gap-1 text-warning" title="Not in any house, so its days go to idle cost. Move it to a house or mark it whole-farm.">
+          <span className="inline-flex items-center gap-1 text-warning" title="In the warehouse, so its days go to idle cost. Move it to a house or mark it whole-farm.">
             <AlertTriangle className="size-3.5" />
             In warehouse
           </span>
@@ -112,9 +112,9 @@ export function AssetsTab() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Equipment is charged by the day over its life in months. Each batch pays for the days it used the
-          equipment when its books close. Days nobody used it, like when the farm is empty, go to Finance as idle
-          cost.
+          Equipment is charged by the day over its life in months. When a batch closes it pays for its own days
+          and for up to 30 empty days before it arrived (cleaning, getting ready). Longer closures and time in the
+          warehouse go to Finance as idle cost.
         </p>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus />
