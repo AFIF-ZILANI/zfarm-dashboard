@@ -21,17 +21,19 @@ export type Expense = {
 export type AssetDepreciation = {
   id: string;
   asset_id: string;
-  batch_id: string;
   amount: string;
-  /** 1 = a whole batch's share; below 1 = a whole-farm asset split across the batches running. */
-  share: string;
+  /** null = idle cost (days no batch used it). */
+  batch_id: string | null;
+  /** Day-equivalents this row covers (a farm-wide day shared by n batches counts 1/n). */
+  days: string;
+  batch?: { id: string; batch_code: string } | null;
   computed_at: string;
   asset: {
     id: string;
     name: string;
     purchase_cost: string;
     purchase_date: string;
-    useful_life_batches: number;
+    useful_life_months: number;
     status: string;
   };
 };

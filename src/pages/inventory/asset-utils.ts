@@ -11,12 +11,15 @@ export function assetWhere(asset: Asset): string {
   return asset.house?.name ?? "In warehouse";
 }
 
-/** Batches used, without trailing zeros: "6", "6.5". */
-export function batchesUsed(asset: Asset): number {
-  return parseFloat(asset.book.used);
+/** Months of life used so far (batch days + idle days): 6, 6.5. */
+export function monthsUsed(asset: Asset): number {
+  return parseFloat(asset.book.used_months);
 }
 
-/** 0-100, how much of the cost has reached batches. */
+/** "1 month", "6.5 months". */
+export const months = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
+
+/** 0-100, how much of the cost has been charged (batches + idle). */
 export function chargedPct(asset: Asset): number {
   const cost = parseFloat(asset.purchase_cost);
   return cost > 0 ? Math.min(100, (parseFloat(asset.book.charged) / cost) * 100) : 0;

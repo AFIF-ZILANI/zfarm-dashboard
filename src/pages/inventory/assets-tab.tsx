@@ -9,12 +9,12 @@ import { useAllRows } from "@/lib/api";
 import { formatTk, humanizeEnum } from "@/lib/utils";
 import { AssetCreateDialog } from "@/pages/inventory/asset-create-dialog";
 import { AssetDetailSheet } from "@/pages/inventory/asset-detail-sheet";
-import { assetWhere, batchesUsed, chargedPct } from "@/pages/inventory/asset-utils";
+import { assetWhere, chargedPct, months, monthsUsed } from "@/pages/inventory/asset-utils";
 import type { Asset } from "@/pages/inventory/types";
 
 const STATUS_ORDER = { ACTIVE: 0, RETIRED: 1, DISPOSED: 2 } as const;
 
-/** An active asset fixed in no house is charged to no batch: worth flagging. */
+/** An active asset fixed in no house is charged to no batch (its days are idle cost): worth flagging. */
 const isIdle = (a: Asset) => a.status === "ACTIVE" && !a.farm_wide && !a.house;
 
 export function ChargeProgress({ asset }: { asset: Asset }) {
@@ -25,7 +25,7 @@ export function ChargeProgress({ asset }: { asset: Asset }) {
         <div className={`h-full rounded-full ${asset.book.paid_off ? "bg-success" : "bg-primary"}`} style={{ width: `${pct}%` }} />
       </div>
       <span className="text-xs text-muted-foreground tabular-nums">
-        {batchesUsed(asset)} of {asset.useful_life_batches} batches
+        {monthsUsed(asset)} of {months(asset.useful_life_months)}
       </span>
     </div>
   );
@@ -43,6 +43,7 @@ export function AssetsTab() {
   const charged = active.reduce((sum, a) => sum + parseFloat(a.book.charged), 0);
   const remaining = active.reduce((sum, a) => sum + parseFloat(a.book.remaining), 0);
   const idle = active.filter(isIdle).length;
+  const idleCost = active.reduce((sum, a) => sum + parseFloat(a.book.idle), 0);
 
   const columns: Column<Asset>[] = [
     {
@@ -62,7 +63,7 @@ export function AssetsTab() {
       header: "Charged to",
       render: (a) =>
         isIdle(a) ? (
-          <span className="inline-flex items-center gap-1 text-warning" title="Not in any house, so no batch is charged. Move it to a house or mark it whole-farm.">
+          <span className="inline-flex items-center gap-1 text-warning" title="Not in any house, so its days go to idle cost. Move it to a house or mark it whole-farm.">
             <AlertTriangle className="size-3.5" />
             In warehouse
           </span>
@@ -71,8 +72,8 @@ export function AssetsTab() {
         ),
     },
     {
-      key: "per_batch",
-      header: "Next batch pays",
+      key: "per_month",
+      header: "Per month",
       numeric: true,
       render: (a) =>
         a.status !== "ACTIVE" ? (
@@ -81,12 +82,12 @@ export function AssetsTab() {
           <span className="text-success">Paid off</span>
         ) : (
           <div className="flex flex-col items-end">
-            <span>{formatTk(a.book.per_batch)}</span>
+            <span>{formatTk(a.book.per_month)}</span>
             {a.farm_wide && <span className="text-xs text-muted-foreground">split across batches</span>}
           </div>
         ),
     },
-    { key: "progress", header: "Charged so far", render: (a) => <ChargeProgress asset={a} /> },
+    { key: "progress", header: "Life used", render: (a) => <ChargeProgress asset={a} /> },
     {
       key: "remaining",
       header: "Left to charge",
@@ -111,8 +112,9 @@ export function AssetsTab() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Each asset&apos;s cost is charged to batches automatically when their books close: equipment in a house is
-          charged to batches in that house, and whole-farm equipment is split across the batches running.
+          Equipment is charged by the day over its life in months. Each batch pays for the days it used the
+          equipment when its books close. Days nobody used it, like when the farm is empty, go to Finance as idle
+          cost.
         </p>
         <Button onClick={() => setCreateOpen(true)}>
           <Plus />
@@ -130,11 +132,18 @@ export function AssetsTab() {
           isError={!!listError}
         />
         <KPICard label="Equipment cost" money={totalCost} hint="of active assets" icon={Receipt} isLoading={isLoading} isError={!!listError} />
-        <KPICard label="Charged to batches" money={charged} hint="so far" icon={HandCoins} isLoading={isLoading} isError={!!listError} />
+        <KPICard
+          label="Charged so far"
+          money={charged}
+          hint={idleCost > 0 ? `incl. ${formatTk(idleCost)} idle` : "to batches"}
+          icon={HandCoins}
+          isLoading={isLoading}
+          isError={!!listError}
+        />
         <KPICard
           label="Left to charge"
           money={remaining}
-          hint={idle > 0 ? `${idle} not in any house` : "over the coming batches"}
+          hint={idle > 0 ? `${idle} not in any house` : "over the months ahead"}
           tone={idle > 0 ? "warning" : undefined}
           icon={Wallet}
           isLoading={isLoading}
