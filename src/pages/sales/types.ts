@@ -32,8 +32,12 @@ export type Sale = {
   discount_type: DiscountType | null;
   discount_value: string | null;
   total: string;
+  /** what it was saved with; payments recorded since are not in it -- use paid/due */
   paid_amount: string;
   due_amount: string;
+  /** true figures: saved paid + payments, saved due - payments */
+  paid: string;
+  due: string;
   recorded_by_id: string;
   created_at: string;
   items: SaleItemLine[];
@@ -83,8 +87,12 @@ export type BirdSale = {
   price_per_kg: string;
   total_amount: string;
   discount_amount: string;
+  /** what it was saved with; payments recorded since are not in it -- use paid/due */
   paid_amount: string;
   due_amount: string;
+  /** true figures: saved paid + payments, saved due - payments */
+  paid: string;
+  due: string;
   recorded_by_id: string;
   created_at: string;
   // getAll/getById return the flat BirdSale row — no batch/house/customer

@@ -36,6 +36,7 @@ import { UnsavedChangesDialog } from "@/components/shared/unsaved-changes-dialog
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { NumericInput } from "@/components/utils/NumaricInput";
 import { useAllRows, useGetData, usePostData } from "@/lib/api";
+import { useClientKey } from "@/lib/use-client-key";
 import { useUnsavedGuard } from "@/lib/use-unsaved-guard";
 import { cn, formatDate, formatTk } from "@/lib/utils";
 import { farmToday } from "@/lib/farm-day";
@@ -270,6 +271,7 @@ export function RecordPaymentPage() {
   };
 
   const createPayment = usePostData<Payment, Record<string, unknown>>("/payments", ["payments"]);
+  const clientKey = useClientKey();
   const onSubmit = (values: FormValues) => {
     setFormError(null);
     if (selected && values.amount > selected.due + 0.005) {
@@ -283,6 +285,7 @@ export function RecordPaymentPage() {
     const { account_id, to_account_id, ref_id, ...rest } = values;
     const payload = {
       ...rest,
+      client_key: clientKey.key,
       ...(isBill(values.ref_type) && { ref_id }),
       ...(values.ref_type === "TRANSFER"
         ? { from_instrument_id: account_id, to_instrument_id: to_account_id }
@@ -294,6 +297,7 @@ export function RecordPaymentPage() {
     };
     return createPayment.mutate(payload, {
       onSuccess: () => {
+        clientKey.renew();
         // A payment changes what the bill still owes, every summary that reads it, and the account it moved.
         for (const key of ["sales", "bird-sales", "purchases", "expenses", "analytics", "payment-instruments", "profit-splits", "suppliers", "customers"])
           void queryClient.invalidateQueries({ queryKey: [key] });

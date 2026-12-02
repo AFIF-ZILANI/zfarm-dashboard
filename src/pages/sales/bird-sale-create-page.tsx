@@ -17,6 +17,7 @@ import { FarmAccountSelect } from "@/components/shared/farm-account-select";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { usePostData, useAllRows } from "@/lib/api";
+import { useClientKey } from "@/lib/use-client-key";
 import { cn, formatTk, humanizeEnum } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { Customer } from "@/pages/customers/types";
@@ -161,6 +162,7 @@ export function BirdSaleCreatePage() {
   const { data: batches } = useAllRows<Batch>("/batches?status=RUNNING");
   const { data: customers } = useAllRows<Customer>("/customers?is_active=true");
   const createSale = usePostData<BirdSale, Record<string, unknown>>("/bird-sales", ["bird-sales"]);
+  const clientKey = useClientKey();
 
   const batch = batches?.results.find((b) => b.id === f.batch_id);
   const houses = (batch?.houseBalances ?? []).filter((hb) => hb.quantity > 0);
@@ -233,6 +235,7 @@ export function BirdSaleCreatePage() {
     const male = f.male === "" ? undefined : num(f.male);
     const female = f.female === "" ? undefined : num(f.female);
     const payload = {
+      client_key: clientKey.key,
       batch_id: f.batch_id,
       ...(multi
         ? { houses: f.houses.map((h) => ({ house_id: h.house_id, birds_count: num(h.birds) })) }
@@ -258,6 +261,8 @@ export function BirdSaleCreatePage() {
     };
     createSale.mutate(payload, {
       onSuccess: (sale) => {
+        // "Save and add another" stays on this form, so the next truck needs its own key.
+        clientKey.renew();
         // The sale moves the house balance, the books and (with labour) the batch's expenses.
         for (const key of ["analytics", "batches", "expenses", "payments", "outstanding"]) {
           void queryClient.invalidateQueries({ queryKey: [key] });

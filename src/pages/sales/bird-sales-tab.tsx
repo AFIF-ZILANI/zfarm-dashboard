@@ -23,7 +23,6 @@ import {
   type BirdSalesSummary,
 } from "@/pages/sales/types";
 import { recordPaymentPath } from "@/pages/payments/payment-path";
-import { useOutstanding } from "@/pages/sales/use-outstanding";
 
 // A cull sale is normal business, not an error -- "critical" red made every
 // cull row scan as a problem.
@@ -64,7 +63,6 @@ export function BirdSalesTab() {
   const { data: batches } = useAllRows<Batch>("/batches");
   const { data: houses } = useAllRows<House>("/houses");
   const { data: customers } = useAllRows<Customer>("/customers");
-  const { trueAmounts } = useOutstanding("BIRD_SALE");
 
   const batchCode = (id: string) => batches?.results.find((b) => b.id === id)?.batch_code ?? "—";
   const houseList = houses?.results ?? [];
@@ -118,16 +116,15 @@ export function BirdSalesTab() {
     {
       key: "due",
       header: "Due",
-      render: (s) => formatTk(trueAmounts(s.id, s.paid_amount, s.due_amount).due),
+      render: (s) => formatTk(s.due),
       numeric: true,
-      sortValue: (s) => parseFloat(trueAmounts(s.id, s.paid_amount, s.due_amount).due),
+      sortValue: (s) => parseFloat(s.due),
     },
     {
       key: "payment_status",
       header: "Payment",
       render: (s) => {
-        const amounts = trueAmounts(s.id, s.paid_amount, s.due_amount);
-        const status = paymentStatus(amounts.paid, amounts.due);
+        const status = paymentStatus(s.paid, s.due);
         return <StatusBadge tone={status.tone} label={status.label} />;
       },
     },
@@ -140,15 +137,9 @@ export function BirdSalesTab() {
             variant="ghost"
             size="icon-sm"
             // Nothing left to pay: the action is there but switched off, so the column still lines up.
-            disabled={parseFloat(trueAmounts(s.id, s.paid_amount, s.due_amount).due) <= 0}
-            aria-label={
-              parseFloat(trueAmounts(s.id, s.paid_amount, s.due_amount).due) <= 0
-                ? "Fully paid, nothing to record"
-                : "Record payment"
-            }
-            title={
-              parseFloat(trueAmounts(s.id, s.paid_amount, s.due_amount).due) <= 0 ? "Fully paid" : "Record payment"
-            }
+            disabled={parseFloat(s.due) <= 0}
+            aria-label={parseFloat(s.due) <= 0 ? "Fully paid, nothing to record" : "Record payment"}
+            title={parseFloat(s.due) <= 0 ? "Fully paid" : "Record payment"}
             onClick={(e) => {
               e.stopPropagation();
               navigate(recordPaymentPath("BIRD_SALE", s.id));

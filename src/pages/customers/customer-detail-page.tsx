@@ -16,8 +16,8 @@ import { formatTk, formatDate } from "@/lib/utils";
 import type { Customer } from "@/pages/customers/types";
 import { CustomerFormDialog } from "@/pages/customers/customer-form-dialog";
 
-type Sale = { id: string; sale_date: string; total: string; paid_amount: string; due_amount: string };
-type BirdSale = { id: string; sale_date: string; total_amount: string; paid_amount: string; due_amount: string };
+type Sale = { id: string; sale_date: string; total: string; paid: string; due: string };
+type BirdSale = { id: string; sale_date: string; total_amount: string; paid: string; due: string };
 
 type SaleRow = { id: string; type: "Regular" | "Bird"; date: string; total: number; paid: number; due: number };
 
@@ -49,16 +49,16 @@ export function CustomerDetailPage() {
       type: "Regular" as const,
       date: s.sale_date,
       total: parseFloat(s.total),
-      paid: parseFloat(s.paid_amount),
-      due: parseFloat(s.due_amount),
+      paid: parseFloat(s.paid),
+      due: parseFloat(s.due),
     })),
     ...(birdSales?.results ?? []).map((s) => ({
       id: s.id,
       type: "Bird" as const,
       date: s.sale_date,
       total: parseFloat(s.total_amount),
-      paid: parseFloat(s.paid_amount),
-      due: parseFloat(s.due_amount),
+      paid: parseFloat(s.paid),
+      due: parseFloat(s.due),
     })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 

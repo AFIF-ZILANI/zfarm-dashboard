@@ -14,7 +14,6 @@ import type { Customer } from "@/pages/customers/types";
 import type { House } from "@/pages/houses/types";
 import { paymentStatus, type BirdSale } from "@/pages/sales/types";
 import { recordPaymentPath } from "@/pages/payments/payment-path";
-import { useOutstanding } from "@/pages/sales/use-outstanding";
 
 export function BirdSaleDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,7 +31,6 @@ export function BirdSaleDetailPage() {
   const { data: batches } = useAllRows<Batch>("/batches");
   const { data: houses } = useAllRows<House>("/houses");
   const { data: customers } = useAllRows<Customer>("/customers");
-  const { trueAmounts } = useOutstanding("BIRD_SALE");
 
   const batchCode = batches?.results.find((b) => b.id === sale?.batch_id)?.batch_code;
   // "Shed A (120), Shed B (80)" when the load came from several houses; just the name for one.
@@ -69,8 +67,7 @@ export function BirdSaleDetailPage() {
     );
   }
 
-  const amounts = trueAmounts(sale.id, sale.paid_amount, sale.due_amount);
-  const status = paymentStatus(amounts.paid, amounts.due);
+  const status = paymentStatus(sale.paid, sale.due);
 
   return (
     <div className="flex flex-col gap-6">
@@ -92,12 +89,12 @@ export function BirdSaleDetailPage() {
             <Button
               variant="outline"
               size="sm"
-              disabled={parseFloat(amounts.due) <= 0}
-              title={parseFloat(amounts.due) <= 0 ? "Fully paid" : undefined}
+              disabled={parseFloat(sale.due) <= 0}
+              title={parseFloat(sale.due) <= 0 ? "Fully paid" : undefined}
               onClick={() => navigate(recordPaymentPath("BIRD_SALE", sale.id))}
             >
               <CreditCard />
-              {parseFloat(amounts.due) <= 0 ? "Fully paid" : "Record payment"}
+              {parseFloat(sale.due) <= 0 ? "Fully paid" : "Record payment"}
             </Button>
           </div>
         </CardHeader>
@@ -108,8 +105,8 @@ export function BirdSaleDetailPage() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <KPICard label="Final amount" money={Number(sale.total_amount) - Number(sale.discount_amount ?? 0)} icon={Bird} />
-        <KPICard label="Paid" money={amounts.paid} icon={Bird} />
-        <KPICard label="Due" money={amounts.due} icon={Bird} />
+        <KPICard label="Paid" money={sale.paid} icon={Bird} />
+        <KPICard label="Due" money={sale.due} icon={Bird} />
       </div>
 
       <Card>

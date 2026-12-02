@@ -29,6 +29,7 @@ import { fetchAllPages } from "@/lib/all-pages";
 import { DISCOUNT_TYPE_LABELS, discountAmount, lineNet } from "@/lib/discount";
 import { formatTk, toCents } from "@/lib/utils";
 import { farmToday } from "@/lib/farm-day";
+import { useClientKey } from "@/lib/use-client-key";
 import { ItemCombobox } from "@/pages/purchases/item-combobox";
 import { useFormatStock } from "@/pages/inventory/use-format-stock";
 import type { Item, Warehouse } from "@/pages/inventory/types";
@@ -153,6 +154,7 @@ export function SaleCreatePage() {
   };
 
   const createSale = usePostData<Sale, Record<string, unknown>>("/sales", ["sales"]);
+  const clientKey = useClientKey();
 
   // Same order of operations as the server: each line net of its own discount, then the whole-sale discount.
   const subtotal = toCents(lines.reduce((sum, l) => sum + lineNet(l), 0));
@@ -220,6 +222,7 @@ export function SaleCreatePage() {
     }
     const paying = payment.status !== "UNPAID";
     const payload = {
+      client_key: clientKey.key,
       kind,
       sale_date: saleDate,
       paid_amount: paying ? paymentAmount : 0,
@@ -246,6 +249,7 @@ export function SaleCreatePage() {
     };
     createSale.mutate(payload, {
       onSuccess: (sale) => {
+        clientKey.renew();
         allowLeave();
         // The Overview charts are cached under ["analytics", ...], which the ["sales"] key never touches.
         void queryClient.invalidateQueries({ queryKey: ["analytics"] });
