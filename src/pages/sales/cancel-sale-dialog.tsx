@@ -10,7 +10,7 @@ import { usePostData } from "@/lib/api";
 import { farmToday } from "@/lib/farm-day";
 import { formatTk, toCents } from "@/lib/utils";
 import { MoneyBackFields } from "@/pages/sales/money-back-fields";
-import { NO_CHOICE, moneyBackBody, moneyBackReady, type MoneyBackChoice } from "@/pages/sales/return-math";
+import { NO_CHOICE, asksMoneyBack, moneyBackBody, moneyBackExcess, moneyBackReady, type MoneyBackChoice } from "@/pages/sales/return-math";
 import { useRefreshAfterReturn } from "@/pages/sales/use-refresh-after-return";
 import type { SaleDetail } from "@/pages/sales/types";
 
@@ -40,24 +40,30 @@ function CancelForm({ sale, onOpenChange }: Props) {
   const [date, setDate] = useState(farmToday());
   const [reason, setReason] = useState("");
   const [moneyBack, setMoneyBack] = useState<MoneyBackChoice>(NO_CHOICE);
+  // The server wanted to know how money goes back although the preview below saw none to give back.
+  const [asked, setAsked] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   // A cancel credits whatever the returns so far left of the total; what the sale still owed soaks that up first.
   const credit = toCents(Number(sale.total) - Number(sale.returned_total));
-  const excess = Math.max(0, toCents(credit - Number(sale.due)));
-  const ready = reason.trim() !== "" && date !== "" && (excess === 0 || moneyBackReady(moneyBack));
+  const excess = moneyBackExcess(credit, Number(sale.due));
+  const askMoneyBack = excess > 0 || asked;
+  const ready = reason.trim() !== "" && date !== "" && (!askMoneyBack || moneyBackReady(moneyBack));
 
   const save = () => {
     setProblem(null);
     void send.mutate(
-      { return_date: date, reason: reason.trim(), ...(excess > 0 && { money_back: moneyBackBody(moneyBack) }) },
+      { return_date: date, reason: reason.trim(), ...(askMoneyBack && { money_back: moneyBackBody(moneyBack) }) },
       {
         onSuccess: () => {
           refresh();
           toast.success("Sale cancelled");
           onOpenChange(false);
         },
-        onError: (error) => setProblem(error.message),
+        onError: (error) => {
+          if (asksMoneyBack(error)) setAsked(true);
+          setProblem(error.message);
+        },
       },
     );
   };
@@ -89,7 +95,7 @@ function CancelForm({ sale, onOpenChange }: Props) {
         Credits the sale <span className="font-semibold">{formatTk(credit)}</span>.
       </p>
 
-      {excess > 0 && <MoneyBackFields amount={excess} hasCustomer={!!sale.customer_id} value={moneyBack} onChange={setMoneyBack} />}
+      {askMoneyBack && <MoneyBackFields amount={excess} hasCustomer={!!sale.customer_id} value={moneyBack} onChange={setMoneyBack} />}
 
       {problem && <Alert title="Couldn't cancel the sale">{problem}</Alert>}
       <DialogFooter>

@@ -15,6 +15,10 @@ test("each kind takes only its own items, and QR sales never take equipment", ()
 
 test("scan progress reads as a count until every bottle is out", () => {
   expect(scanLabel(null)).toBeNull();
-  expect(scanLabel({ needed: 5, scanned: 3 })).toEqual({ tone: "warning", label: "3 of 5 scanned" });
+  expect(scanLabel({ needed: 5, scanned: 3 })).toEqual({ tone: "warning", label: "Waiting for scan 3/5" });
   expect(scanLabel({ needed: 2, scanned: 2 })).toEqual({ tone: "success", label: "Scanned" });
+});
+
+test("a cancelled or fully returned QR sale needs nothing scanned, so it reads nothing (not Scanned)", () => {
+  expect(scanLabel({ needed: 0, scanned: 0 })).toBeNull();
 });

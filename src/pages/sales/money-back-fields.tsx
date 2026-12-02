@@ -3,7 +3,8 @@ import { Label } from "@/components/ui/label";
 import { formatTk } from "@/lib/utils";
 import type { MoneyBackChoice } from "@/pages/sales/return-math";
 
-/** Shown only when what the sale gives back is more than it still owes: the rest was paid, and goes back. */
+/** Shown when what the sale gives back is more than it still owes: the rest was paid, and goes back. `amount` 0
+ * means the dialog's own sum saw nothing to give back but the server asked anyway, so no figure is shown. */
 export function MoneyBackFields({
   amount,
   hasCustomer,
@@ -18,7 +19,7 @@ export function MoneyBackFields({
   return (
     <fieldset className="flex flex-col gap-2 rounded-lg border p-3">
       <legend className="px-1 text-sm font-medium">
-        {formatTk(amount)} was already paid. How does it go back?
+        {amount > 0 ? `${formatTk(amount)} was` : "Some of it was"} already paid. How does it go back?
       </legend>
       <label className="flex cursor-pointer items-center gap-3 text-sm">
         <input type="radio" name="money-back" checked={value.how === "REFUND"} onChange={() => onChange({ ...value, how: "REFUND" })} />

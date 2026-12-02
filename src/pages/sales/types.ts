@@ -69,11 +69,38 @@ export type SoldBottle = {
   sold_at: string;
 };
 
+/** Money moved on a sale: INCOMING = received, OUTGOING = given back on a return. account is the farm's own. */
+export type SalePayment = {
+  id: string;
+  date: string;
+  amount: string;
+  direction: "INCOMING" | "OUTGOING";
+  account: string | null;
+  transaction_ref: string | null;
+  note: string | null;
+  /** The give-back leg of a return kept as the customer's advance: the cash never left, so it isn't shown as money out. */
+  kept_as_advance: boolean;
+};
+
+/** One return on a sale. A cancel is a return of everything left, flagged `cancel`. */
+export type SaleReturnRecord = {
+  id: string;
+  date: string;
+  reason: string;
+  credit: string;
+  refund: string;
+  to_advance: string;
+  cancel: boolean;
+  items: { sale_item_id: string; quantity: string; credit: string }[];
+};
+
 /** GET /sales/:id */
 export type SaleDetail = Omit<Sale, "items"> & {
   items: (SaleItemLine & { scanned: number })[];
   bottles: SoldBottle[];
   warehouse: { id: string; name: string } | null;
+  payments: SalePayment[];
+  returns: SaleReturnRecord[];
 };
 
 export type BirdSale = {

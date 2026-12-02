@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useGetData, useAllRows } from "@/lib/api";
+import { FARM } from "@/lib/farm-info";
 import { printSheet } from "@/lib/print";
 import { formatTk, humanizeEnum, formatDate } from "@/lib/utils";
 import {
@@ -15,12 +16,6 @@ import {
   type EmployeeRoleConfig,
   type Payslip,
 } from "@/pages/employees/types";
-
-const FARM = {
-  name: "ZeroD Farms",
-  address: "Kundona, Fotepur Madrasha, Mahadebpur, Naogaon 6530",
-  contact: "+880 1354-711846 · farmshr@zerod.bd",
-};
 
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (

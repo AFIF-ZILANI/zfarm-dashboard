@@ -17,9 +17,10 @@ export function itemFitsKind(item: KindedItem, kind: SaleKind): boolean {
   return !item.is_unit_tracked && !item.is_farm_made;
 }
 
-/** "3 of 5 scanned" until every pack of a QR sale is out; nothing for other kinds. */
+/** "Waiting for scan 3/5" until every pack of a QR sale is out; nothing for other kinds, and nothing when no
+ * pack is owed a scan (needed is the sold packs less the returned ones, so a cancelled or fully returned sale is 0). */
 export function scanLabel(scan: { needed: number; scanned: number } | null): { tone: Tone; label: string } | null {
-  if (!scan) return null;
+  if (!scan || scan.needed <= 0) return null;
   if (scan.scanned >= scan.needed) return { tone: "success", label: "Scanned" };
-  return { tone: "warning", label: `${scan.scanned} of ${scan.needed} scanned` };
+  return { tone: "warning", label: `Waiting for scan ${scan.scanned}/${scan.needed}` };
 }
