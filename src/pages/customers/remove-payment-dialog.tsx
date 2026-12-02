@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { usePostData } from "@/lib/api";
 import { formatDate, formatTk } from "@/lib/utils";
-import type { CustomerStatementLine } from "@/pages/customers/customer-money-types";
+import { customerWords, type CustomerStatementLine } from "@/pages/customers/customer-money-types";
 import { useRefreshCustomerMoney } from "@/pages/customers/use-refresh-customer-money";
 
 /** One receipt or advance given back: what it settled, and a way to take it out if it was a mistake. */
@@ -53,7 +53,7 @@ function Detail({ customerId, line, onClose }: { customerId: string; line: Custo
         <ul className="divide-y rounded-lg border text-sm">
           {line.settled.map((s, i) => (
             <li key={i} className="flex items-center justify-between gap-3 px-3 py-2">
-              <span>{s.label}</span>
+              <span>{customerWords(s.label)}</span>
               <span className="font-medium tabular-nums">{formatTk(s.amount)}</span>
             </li>
           ))}

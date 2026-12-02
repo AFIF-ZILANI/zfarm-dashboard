@@ -10,7 +10,7 @@ import { useGetData } from "@/lib/api";
 import { printSheet } from "@/lib/print";
 import { cn, formatDate, formatTk } from "@/lib/utils";
 import { CustomerPaymentDetailDialog } from "@/pages/customers/remove-payment-dialog";
-import type { CustomerStatement, CustomerStatementLine } from "@/pages/customers/customer-money-types";
+import { customerWords, type CustomerStatement, type CustomerStatementLine } from "@/pages/customers/customer-money-types";
 import type { Party } from "@/pages/party-money/supplier-split";
 import type { StatementLine as SupplierLine, SupplierStatement } from "@/pages/suppliers/supplier-money-types";
 import { PaymentDetailDialog } from "@/pages/suppliers/remove-payment-dialog";
@@ -77,6 +77,8 @@ export function StatementCard({ party, partyId, partyName }: { party: Party; par
         ]
       : lines;
 
+  // The server's "Old balance" reads "Owed before FMS" on a customer's khata.
+  const labelOf = (l: Row) => (party === "customer" ? customerWords(l.label) : l.label);
   const detail = (l: Row) =>
     [l.account, l.transaction_ref && `ref ${l.transaction_ref}`, l.note].filter(Boolean).join(", ");
 
@@ -88,11 +90,11 @@ export function StatementCard({ party, partyId, partyName }: { party: Party; par
       header: "What",
       render: (l) => (
         <span className="block">
-          <span className={cn((l.kind === "BILL" || l.id === FORWARD) && "font-medium")}>{l.label}</span>
+          <span className={cn((l.kind === "BILL" || l.kind === "SALE" || l.kind === "BIRD_SALE" || l.id === FORWARD) && "font-medium")}>{labelOf(l)}</span>
           {detail(l) && <span className="block text-xs text-muted-foreground">{detail(l)}</span>}
         </span>
       ),
-      exportValue: (l) => [l.label, detail(l)].filter(Boolean).join(", "),
+      exportValue: (l) => [labelOf(l), detail(l)].filter(Boolean).join(", "),
     },
     { key: "adds", header: party === "supplier" ? "Bill" : "Sale", numeric: true, render: (l) => (l.adds ? formatTk(l.adds) : ""), exportValue: (l) => l.adds },
     { key: "paid", header: party === "supplier" ? "Paid" : "Received", numeric: true, render: (l) => (l.paid ? formatTk(l.paid) : ""), exportValue: (l) => l.paid },

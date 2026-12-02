@@ -34,3 +34,6 @@ export const saleName = (refType: "SALE" | "BIRD_SALE") => (refType === "SALE" ?
 /** What the customer owes now: the old balance left plus every sale still due. */
 export const owedOf = (dues: CustomerDues) =>
   Math.round((parseFloat(dues.opening_left) + dues.bills.reduce((s, b) => s + parseFloat(b.due), 0)) * 100) / 100;
+
+/** The server calls it "Old balance" on both sides; for a customer it reads "Owed before FMS". */
+export const customerWords = (label: string) => (label === "Old balance" ? "Owed before FMS" : label);

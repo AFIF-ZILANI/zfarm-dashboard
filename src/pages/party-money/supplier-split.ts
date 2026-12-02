@@ -30,12 +30,14 @@ export function advanceOf(amount: number, split: Split): number {
   return taka(Object.values(split.bills).reduce((s, b) => s - paisa(b), paisa(amount) - paisa(split.opening)));
 }
 
-/** Why an edited split can't be saved, or null. */
-export function splitProblem(amount: number, openingLeft: number, bills: OpenBill[], split: Split): string | null {
+/** Why an edited split can't be saved, or null. A customer's old balance is "owed before FMS" and their bills are sales. */
+export function splitProblem(amount: number, openingLeft: number, bills: OpenBill[], split: Split, party: Party): string | null {
+  const customer = party === "customer";
   if (split.opening < 0 || Object.values(split.bills).some((b) => b < 0)) return "A part can't be below zero.";
-  if (paisa(split.opening) > paisa(openingLeft)) return `Only ${formatTk(openingLeft)} of the old balance is left.`;
+  if (paisa(split.opening) > paisa(openingLeft))
+    return `Only ${formatTk(openingLeft)} of ${customer ? "what was owed before FMS" : "the old balance"} is left.`;
   for (const b of bills) {
-    if (paisa(split.bills[b.id] ?? 0) > paisa(b.due)) return `Only ${formatTk(b.due)} is due on that bill.`;
+    if (paisa(split.bills[b.id] ?? 0) > paisa(b.due)) return `Only ${formatTk(b.due)} is due on that ${customer ? "sale" : "bill"}.`;
   }
   return advanceOf(amount, split) < 0 ? `The parts add up to more than ${formatTk(amount)}.` : null;
 }

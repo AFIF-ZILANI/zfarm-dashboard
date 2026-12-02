@@ -30,7 +30,7 @@ export function useSplit(total: number, dues: PartyDues, party: Party) {
     owed: Math.round((openingLeft + bills.reduce((s, b) => s + b.due, 0)) * 100) / 100,
     /** What the split leaves over. */
     left: advanceOf(total, split),
-    problem: splitProblem(total, openingLeft, bills, split),
+    problem: splitProblem(total, openingLeft, bills, split, party),
     /** Exactly what's on screen: if a due changed meanwhile the server refuses rather than re-splitting. */
     body: splitBody(party, split, refTypeOf),
     isEdited: edited !== null,
