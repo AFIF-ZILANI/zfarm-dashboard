@@ -1,7 +1,9 @@
 import { LoadError } from "@/components/shared/load-error";
 import { TruncatedText } from "@/components/shared/truncated-text";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, CreditCard, Receipt, TrendingUp } from "lucide-react";
+import { ArrowLeft, Ban, CreditCard, Receipt, TrendingUp, Undo2 } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,6 +15,9 @@ import { useGetData, useAllRows } from "@/lib/api";
 import { formatDate, formatTk } from "@/lib/utils";
 import { paymentStatus, type SaleDetail, type SoldBottle } from "@/pages/sales/types";
 import { SALE_KIND_LABEL } from "@/pages/sales/sale-kinds";
+import { CancelSaleDialog } from "@/pages/sales/cancel-sale-dialog";
+import { ReturnSaleDialog } from "@/pages/sales/return-sale-dialog";
+import { leftToReturn } from "@/pages/sales/return-math";
 import { NO_COST, saleProfit } from "@/pages/sales/sale-profit";
 import type { Customer } from "@/pages/customers/types";
 import { recordPaymentPath } from "@/pages/payments/payment-path";
@@ -22,6 +27,8 @@ import { useUnitLabel } from "@/pages/inventory/use-unit-label";
 export function SaleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [returning, setReturning] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   const { data: sale, isLoading, isError, error, refetch } = useGetData<SaleDetail>(`/sales/${id}`, ["sales", id]);
   usePageTitle(sale ? `Sale · ${formatDate(sale.sale_date)}` : "Sale");
@@ -33,6 +40,7 @@ export function SaleDetailPage() {
   const fmt = useFormatStock();
   const unitLabel = useUnitLabel();
   const coded = sale?.kind === "CODED";
+  const anyReturned = !!sale?.items.some((l) => Number(l.returned_quantity) > 0);
   const columns: Column<SaleDetail["items"][number]>[] = [
     { key: "item", header: "Item", render: (l) => <TruncatedText text={l.item.name} className="max-w-48" /> },
     {
@@ -50,7 +58,23 @@ export function SaleDetailPage() {
           {
             key: "scanned",
             header: "Scanned",
-            render: (l: SaleDetail["items"][number]) => `${l.scanned} of ${Number(l.quantity)}`,
+            // Packs that came back are no longer owed a scan.
+            render: (l: SaleDetail["items"][number]) => `${l.scanned} of ${Number(l.quantity) - Number(l.returned_quantity)}`,
+            numeric: true,
+          },
+        ]
+      : []),
+    ...(anyReturned
+      ? [
+          {
+            key: "returned",
+            header: "Returned",
+            render: (l: SaleDetail["items"][number]) =>
+              Number(l.returned_quantity) === 0
+                ? ""
+                : coded
+                  ? Number(l.returned_quantity)
+                  : fmt.entered(l.returned_quantity, l.unit ?? l.item.unit, l.item.id),
             numeric: true,
           },
         ]
@@ -99,9 +123,16 @@ export function SaleDetailPage() {
     );
   }
 
-  const toScan = sale.items.reduce((sum, l) => sum + Math.max(0, Number(l.quantity) - l.scanned), 0);
+  const toScan = sale.items.reduce((sum, l) => sum + Math.max(0, leftToReturn(l) - l.scanned), 0);
+  const cancelled = sale.status === "CANCELLED";
   const status = paymentStatus(sale.paid, sale.due);
-  const { profit, hint: profitHint } = saleProfit(sale, sale.items);
+  // Worth what is left after returns: the revenue less what came back, over the quantity still out.
+  const { profit, hint: profitHint } = saleProfit(
+    { kind: sale.kind, total: Number(sale.total) - Number(sale.returned_total) },
+    sale.items.map((l) => ({ ...l, quantity: String(leftToReturn(l)) })),
+  );
+  const returned = Number(sale.returned_total) > 0;
+  const nothingLeft = sale.items.every((l) => leftToReturn(l) <= 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -121,26 +152,55 @@ export function SaleDetailPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <StatusBadge tone={status.tone} label={status.label} />
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={parseFloat(sale.due) <= 0}
-              title={parseFloat(sale.due) <= 0 ? "Fully paid" : undefined}
-              onClick={() => navigate(recordPaymentPath("SALE", sale.id))}
-            >
-              <CreditCard />
-              {parseFloat(sale.due) <= 0 ? "Fully paid" : "Record payment"}
-            </Button>
+            {cancelled ? (
+              <StatusBadge tone="critical" label="Cancelled" />
+            ) : (
+              <>
+                <StatusBadge tone={status.tone} label={status.label} />
+                {!nothingLeft && (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => setReturning(true)}>
+                      <Undo2 />
+                      Return items
+                    </Button>
+                    <Button variant="destructive" size="sm" onClick={() => setCancelling(true)}>
+                      <Ban />
+                      Cancel sale
+                    </Button>
+                  </>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={parseFloat(sale.due) <= 0}
+                  title={parseFloat(sale.due) <= 0 ? "Fully paid" : undefined}
+                  onClick={() => navigate(recordPaymentPath("SALE", sale.id))}
+                >
+                  <CreditCard />
+                  {parseFloat(sale.due) <= 0 ? "Fully paid" : "Record payment"}
+                </Button>
+              </>
+            )}
           </div>
         </CardHeader>
         <CardContent className="text-xs text-muted-foreground">
-          Sales are append-only — a correction is a new sale, not an edit.
+          A sale can't be edited. If items came back, use Return items; if it was a mistake, Cancel the sale.
         </CardContent>
       </Card>
 
+      {cancelled && (
+        <Alert title={`Cancelled — ${sale.cancel_reason ?? "no reason given"}`}>
+          {sale.cancelled_at ? `Cancelled on ${formatDate(sale.cancelled_at)}. ` : ""}Everything came back to stock and nothing more can be recorded on it.
+        </Alert>
+      )}
+
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KPICard label="Total" money={sale.total} icon={Receipt} />
+        <KPICard
+          label="Total"
+          money={sale.total}
+          icon={Receipt}
+          hint={returned ? `${formatTk(sale.returned_total)} returned` : undefined}
+        />
         <KPICard label="Paid" money={sale.paid} icon={Receipt} />
         <KPICard label="Due" money={sale.due} icon={Receipt} />
         <KPICard
@@ -172,6 +232,11 @@ export function SaleDetailPage() {
                 )}.`}
             </p>
           )}
+          {returned && (
+            <p className="mt-3 text-sm text-muted-foreground tabular-nums">
+              Returned so far: {formatTk(sale.returned_total)} credited to this sale.
+            </p>
+          )}
           {coded && toScan > 0 && (
             <p className="mt-3 text-sm text-muted-foreground">
               {toScan} {toScan === 1 ? "pack" : "packs"} still to scan on the phone.
@@ -200,6 +265,8 @@ export function SaleDetailPage() {
         </Card>
       )}
 
+      <ReturnSaleDialog sale={sale} open={returning} onOpenChange={setReturning} />
+      <CancelSaleDialog sale={sale} open={cancelling} onOpenChange={setCancelling} />
     </div>
   );
 }

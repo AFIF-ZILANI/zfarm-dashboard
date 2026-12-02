@@ -147,7 +147,9 @@ const blank = (ref_type: PaymentKind | undefined, ref_id: string): FormInput => 
 /** The open bills of one kind, with who they're with -- the one place that knows every bill's shape. */
 function useBills(refType: PaymentRefType | undefined, keep: string | undefined) {
   const on = (...types: PaymentRefType[]) => ({ enabled: !!refType && types.includes(refType) });
-  const outstanding = useOutstanding(refType ?? "PURCHASE", !!refType);
+  // Sales and bird sales carry their true paid and due on the row (net of returns and refunds); only the
+  // purchase and expense rows still net their snapshot against the payments.
+  const outstanding = useOutstanding(refType === "EXPENSE" ? "EXPENSE" : "PURCHASE", refType === "PURCHASE" || refType === "EXPENSE");
   const purchases = useAllRows<Purchase>("/purchases", on("PURCHASE"));
   const sales = useAllRows<Sale>("/sales", on("SALE"));
   const birdSales = useAllRows<BirdSale>("/bird-sales", on("BIRD_SALE"));
@@ -171,10 +173,10 @@ function useBills(refType: PaymentRefType | undefined, keep: string | undefined)
   if (refType === "PURCHASE")
     bills = (purchases.data?.results ?? []).map((p) => purchaseBill(p, supplier(p.supplier_id), amounts(p.id, p.paid_amount, p.due_amount)));
   else if (refType === "SALE")
-    bills = (sales.data?.results ?? []).map((s) => saleBill(s, customer(s.customer_id), SALE_KIND_LABEL[s.kind], amounts(s.id, s.paid_amount, s.due_amount)));
+    bills = (sales.data?.results ?? []).map((s) => saleBill(s, customer(s.customer_id), SALE_KIND_LABEL[s.kind], { paid: s.paid, due: s.due }));
   else if (refType === "BIRD_SALE")
     bills = (birdSales.data?.results ?? []).map((s) =>
-      birdSaleBill(s, customer(s.customer_id), batch(s.batch_id), amounts(s.id, s.paid_amount, s.due_amount)),
+      birdSaleBill(s, customer(s.customer_id), batch(s.batch_id), { paid: s.paid, due: s.due }),
     );
   else if (refType === "EXPENSE")
     // Salaries and loan interest are settled by their payout or loan; the server refuses them here.

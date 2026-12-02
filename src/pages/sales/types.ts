@@ -11,6 +11,8 @@ export type SaleItemLine = {
   sale_id: string;
   item_id: string;
   quantity: string;
+  /** how much of the quantity has come back in returns; what is left to return is quantity less this */
+  returned_quantity: string;
   /** null on QR lines: quantity is a count of bottles, each with its own size */
   unit: string | null;
   unit_price: string;
@@ -34,10 +36,16 @@ export type Sale = {
   discount_type: DiscountType | null;
   discount_value: string | null;
   total: string;
+  /** what returns have credited to the sale so far; total less this is what it is now worth */
+  returned_total: string;
+  /** A cancelled sale takes no more returns or payments. */
+  status: "ACTIVE" | "CANCELLED";
+  cancel_reason: string | null;
+  cancelled_at: string | null;
   /** what it was saved with; payments recorded since are not in it -- use paid/due */
   paid_amount: string;
   due_amount: string;
-  /** true figures: saved paid + payments, saved due - payments */
+  /** true figures: saved paid + payments, saved due - payments, due also less what returns credited */
   paid: string;
   due: string;
   recorded_by_id: string;

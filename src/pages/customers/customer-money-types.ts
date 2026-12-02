@@ -10,7 +10,8 @@ export type CustomerDues = {
 
 export type CustomerStatementLine = {
   id: string;
-  kind: "OPENING" | "SALE" | "BIRD_SALE" | "PAYMENT" | "ADVANCE_REFUND";
+  /** RETURN takes what a sale return credited off the balance; SALE_REFUND is the money a return gave back. Both are about a sale (ref_id). */
+  kind: "OPENING" | "SALE" | "BIRD_SALE" | "PAYMENT" | "RETURN" | "SALE_REFUND" | "ADVANCE_REFUND";
   date: string;
   label: string;
   /** What it adds to the balance (old balance, sale, advance given back), or null for a payment. */
