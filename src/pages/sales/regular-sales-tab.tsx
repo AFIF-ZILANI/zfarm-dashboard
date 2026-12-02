@@ -17,7 +17,6 @@ import { SALE_KIND_LABEL, scanLabel } from "@/pages/sales/sale-kinds";
 import type { Customer } from "@/pages/customers/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
 import { recordPaymentPath } from "@/pages/payments/payment-path";
-import { useOutstanding } from "@/pages/sales/use-outstanding";
 
 export function RegularSalesTab() {
   const navigate = useNavigate();
@@ -60,7 +59,6 @@ export function RegularSalesTab() {
   const { data: customers } = useAllRows<Customer>("/customers");
   const customerName = (id: string | null) => customers?.results.find((c) => c.id === id)?.profile.name ?? "—";
   const { data: categories } = useAllRows<LookupRow>("/item-categories?active=true");
-  const { trueAmounts } = useOutstanding("SALE");
 
   const sales = data?.results ?? [];
 
@@ -100,16 +98,15 @@ export function RegularSalesTab() {
     {
       key: "due",
       header: "Due",
-      render: (s) => formatTk(trueAmounts(s.id, s.paid_amount, s.due_amount).due),
+      render: (s) => formatTk(s.due),
       numeric: true,
-      sortValue: (s) => parseFloat(trueAmounts(s.id, s.paid_amount, s.due_amount).due),
+      sortValue: (s) => parseFloat(s.due),
     },
     {
       key: "payment_status",
       header: "Payment",
       render: (s) => {
-        const amounts = trueAmounts(s.id, s.paid_amount, s.due_amount);
-        const status = paymentStatus(amounts.paid, amounts.due);
+        const status = paymentStatus(s.paid, s.due);
         return <StatusBadge tone={status.tone} label={status.label} />;
       },
     },
@@ -130,15 +127,9 @@ export function RegularSalesTab() {
             variant="ghost"
             size="icon-sm"
             // Nothing left to pay: the action is there but switched off, so the column still lines up.
-            disabled={parseFloat(trueAmounts(s.id, s.paid_amount, s.due_amount).due) <= 0}
-            aria-label={
-              parseFloat(trueAmounts(s.id, s.paid_amount, s.due_amount).due) <= 0
-                ? "Fully paid, nothing to record"
-                : "Record payment"
-            }
-            title={
-              parseFloat(trueAmounts(s.id, s.paid_amount, s.due_amount).due) <= 0 ? "Fully paid" : "Record payment"
-            }
+            disabled={parseFloat(s.due) <= 0}
+            aria-label={parseFloat(s.due) <= 0 ? "Fully paid, nothing to record" : "Record payment"}
+            title={parseFloat(s.due) <= 0 ? "Fully paid" : "Record payment"}
             onClick={(e) => {
               e.stopPropagation();
               navigate(recordPaymentPath("SALE", s.id));

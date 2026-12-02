@@ -15,7 +15,6 @@ import { paymentStatus, type SaleDetail, type SoldBottle } from "@/pages/sales/t
 import { SALE_KIND_LABEL } from "@/pages/sales/sale-kinds";
 import type { Customer } from "@/pages/customers/types";
 import { recordPaymentPath } from "@/pages/payments/payment-path";
-import { useOutstanding } from "@/pages/sales/use-outstanding";
 import { useFormatStock } from "@/pages/inventory/use-format-stock";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
 
@@ -29,7 +28,6 @@ export function SaleDetailPage() {
   // Sale's own `customer` relation has no name (see types.ts) — look it up separately.
   const { data: customers } = useAllRows<Customer>("/customers");
   const customerName = customers?.results.find((c) => c.id === sale?.customer_id)?.profile.name;
-  const { trueAmounts } = useOutstanding("SALE");
 
   const fmt = useFormatStock();
   const unitLabel = useUnitLabel();
@@ -94,9 +92,8 @@ export function SaleDetailPage() {
     );
   }
 
-  const amounts = trueAmounts(sale.id, sale.paid_amount, sale.due_amount);
   const toScan = sale.items.reduce((sum, l) => sum + Math.max(0, Number(l.quantity) - l.scanned), 0);
-  const status = paymentStatus(amounts.paid, amounts.due);
+  const status = paymentStatus(sale.paid, sale.due);
 
   return (
     <div className="flex flex-col gap-6">
@@ -120,12 +117,12 @@ export function SaleDetailPage() {
             <Button
               variant="outline"
               size="sm"
-              disabled={parseFloat(amounts.due) <= 0}
-              title={parseFloat(amounts.due) <= 0 ? "Fully paid" : undefined}
+              disabled={parseFloat(sale.due) <= 0}
+              title={parseFloat(sale.due) <= 0 ? "Fully paid" : undefined}
               onClick={() => navigate(recordPaymentPath("SALE", sale.id))}
             >
               <CreditCard />
-              {parseFloat(amounts.due) <= 0 ? "Fully paid" : "Record payment"}
+              {parseFloat(sale.due) <= 0 ? "Fully paid" : "Record payment"}
             </Button>
           </div>
         </CardHeader>
@@ -136,8 +133,8 @@ export function SaleDetailPage() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <KPICard label="Total" money={sale.total} icon={Receipt} />
-        <KPICard label="Paid" money={amounts.paid} icon={Receipt} />
-        <KPICard label="Due" money={amounts.due} icon={Receipt} />
+        <KPICard label="Paid" money={sale.paid} icon={Receipt} />
+        <KPICard label="Due" money={sale.due} icon={Receipt} />
       </div>
 
       <Card>

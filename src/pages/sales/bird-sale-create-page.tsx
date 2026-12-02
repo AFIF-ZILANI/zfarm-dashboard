@@ -17,6 +17,7 @@ import { FarmAccountSelect } from "@/components/shared/farm-account-select";
 import { StatusBadge, type Tone } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { usePostData, useAllRows } from "@/lib/api";
+import { useClientKey } from "@/lib/use-client-key";
 import { cn, formatTk, humanizeEnum } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
 import type { Customer } from "@/pages/customers/types";
@@ -161,6 +162,7 @@ export function BirdSaleCreatePage() {
   const { data: batches } = useAllRows<Batch>("/batches?status=RUNNING");
   const { data: customers } = useAllRows<Customer>("/customers?is_active=true");
   const createSale = usePostData<BirdSale, Record<string, unknown>>("/bird-sales", ["bird-sales"]);
+  const clientKey = useClientKey();
 
   const batch = batches?.results.find((b) => b.id === f.batch_id);
   const houses = (batch?.houseBalances ?? []).filter((hb) => hb.quantity > 0);
@@ -233,6 +235,7 @@ export function BirdSaleCreatePage() {
     const male = f.male === "" ? undefined : num(f.male);
     const female = f.female === "" ? undefined : num(f.female);
     const payload = {
+      client_key: clientKey.key,
       batch_id: f.batch_id,
       ...(multi
         ? { houses: f.houses.map((h) => ({ house_id: h.house_id, birds_count: num(h.birds) })) }
@@ -265,6 +268,9 @@ export function BirdSaleCreatePage() {
         toast.success(`Bird sale recorded: ${num(f.birds)} birds, ${formatTk(s.final)}`);
         if (another) {
           // Next truck from the same shed: keep where, when and the price; clear the load itself.
+          // The form stays mounted, so it needs a new key. On the paths that navigate away the key is left alone: a click
+          // between the answer and the page leaving must send the same body, or sendOnce and the server can't dedupe it.
+          clientKey.renew();
           const next = blankForm({ batch_id: f.batch_id, houses: f.houses.map((h) => ({ house_id: h.house_id, birds: "" })), sale_date: f.sale_date, price: f.price, crate_size: f.crate_size, round_crates: f.round_crates, deduction_g: f.deduction_g });
           setF(next);
           setPristine(JSON.stringify(next));
