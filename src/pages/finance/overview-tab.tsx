@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { KPICard } from "@/components/shared/kpi-card";
 import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { cn, daysAgoMs, formatDate, formatTk } from "@/lib/utils";
-import { accountsOf, flowOf, groupSupplierPayments, kindOf, signOf } from "@/pages/payments/movements";
+import { accountsOf, flowOf, groupPayments, kindOf, signOf } from "@/pages/payments/movements";
 import { FUNDS, FUND_LABEL, NO_BILL_KINDS, type NoBillKind, type Payment, type PaymentInstrument } from "@/pages/payments/types";
 import type { FinanceMonth, FinanceOwed, FinancePeriod, FinanceSummary, FinancialDashboard, OwedSide } from "@/pages/finance/types";
 import { CashFlowChart, CostBreakdownChart, ProfitTrendChart } from "@/pages/finance/finance-charts";
@@ -388,25 +388,27 @@ function OwedCard({
 
 // ── recent movements ───────────────────────────────────────────────────────────
 const refHref = (p: Payment) =>
-  p.ref_type === "SALE"
-    ? `/sales/${p.ref_id}`
-    : p.ref_type === "BIRD_SALE"
-      ? `/sales/birds/${p.ref_id}`
-      : p.ref_type === "PURCHASE"
-        ? `/purchases/${p.ref_id}`
-        : p.ref_type === "EXPENSE"
-          ? "/finance/expenses"
-          : p.ref_type === "LOAN"
-            ? `/finance/loans?loan=${p.ref_id}`
-            : p.ref_type === "SUPPLIER_OPENING" || p.ref_type === "SUPPLIER_ADVANCE"
-              ? `/suppliers/${p.ref_id}`
-              : null;
+  p.customer_payment_id && p.customer_id
+    ? `/customers/${p.customer_id}`
+    : p.ref_type === "SALE" || p.ref_type === "SALE_REFUND"
+      ? `/sales/${p.ref_id}`
+      : p.ref_type === "BIRD_SALE"
+        ? `/sales/birds/${p.ref_id}`
+        : p.ref_type === "PURCHASE"
+          ? `/purchases/${p.ref_id}`
+          : p.ref_type === "EXPENSE"
+            ? "/finance/expenses"
+            : p.ref_type === "LOAN"
+              ? `/finance/loans?loan=${p.ref_id}`
+              : p.ref_type === "SUPPLIER_OPENING" || p.ref_type === "SUPPLIER_ADVANCE"
+                ? `/suppliers/${p.ref_id}`
+                : null;
 
 function RecentMovementsCard() {
   const { data, isLoading } = useGetData<Paginated<Payment>>("/payments?limit=10", ["payments", "recent"]);
   const { data: accounts } = useAllRows<PaymentInstrument>("/payment-instruments");
   const accountLabel = (id: string | null) => accounts?.results.find((a) => a.id === id)?.label ?? "—";
-  const payments = groupSupplierPayments(data?.results ?? []);
+  const payments = groupPayments(data?.results ?? []);
   return (
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-3">
@@ -438,7 +440,7 @@ function RecentMovementsCard() {
                     <span className="min-w-0">
                       <span className="block truncate">
                         {/* Owner money, other and transfers name themselves; a bill or loan is paid "for" something. */}
-                        {NO_BILL_KINDS.includes(p.ref_type as NoBillKind) || p.supplier_payment_id ? "" : `${incoming ? "Received" : "Paid"} for `}
+                        {NO_BILL_KINDS.includes(p.ref_type as NoBillKind) || p.supplier_payment_id || p.customer_payment_id || p.ref_type === "SALE_REFUND" ? "" : `${incoming ? "Received" : "Paid"} for `}
                         {href ? (
                           <Link to={href} className="font-medium underline-offset-4 hover:underline">
                             {kindOf(p)}
