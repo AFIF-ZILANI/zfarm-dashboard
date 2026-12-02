@@ -120,6 +120,8 @@ export const STOCK_REASONS = [
   "PURCHASE",
   "TRANSFER",
   "CONSUMPTION",
+  "SALE",
+  "SALE_RETURN",
   "WASTAGE",
   "EXPIRED",
   "ADJUSTMENT",
@@ -222,7 +224,7 @@ export type StockLedgerEntry = {
   unit_cost: string | null;
   location_type: "WAREHOUSE" | "HOUSE" | "DISPOSAL" | null;
   location_id: string | null;
-  ref_type: "PURCHASE" | "CONSUMPTION" | "ADJUSTMENT" | "TRANSFER";
+  ref_type: "PURCHASE" | "CONSUMPTION" | "ADJUSTMENT" | "TRANSFER" | "SALE";
   ref_id: string;
   occurred_at: string;
   item: Item;
