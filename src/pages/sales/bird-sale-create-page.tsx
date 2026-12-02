@@ -261,8 +261,6 @@ export function BirdSaleCreatePage() {
     };
     createSale.mutate(payload, {
       onSuccess: (sale) => {
-        // "Save and add another" stays on this form, so the next truck needs its own key.
-        clientKey.renew();
         // The sale moves the house balance, the books and (with labour) the batch's expenses.
         for (const key of ["analytics", "batches", "expenses", "payments", "outstanding"]) {
           void queryClient.invalidateQueries({ queryKey: [key] });
@@ -270,6 +268,9 @@ export function BirdSaleCreatePage() {
         toast.success(`Bird sale recorded: ${num(f.birds)} birds, ${formatTk(s.final)}`);
         if (another) {
           // Next truck from the same shed: keep where, when and the price; clear the load itself.
+          // The form stays mounted, so it needs a new key. On the paths that navigate away the key is left alone: a click
+          // between the answer and the page leaving must send the same body, or sendOnce and the server can't dedupe it.
+          clientKey.renew();
           const next = blankForm({ batch_id: f.batch_id, houses: f.houses.map((h) => ({ house_id: h.house_id, birds: "" })), sale_date: f.sale_date, price: f.price, crate_size: f.crate_size, round_crates: f.round_crates, deduction_g: f.deduction_g });
           setF(next);
           setPristine(JSON.stringify(next));

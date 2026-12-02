@@ -297,7 +297,6 @@ export function RecordPaymentPage() {
     };
     return createPayment.mutate(payload, {
       onSuccess: () => {
-        clientKey.renew();
         // A payment changes what the bill still owes, every summary that reads it, and the account it moved.
         for (const key of ["sales", "bird-sales", "purchases", "expenses", "analytics", "payment-instruments", "profit-splits", "suppliers", "customers"])
           void queryClient.invalidateQueries({ queryKey: [key] });

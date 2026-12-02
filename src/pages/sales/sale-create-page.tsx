@@ -249,7 +249,6 @@ export function SaleCreatePage() {
     };
     createSale.mutate(payload, {
       onSuccess: (sale) => {
-        clientKey.renew();
         allowLeave();
         // The Overview charts are cached under ["analytics", ...], which the ["sales"] key never touches.
         void queryClient.invalidateQueries({ queryKey: ["analytics"] });
