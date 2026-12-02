@@ -12,7 +12,8 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { formatDate, formatTk, humanizeEnum } from "@/lib/utils";
-import { paymentStatus, type RegularSalesSummary, type Sale, type SaleKind } from "@/pages/sales/types";
+import type { RegularSalesSummary, Sale, SaleKind } from "@/pages/sales/types";
+import { SALE_STATUS_FILTERS, saleStatus, type SaleStatusFilter } from "@/pages/sales/sale-status";
 import { costUnknownHint } from "@/pages/sales/sale-profit";
 import { SALE_KIND_LABEL, scanLabel } from "@/pages/sales/sale-kinds";
 import type { Customer } from "@/pages/customers/types";
@@ -23,12 +24,16 @@ export function RegularSalesTab() {
   const navigate = useNavigate();
   const [categoryFilter, setCategoryFilter] = useUrlState<string>("category", "ALL");
   const [kindFilter, setKindFilter] = useUrlState<SaleKind | "ALL">("kind", "ALL");
+  const [statusFilter, setStatusFilter] = useUrlState<SaleStatusFilter | "ALL">("status", "ALL");
+  const [customerFilter, setCustomerFilter] = useUrlState<string>("customer", "ALL");
   const [dateFrom, setDateFrom] = useUrlState("from", "");
   const [dateTo, setDateTo] = useUrlState("to", "");
 
   const query = new URLSearchParams();
   if (categoryFilter !== "ALL") query.set("item_category", categoryFilter);
   if (kindFilter !== "ALL") query.set("kind", kindFilter);
+  if (statusFilter !== "ALL") query.set("status", statusFilter);
+  if (customerFilter !== "ALL") query.set("customer_id", customerFilter);
   if (dateFrom) query.set("date_from", dateFrom);
   if (dateTo) query.set("date_to", dateTo + "T23:59:59.999Z");
   // Server-paged: these lists grow forever, and a 100-row cap hid everything older.
@@ -38,6 +43,8 @@ export function RegularSalesTab() {
   const { data, isLoading, error: listError, refetch: refetchList } = useGetData<Paginated<Sale>>(`/sales?${query}`, [
     "sales",
     kindFilter,
+    statusFilter,
+    customerFilter,
     categoryFilter,
     dateFrom,
     dateTo,
@@ -104,13 +111,15 @@ export function RegularSalesTab() {
       sortValue: (s) => parseFloat(s.due),
     },
     {
-      key: "payment_status",
-      header: "Payment",
-      render: (s) => {
-        if (s.status === "CANCELLED") return <StatusBadge tone="critical" label="Cancelled" />;
-        const status = paymentStatus(s.paid, s.due);
-        return <StatusBadge tone={status.tone} label={status.label} />;
-      },
+      key: "status",
+      header: "Status",
+      render: (s) => (
+        <div className="flex flex-wrap gap-1">
+          {saleStatus(s).map((chip) => (
+            <StatusBadge key={chip.label} tone={chip.tone} label={chip.label} />
+          ))}
+        </div>
+      ),
     },
     {
       key: "scan",
@@ -130,8 +139,8 @@ export function RegularSalesTab() {
             size="icon-sm"
             // Nothing left to pay: the action is there but switched off, so the column still lines up.
             disabled={parseFloat(s.due) <= 0}
-            aria-label={parseFloat(s.due) <= 0 ? "Fully paid, nothing to record" : "Record payment"}
-            title={parseFloat(s.due) <= 0 ? "Fully paid" : "Record payment"}
+            aria-label={parseFloat(s.due) <= 0 ? "Nothing due, nothing to record" : "Record payment"}
+            title={parseFloat(s.due) <= 0 ? "Nothing due" : "Record payment"}
             onClick={(e) => {
               e.stopPropagation();
               navigate(recordPaymentPath("SALE", s.id));
@@ -224,6 +233,44 @@ export function RegularSalesTab() {
               </SelectContent>
             </Select>
           </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="status_filter" className="text-xs text-muted-foreground">
+              Status
+            </Label>
+            <Select value={statusFilter} onValueChange={(v) => setStatusFilter((v as SaleStatusFilter | "ALL") ?? "ALL")}>
+              <SelectTrigger id="status_filter" className="w-40">
+                <SelectValue>
+                  {(v: string) => (v && v !== "ALL" ? (SALE_STATUS_FILTERS.find((f) => f.value === v)?.label ?? v) : "All statuses")}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All statuses</SelectItem>
+                {SALE_STATUS_FILTERS.map((f) => (
+                  <SelectItem key={f.value} value={f.value}>
+                    {f.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="customer_filter" className="text-xs text-muted-foreground">
+              Customer
+            </Label>
+            <Select value={customerFilter} onValueChange={(v) => setCustomerFilter(v ?? "ALL")}>
+              <SelectTrigger id="customer_filter" className="w-44">
+                <SelectValue>{(v: string) => (v && v !== "ALL" ? customerName(v) : "All customers")}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All customers</SelectItem>
+                {(customers?.results ?? []).map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.profile.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <DateRangeFilter from={dateFrom} to={dateTo} onFromChange={setDateFrom} onToChange={setDateTo} />
         </div>
         <Button onClick={() => navigate("/sales/new")}>
@@ -240,8 +287,17 @@ export function RegularSalesTab() {
         isLoading={isLoading}
         error={listError}
         onRetry={refetchList}
-        filtered={categoryFilter !== "ALL" || kindFilter !== "ALL" || dateFrom !== "" || dateTo !== ""}
-        onClearFilters={() => { setCategoryFilter("ALL"); setKindFilter("ALL"); setDateFrom(""); setDateTo(""); }}
+        filtered={
+          categoryFilter !== "ALL" || kindFilter !== "ALL" || statusFilter !== "ALL" || customerFilter !== "ALL" || dateFrom !== "" || dateTo !== ""
+        }
+        onClearFilters={() => {
+          setCategoryFilter("ALL");
+          setKindFilter("ALL");
+          setStatusFilter("ALL");
+          setCustomerFilter("ALL");
+          setDateFrom("");
+          setDateTo("");
+        }}
         noun="sales"
         onRowClick={(s) => navigate(`/sales/${s.id}`)}
         footer={

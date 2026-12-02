@@ -55,3 +55,10 @@ export const moneyBackBody = (c: MoneyBackChoice) =>
 
 /** A refund needs the account the money goes back from; keeping it as advance needs nothing more. */
 export const moneyBackReady = (c: MoneyBackChoice) => c.how === "ADVANCE" || c.account !== "";
+
+/** What a credit leaves beyond what the sale still owes: that part was paid, so it goes back to the customer. */
+export const moneyBackExcess = (credit: number, due: number) => Math.max(0, toCents(credit - due));
+
+/** True when the server refused a return or cancel because it needed to know how the money goes back. The
+ * dialogs hide that question when their own preview says nothing was paid; this brings it back. */
+export const asksMoneyBack = (error: { fields?: Record<string, string> }) => error.fields?.money_back !== undefined;

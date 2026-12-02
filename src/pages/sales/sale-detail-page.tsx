@@ -2,7 +2,7 @@ import { LoadError } from "@/components/shared/load-error";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, Ban, CreditCard, Receipt, TrendingUp, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, CreditCard, Printer, Receipt, TrendingUp, Undo2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,8 +12,11 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useGetData, useAllRows } from "@/lib/api";
-import { formatDate, formatTk } from "@/lib/utils";
-import { paymentStatus, type SaleDetail, type SoldBottle } from "@/pages/sales/types";
+import { formatDate, formatDateTime, formatTk } from "@/lib/utils";
+import type { SaleDetail, SoldBottle } from "@/pages/sales/types";
+import { saleStatus } from "@/pages/sales/sale-status";
+import { saleHistory } from "@/pages/sales/sale-history";
+import { printSaleReceipt } from "@/pages/sales/sale-receipt";
 import { SALE_KIND_LABEL } from "@/pages/sales/sale-kinds";
 import { CancelSaleDialog } from "@/pages/sales/cancel-sale-dialog";
 import { ReturnSaleDialog } from "@/pages/sales/return-sale-dialog";
@@ -41,16 +44,15 @@ export function SaleDetailPage() {
   const unitLabel = useUnitLabel();
   const coded = sale?.kind === "CODED";
   const anyReturned = !!sale?.items.some((l) => Number(l.returned_quantity) > 0);
+  // A line's quantity in words: QR lines count packs (the unit only names the pack), the rest convert to the item's unit.
+  const qtyText = (l: SaleDetail["items"][number], q: string) =>
+    coded ? `${Number(q)} ${l.unit ? unitLabel(l.unit).toLowerCase() : "packs"}` : fmt.entered(q, l.unit ?? l.item.unit, l.item.id);
   const columns: Column<SaleDetail["items"][number]>[] = [
     { key: "item", header: "Item", render: (l) => <TruncatedText text={l.item.name} className="max-w-48" /> },
     {
       key: "quantity",
       header: "Quantity",
-      // QR lines count packs; the unit only names the pack (Bottle, Pouch), so no conversion applies.
-      render: (l) =>
-        coded
-          ? `${Number(l.quantity)} ${l.unit ? unitLabel(l.unit).toLowerCase() : "packs"}`
-          : fmt.entered(l.quantity, l.unit ?? l.item.unit, l.item.id),
+      render: (l) => qtyText(l, l.quantity),
       numeric: true,
     },
     ...(coded
@@ -125,7 +127,6 @@ export function SaleDetailPage() {
 
   const toScan = sale.items.reduce((sum, l) => sum + Math.max(0, leftToReturn(l) - l.scanned), 0);
   const cancelled = sale.status === "CANCELLED";
-  const status = paymentStatus(sale.paid, sale.due);
   // Worth what is left after returns: the revenue less what came back, over the quantity still out.
   const { profit, hint: profitHint } = saleProfit(
     { kind: sale.kind, total: Number(sale.total) - Number(sale.returned_total) },
@@ -133,6 +134,8 @@ export function SaleDetailPage() {
   );
   const returned = Number(sale.returned_total) > 0;
   const nothingLeft = sale.items.every((l) => leftToReturn(l) <= 0);
+  const noDueWord = Number(sale.returned_total) >= Number(sale.total) ? "Nothing due" : "Fully paid";
+  const history = saleHistory(sale, { quantity: qtyText });
 
   return (
     <div className="flex flex-col gap-6">
@@ -142,7 +145,7 @@ export function SaleDetailPage() {
       </Button>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div>
             <CardTitle className="text-xl">Sale · {formatDate(sale.sale_date)}</CardTitle>
             <p className="text-sm text-muted-foreground">{customerName ?? "No customer on file"}</p>
@@ -151,40 +154,48 @@ export function SaleDetailPage() {
               {sale.warehouse ? ` from ${sale.warehouse.name}` : ""}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            {cancelled ? (
-              <StatusBadge tone="critical" label="Cancelled" />
-            ) : (
+          <div className="flex flex-wrap justify-end gap-1">
+            {saleStatus(sale).map((chip) => (
+              <StatusBadge key={chip.label} tone={chip.tone} label={chip.label} />
+            ))}
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2">
+            {!cancelled && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={parseFloat(sale.due) <= 0}
+                title={parseFloat(sale.due) <= 0 ? noDueWord : undefined}
+                onClick={() => navigate(recordPaymentPath("SALE", sale.id))}
+              >
+                <CreditCard />
+                {parseFloat(sale.due) <= 0 ? noDueWord : "Record payment"}
+              </Button>
+            )}
+            {!cancelled && !nothingLeft && (
               <>
-                <StatusBadge tone={status.tone} label={status.label} />
-                {!nothingLeft && (
-                  <>
-                    <Button variant="outline" size="sm" onClick={() => setReturning(true)}>
-                      <Undo2 />
-                      Return items
-                    </Button>
-                    <Button variant="destructive" size="sm" onClick={() => setCancelling(true)}>
-                      <Ban />
-                      Cancel sale
-                    </Button>
-                  </>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={parseFloat(sale.due) <= 0}
-                  title={parseFloat(sale.due) <= 0 ? "Fully paid" : undefined}
-                  onClick={() => navigate(recordPaymentPath("SALE", sale.id))}
-                >
-                  <CreditCard />
-                  {parseFloat(sale.due) <= 0 ? "Fully paid" : "Record payment"}
+                <Button variant="outline" size="sm" onClick={() => setReturning(true)}>
+                  <Undo2 />
+                  Return items
+                </Button>
+                <Button variant="destructive" size="sm" onClick={() => setCancelling(true)}>
+                  <Ban />
+                  Cancel sale
                 </Button>
               </>
             )}
+            <Button variant="outline" size="sm" onClick={() => printSaleReceipt(sale, { customer: customerName ?? null, quantity: qtyText })}>
+              <Printer />
+              Print receipt
+            </Button>
           </div>
-        </CardHeader>
-        <CardContent className="text-xs text-muted-foreground">
-          A sale can't be edited. If items came back, use Return items; if it was a mistake, Cancel the sale.
+          {!cancelled && (
+            <p className="text-xs text-muted-foreground">
+              A sale can't be edited. If items came back, use Return items; if it was a mistake, Cancel the sale.
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -264,6 +275,26 @@ export function SaleDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">History</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ol className="divide-y">
+            {history.map((e) => (
+              <li key={e.key} className="flex items-start justify-between gap-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">{e.title}</p>
+                  {e.detail && <p className="text-xs break-words text-muted-foreground">{e.detail}</p>}
+                  <p className="text-xs text-muted-foreground tabular-nums">{e.timed ? formatDateTime(e.when) : formatDate(e.when)}</p>
+                </div>
+                {e.amount && <span className="shrink-0 text-sm tabular-nums">{e.amount}</span>}
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
 
       <ReturnSaleDialog sale={sale} open={returning} onOpenChange={setReturning} />
       <CancelSaleDialog sale={sale} open={cancelling} onOpenChange={setCancelling} />

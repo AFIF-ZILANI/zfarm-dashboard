@@ -14,7 +14,16 @@ import { formatDate, formatTk, toCents } from "@/lib/utils";
 import { useFormatStock } from "@/pages/inventory/use-format-stock";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
 import { MoneyBackFields } from "@/pages/sales/money-back-fields";
-import { NO_CHOICE, leftToReturn, moneyBackBody, moneyBackReady, returnCredit, type MoneyBackChoice } from "@/pages/sales/return-math";
+import {
+  NO_CHOICE,
+  asksMoneyBack,
+  leftToReturn,
+  moneyBackBody,
+  moneyBackExcess,
+  moneyBackReady,
+  returnCredit,
+  type MoneyBackChoice,
+} from "@/pages/sales/return-math";
 import { useRefreshAfterReturn } from "@/pages/sales/use-refresh-after-return";
 import type { SaleDetail } from "@/pages/sales/types";
 
@@ -50,6 +59,8 @@ function ReturnForm({ sale, onOpenChange }: Props) {
   const [date, setDate] = useState(farmToday());
   const [reason, setReason] = useState("");
   const [moneyBack, setMoneyBack] = useState<MoneyBackChoice>(NO_CHOICE);
+  // The server wanted to know how money goes back although the preview below saw none to give back.
+  const [asked, setAsked] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   const lines = sale.items.filter((l) => leftToReturn(l) > 0);
@@ -63,13 +74,14 @@ function ReturnForm({ sale, onOpenChange }: Props) {
   const credit = returnCredit(sale, Object.fromEntries(lines.map((l) => [l.id, back(l)])));
   const due = Number(sale.due);
   // What the sale still owes soaks up the credit first; the rest was paid and has to go back.
-  const excess = Math.max(0, toCents(credit - due));
+  const excess = moneyBackExcess(credit, due);
+  const askMoneyBack = excess > 0 || asked;
   const ready =
     lines.some((l) => back(l) > 0) &&
     !lines.some(tooMuch) &&
     reason.trim() !== "" &&
     date !== "" &&
-    (excess === 0 || moneyBackReady(moneyBack));
+    (!askMoneyBack || moneyBackReady(moneyBack));
 
   const toggle = (id: string, on: boolean) =>
     setBottles((prev) => {
@@ -93,7 +105,7 @@ function ReturnForm({ sale, onOpenChange }: Props) {
             .map((b) => b.id);
           return { sale_item_id: l.id, ...(ids.length > 0 && { bottle_ids: ids }), ...(packs(l) > 0 && { unscanned: packs(l) }) };
         }),
-      ...(excess > 0 && { money_back: moneyBackBody(moneyBack) }),
+      ...(askMoneyBack && { money_back: moneyBackBody(moneyBack) }),
     };
     void send.mutate(body, {
       onSuccess: () => {
@@ -102,7 +114,10 @@ function ReturnForm({ sale, onOpenChange }: Props) {
         onOpenChange(false);
       },
       // The server's own words (the account is inactive, the sale is cancelled, ...) say what to do next.
-      onError: (error) => setProblem(error.message),
+      onError: (error) => {
+        if (asksMoneyBack(error)) setAsked(true);
+        setProblem(error.message);
+      },
     });
   };
 
@@ -204,7 +219,7 @@ function ReturnForm({ sale, onOpenChange }: Props) {
         </p>
       </div>
 
-      {excess > 0 && <MoneyBackFields amount={excess} hasCustomer={!!sale.customer_id} value={moneyBack} onChange={setMoneyBack} />}
+      {askMoneyBack && <MoneyBackFields amount={excess} hasCustomer={!!sale.customer_id} value={moneyBack} onChange={setMoneyBack} />}
 
       {problem && <Alert title="Couldn't record the return">{problem}</Alert>}
       <DialogFooter>
