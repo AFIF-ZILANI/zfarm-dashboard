@@ -101,7 +101,7 @@ export function SaleDetailPage() {
 
   const toScan = sale.items.reduce((sum, l) => sum + Math.max(0, Number(l.quantity) - l.scanned), 0);
   const status = paymentStatus(sale.paid, sale.due);
-  const profit = saleProfit(sale.total, sale.items);
+  const { profit, hint: profitHint } = saleProfit(sale, sale.items);
 
   return (
     <div className="flex flex-col gap-6">
@@ -148,7 +148,7 @@ export function SaleDetailPage() {
           money={profit}
           icon={TrendingUp}
           tone={profit !== null && profit < 0 ? "critical" : undefined}
-          hint={profit === null ? "Cost not known for every line" : "Total less the cost of the stock"}
+          hint={profitHint}
         />
       </div>
 
