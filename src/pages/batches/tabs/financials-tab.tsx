@@ -84,6 +84,14 @@ export function FinancialsTab({ batch }: { batch: Batch }) {
             <Line label="Stock used" note="Feed, medicine and supplies used by this batch, at cost" amount={pnl.consumption_cost} sign={-1} />
             <Line label="Direct expenses" note="Labour and other bills booked to this batch" amount={pnl.direct_expenses} sign={-1} />
             <Line label="Depreciation share" note="Asset depreciation allocated to this batch" amount={pnl.depreciation_share} sign={-1} />
+            {pnl.statement.other_sales_cost > 0 && (
+              <Line
+                label="Cost of stock sold"
+                note="What the stock sold on other sales cost"
+                amount={String(pnl.statement.other_sales_cost)}
+                sign={-1}
+              />
+            )}
             <Line label="Profit" amount={pnl.profit} emphasis />
           </CardContent>
         </Card>

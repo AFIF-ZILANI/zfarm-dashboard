@@ -68,7 +68,7 @@ export type BatchPnl = {
 
 /** GET /analytics/finance/summary -- one period's figures. Costs count what was used (batch P&L rules). */
 export type CostLine = {
-  kind: "CHICKS" | "STOCK" | "EXPENSE" | "DEPRECIATION" | "STOCK_LOSS";
+  kind: "CHICKS" | "STOCK" | "EXPENSE" | "DEPRECIATION" | "STOCK_LOSS" | "STOCK_SOLD";
   code: string;
   label: string;
   amount: number;
@@ -148,6 +148,8 @@ export type BatchStatement = {
   revenue: { gross: number; discounts: number; other_sales: number; net: number };
   cost_lines: { section: StatementSection; label: string; amount: number }[];
   costs: number;
+  /** What the stock sold on other sales cost. Already taken off `contribution` and `net_profit`, but not in `costs` or `cost_lines`. */
+  other_sales_cost: number;
   /** what the batch earned before its share of farm-wide costs */
   contribution: number;
   shared_costs: { total: number; by_category: { label: string; amount: number }[] };

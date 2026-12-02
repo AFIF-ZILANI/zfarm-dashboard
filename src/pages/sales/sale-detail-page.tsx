@@ -1,7 +1,7 @@
 import { LoadError } from "@/components/shared/load-error";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, CreditCard, Receipt } from "lucide-react";
+import { ArrowLeft, CreditCard, Receipt, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,6 +13,7 @@ import { useGetData, useAllRows } from "@/lib/api";
 import { formatDate, formatTk } from "@/lib/utils";
 import { paymentStatus, type SaleDetail, type SoldBottle } from "@/pages/sales/types";
 import { SALE_KIND_LABEL } from "@/pages/sales/sale-kinds";
+import { NO_COST, saleProfit } from "@/pages/sales/sale-profit";
 import type { Customer } from "@/pages/customers/types";
 import { recordPaymentPath } from "@/pages/payments/payment-path";
 import { useFormatStock } from "@/pages/inventory/use-format-stock";
@@ -56,6 +57,12 @@ export function SaleDetailPage() {
       : []),
     { key: "unit_price", header: "Unit price", render: (l) => formatTk(l.unit_price), numeric: true },
     { key: "total", header: "Total", render: (l) => formatTk(l.total_price), numeric: true },
+    {
+      key: "cost",
+      header: "Cost",
+      render: (l) => (l.cost_total === null ? NO_COST : formatTk(l.cost_total)),
+      numeric: true,
+    },
   ];
   const bottleColumns: Column<SoldBottle>[] = [
     { key: "code", header: "Code", render: (b) => <span className="tabular-nums">…{b.id.slice(-7)}</span> },
@@ -94,6 +101,7 @@ export function SaleDetailPage() {
 
   const toScan = sale.items.reduce((sum, l) => sum + Math.max(0, Number(l.quantity) - l.scanned), 0);
   const status = paymentStatus(sale.paid, sale.due);
+  const { profit, hint: profitHint } = saleProfit(sale, sale.items);
 
   return (
     <div className="flex flex-col gap-6">
@@ -131,10 +139,17 @@ export function SaleDetailPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KPICard label="Total" money={sale.total} icon={Receipt} />
         <KPICard label="Paid" money={sale.paid} icon={Receipt} />
         <KPICard label="Due" money={sale.due} icon={Receipt} />
+        <KPICard
+          label="Gross profit"
+          money={profit}
+          icon={TrendingUp}
+          tone={profit !== null && profit < 0 ? "critical" : undefined}
+          hint={profitHint}
+        />
       </div>
 
       <Card>
