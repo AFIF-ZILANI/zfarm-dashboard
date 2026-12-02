@@ -13,6 +13,7 @@ import { InstrumentsTab } from "@/pages/payments/instruments-tab";
 export function FinancePage() {
   return (
     <SectionPage
+      base="/finance"
       title="Finance"
       sections={[
         { id: "overview", label: "Overview", content: <OverviewTab /> },

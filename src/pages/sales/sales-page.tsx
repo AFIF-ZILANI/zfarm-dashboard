@@ -4,11 +4,12 @@ import { RegularSalesTab } from "@/pages/sales/regular-sales-tab";
 import { BirdSalesTab } from "@/pages/sales/bird-sales-tab";
 import { IncomingTab } from "@/pages/sales/incoming-tab";
 
-// The section is in the URL (?tab=) so a refresh, a browser-back, and "Back to sales" from a detail
+// The section is in the path (/sales/birds) so a refresh, a browser-back, and "Back to sales" from a detail
 // page all return to where the user was.
 export function SalesPage() {
   return (
     <SectionPage
+      base="/sales"
       title="Sales"
       sections={[
         { id: "overview", label: "Overview", content: <OverviewTab /> },

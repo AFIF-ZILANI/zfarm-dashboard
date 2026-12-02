@@ -37,7 +37,7 @@ export function ProfitSplitTab() {
   const toDraw = n(data.owner.to_draw);
   const spendable = n(data.spendable_cash);
   const addAccount = (name: string) => (
-    <Link to="/finance?tab=accounts" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+    <Link to="/finance/accounts" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
       Add a {name} account
     </Link>
   );

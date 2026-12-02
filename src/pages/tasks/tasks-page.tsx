@@ -5,6 +5,7 @@ import { CatalogTab } from "@/pages/tasks/catalog-tab";
 export function TasksPage() {
   return (
     <SectionPage
+      base="/tasks"
       title="Tasks"
       sections={[
         {

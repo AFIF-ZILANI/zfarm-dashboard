@@ -196,7 +196,7 @@ export function AssetCreateDialog({
 
   const goToCodedUnits = () => {
     close(false);
-    void navigate("/inventory?tab=coded-units");
+    void navigate("/inventory/coded-units");
   };
 
   return (

@@ -89,7 +89,7 @@ export function SaleDetailPage() {
         what="this sale"
         error={error}
         onRetry={refetch}
-        back={{ label: "Back to sales", onClick: () => navigate("/sales?tab=regular") }}
+        back={{ label: "Back to sales", onClick: () => navigate("/sales/regular") }}
       />
     );
   }
@@ -100,7 +100,7 @@ export function SaleDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales?tab=regular")}>
+      <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales/regular")}>
         <ArrowLeft />
         Back to sales
       </Button>

@@ -55,7 +55,7 @@ export function FarmAccountSelect({ id, value, onChange, invalid, fund }: FarmAc
         accounts.length === 0 && (
           <p className="text-xs text-muted-foreground">
             No active farm account yet.{" "}
-            <Link to="/finance?tab=accounts" className="font-medium text-foreground underline underline-offset-2">
+            <Link to="/finance/accounts" className="font-medium text-foreground underline underline-offset-2">
               Add one under Farm accounts
             </Link>
           </p>

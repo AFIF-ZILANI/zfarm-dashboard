@@ -39,10 +39,10 @@ import { SettingsPage } from "@/pages/settings/settings-page";
 import { BonusesListPage } from "@/pages/bonuses/bonuses-list-page";
 import { BonusEventDetailPage } from "@/pages/bonuses/bonus-event-detail-page";
 
-/** /payments?tab=instruments → /finance?tab=accounts, anything else → the cash book. */
+/** /payments?tab=instruments → /finance/accounts, anything else → the cash book. */
 function PaymentsRedirect() {
   const [params] = useSearchParams();
-  return <Navigate to={`/finance?tab=${params.get("tab") === "instruments" ? "accounts" : "cash-book"}`} replace />;
+  return <Navigate to={`/finance/${params.get("tab") === "instruments" ? "accounts" : "cash-book"}`} replace />;
 }
 
 function App() {
@@ -60,7 +60,7 @@ function App() {
             <Route path="batches/:id/:section?" element={<BatchDetailPage />} />
             <Route path="houses" element={<HousesListPage />} />
             <Route path="houses/:id" element={<HouseDetailPage />} />
-            <Route path="inventory" element={<InventoryPage />} />
+            <Route path="inventory/:section?" element={<InventoryPage />} />
             <Route path="inventory/items/new" element={<ItemFormPage />} />
             <Route path="inventory/items/:id/edit" element={<ItemFormPage />} />
             <Route path="suppliers" element={<SuppliersListPage />} />
@@ -69,6 +69,10 @@ function App() {
             <Route path="customers/:id" element={<CustomerDetailPage />} />
             <Route path="doctors" element={<DoctorsListPage />} />
             <Route path="sales" element={<SalesPage />} />
+            {/* Static, not sales/:section -- that would swallow sales/:id. Keep in step with sales-page.tsx. */}
+            {["overview", "birds", "regular", "incoming"].map((id) => (
+              <Route key={id} path={`sales/${id}`} element={<SalesPage />} />
+            ))}
             <Route path="sales/new" element={<SaleCreatePage />} />
             <Route path="sales/:id" element={<SaleDetailPage />} />
             <Route path="sales/birds/new" element={<BirdSaleCreatePage />} />
@@ -79,9 +83,9 @@ function App() {
             <Route path="purchases/:id" element={<PurchaseDetailPage />} />
             {/* Payments moved into Finance: old links and bookmarks still land on the right tab. */}
             <Route path="payments" element={<PaymentsRedirect />} />
-            <Route path="finance" element={<FinancePage />} />
+            <Route path="finance/:section?" element={<FinancePage />} />
             <Route path="finance/payments/new" element={<RecordPaymentPage />} />
-            <Route path="tasks" element={<TasksPage />} />
+            <Route path="tasks/:section?" element={<TasksPage />} />
             <Route path="employees" element={<EmployeesListPage />} />
             <Route path="employees/new" element={<EmployeeFormPage />} />
             <Route path="employees/:id" element={<EmployeeDetailPage />} />

@@ -7,7 +7,7 @@ import { type UseThemeProps } from "next-themes";
 
 
 function NavGroup({ items }: { items: NavItem[] }) {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   // Clicking the open section folds its sub-navigation; leaving the section forgets the fold, so
   // coming back always opens it.
   const [folded, setFolded] = useState<string | null>(null);
@@ -56,14 +56,14 @@ function NavGroup({ items }: { items: NavItem[] }) {
               >
                 <div className="overflow-hidden">
                   <div className="mt-1.5 mb-4 ml-5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2">
-                    {children.map((child, i) => (
+                    {children.map((child) => (
                       <NavLink
                         key={child.to}
                         to={child.to}
                         end
                         className={cn(
                           "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors",
-                          childActive(child, i, pathname, search)
+                          childActive(child, pathname)
                             ? "bg-muted font-medium text-foreground"
                             : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                         )}

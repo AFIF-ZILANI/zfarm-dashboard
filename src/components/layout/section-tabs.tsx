@@ -9,7 +9,7 @@ import { childActive, useOperationalNav } from "@/components/layout/nav-active";
  * sidebar, so the two can't disagree. Hidden at lg and up, where the sidebar shows them.
  */
 export function SectionTabs() {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const items = [...useOperationalNav(), ...SYSTEM_NAV];
   const section = items.find((i) => i.children && (pathname === i.to || pathname.startsWith(`${i.to}/`)));
   // A batch's own pages only once a batch is open; /batches and /batches/new have none.
@@ -18,8 +18,8 @@ export function SectionTabs() {
   return (
     <nav aria-label={`${section.label} pages`} className="-mx-6 mb-5 overflow-x-auto border-b border-border px-6 lg:hidden">
       <div className="flex w-max gap-1">
-        {section.children.map((child, i) => {
-          const active = childActive(child, i, pathname, search);
+        {section.children.map((child) => {
+          const active = childActive(child, pathname);
           return (
             <NavLink
               key={child.to}

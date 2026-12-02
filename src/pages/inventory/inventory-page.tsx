@@ -17,6 +17,7 @@ export function InventoryPage() {
 
   return (
     <SectionPage
+      base="/inventory"
       title="Inventory"
       sections={[
         { id: "analytics", label: "Analytics", content: <InventoryAnalyticsTab /> },
@@ -24,7 +25,7 @@ export function InventoryPage() {
         {
           id: "items",
           label: "Item catalog",
-          content: <ItemCatalogTab onViewLowStock={() => navigate("/inventory?tab=low-stock")} />,
+          content: <ItemCatalogTab onViewLowStock={() => navigate("/inventory/low-stock")} />,
         },
         { id: "low-stock", label: "Low stock", content: <LowStockTab /> },
         { id: "consumption-log", label: "Consumption log", content: <ConsumptionLogTab /> },
