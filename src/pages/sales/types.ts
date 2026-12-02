@@ -78,6 +78,8 @@ export type SalePayment = {
   account: string | null;
   transaction_ref: string | null;
   note: string | null;
+  /** The give-back leg of a return kept as the customer's advance: the cash never left, so it isn't shown as money out. */
+  kept_as_advance: boolean;
 };
 
 /** One return on a sale. A cancel is a return of everything left, flagged `cancel`. */

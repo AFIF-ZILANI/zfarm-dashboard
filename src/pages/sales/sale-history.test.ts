@@ -58,3 +58,18 @@ test("a cancel reads as the cancel, not as one more return", () => {
   expect(events.map((e) => e.title)).toEqual(["Sale recorded", "Sale cancelled"]);
   expect(events[1]!.detail).toBe("Entered twice · 5 bag Feed");
 });
+
+test("a return kept as advance shows once, as the return: no money-given-back row", () => {
+  const s = sale({
+    payments: [
+      { id: "p1", date: "2026-12-01T00:00:00.000Z", amount: "900.00", direction: "INCOMING", account: "Cash", transaction_ref: null, note: null, kept_as_advance: false },
+      { id: "p2", date: "2026-12-05T00:00:00.000Z", amount: "180.00", direction: "OUTGOING", account: "Cash", transaction_ref: null, note: null, kept_as_advance: true },
+    ],
+    returns: [
+      { id: "r1", date: "2026-12-05T00:00:00.000Z", reason: "Came back", credit: "180.00", refund: "0.00", to_advance: "180.00", cancel: false, items: [{ sale_item_id: "L1", quantity: "1", credit: "180.00" }] },
+    ],
+  });
+  const events = saleHistory(s, { quantity: qty });
+  expect(events.map((e) => e.title)).toEqual(["Sale recorded", "Payment received", "Items returned"]);
+  expect(events[2]!.detail).toBe("Came back · 1 bag Feed · ৳180 kept as advance");
+});

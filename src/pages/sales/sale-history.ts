@@ -28,6 +28,8 @@ export function saleHistory(sale: SaleDetail, opts: { quantity: (line: Line, qua
     events.push({ key: "saved-paid", when: sale.sale_date, timed: false, rank: 1, title: "Paid when recorded", detail: null, amount: formatTk(sale.paid_amount) });
 
   for (const p of sale.payments) {
+    // Its return line already says "kept as advance"; showing the give-back too would say money left.
+    if (p.kept_as_advance) continue;
     const out = p.direction === "OUTGOING";
     events.push({
       key: p.id,
