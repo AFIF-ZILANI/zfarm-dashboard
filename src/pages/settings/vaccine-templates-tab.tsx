@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { HeartPulse, Pencil, Plus, Syringe, Trash2 } from "lucide-react";
+import { HeartPulse, Loader2, Pencil, Plus, Syringe, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -57,8 +57,11 @@ function TemplateDialog({ template, onOpenChange }: { template?: VaccineTemplate
   const patch = (key: string, change: Partial<DraftRow>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
 
-  const submit = () => {
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
     if (!name.trim()) return toast.error("Give the template a name");
+    if (rows.length === 0) return toast.error("Add at least one vaccine to the schedule");
     const entries: EntryBody[] = [];
     for (const r of rows) {
       const day = Number(r.day);
@@ -77,7 +80,7 @@ function TemplateDialog({ template, onOpenChange }: { template?: VaccineTemplate
         toast.success(template ? "Template saved" : "Template created");
         onOpenChange(false);
       },
-      onError: (error: Error) => toast.error(error.message),
+      onError: (error: Error) => toast.error("Couldn't save the template", { description: error.message }),
     };
     return template ? update.mutate(body, done) : create.mutate(body, done);
   };
@@ -85,59 +88,64 @@ function TemplateDialog({ template, onOpenChange }: { template?: VaccineTemplate
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{template ? "Edit template" : "New vaccine template"}</DialogTitle>
-          <DialogDescription>
-            What gets vaccinated on which batch day. No product here — the worker scans whichever vaccine
-            bottles they use. Batches copy these rows when the template is applied, so editing it later won't
-            change batches already running.
-          </DialogDescription>
-        </DialogHeader>
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <DialogHeader>
+            <DialogTitle>{template ? "Edit template" : "New vaccine template"}</DialogTitle>
+            <DialogDescription>
+              What gets vaccinated on which batch day. Workers scan whichever bottle they use, so no product is picked
+              here. Batches copy the rows when it's applied; later edits don't change running batches.
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="template-name">Name</Label>
-          <Input id="template-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Broiler standard" />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="hidden grid-cols-[4.5rem_1fr_11rem_2rem] gap-2 text-xs text-muted-foreground sm:grid">
-            <span>Day</span>
-            <span>Purpose</span>
-            <span>Method</span>
-            <span />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="template-name">Name</Label>
+            <Input id="template-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Broiler standard" />
           </div>
-          {rows.map((r) => (
-            <div key={r.key} className="grid grid-cols-2 gap-2 sm:grid-cols-[4.5rem_1fr_11rem_2rem]">
-              <NumericInput aria-label="Day" placeholder="Day" value={r.day} onChange={(e) => patch(r.key, { day: e.target.value })} />
-              <PurposeSelect value={r.purpose} fallbackLabel={r.purposeLabel} onChange={(purpose) => patch(r.key, { purpose })} />
-              <MethodSelect value={r.method} onChange={(method) => patch(r.key, { method })} />
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Remove row"
-                onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
-              >
-                <Trash2 />
-              </Button>
-            </div>
-          ))}
-          {purposes.length === 0 && (
-            <p className="text-xs text-muted-foreground">No vaccine purposes yet — add them below the templates list.</p>
-          )}
-          <Button variant="outline" size="sm" className="self-start" onClick={() => setRows((rs) => [...rs, blankRow()])}>
-            <Plus />
-            Add row
-          </Button>
-        </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={submit} disabled={saving}>
-            {template ? "Save" : "Create template"}
-          </Button>
-        </DialogFooter>
+          <div className="flex flex-col gap-2">
+            <div className="hidden grid-cols-[4.5rem_1fr_11rem_2rem] gap-2 text-xs text-muted-foreground sm:grid">
+              <span>Day</span>
+              <span>Purpose</span>
+              <span>Method</span>
+              <span />
+            </div>
+            {rows.map((r) => (
+              <div key={r.key} className="grid grid-cols-2 gap-2 sm:grid-cols-[4.5rem_1fr_11rem_2rem]">
+                <NumericInput aria-label="Day" placeholder="Day" value={r.day} onChange={(e) => patch(r.key, { day: e.target.value })} />
+                <PurposeSelect value={r.purpose} fallbackLabel={r.purposeLabel} onChange={(purpose) => patch(r.key, { purpose })} />
+                <MethodSelect value={r.method} onChange={(method) => patch(r.key, { method })} />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Remove row"
+                  className="text-muted-foreground hover:text-destructive"
+                  disabled={rows.length === 1}
+                  onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            ))}
+            {purposes.length === 0 && (
+              <p className="text-xs text-muted-foreground">No vaccine purposes yet — add them below the templates list.</p>
+            )}
+            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setRows((rs) => [...rs, blankRow()])}>
+              <Plus />
+              Add row
+            </Button>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving && <Loader2 className="animate-spin" />}
+              {saving ? "Saving…" : template ? "Save" : "Create template"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
@@ -157,7 +165,7 @@ export function VaccineTemplatesTab() {
       header: "Name",
       render: (t) => (
         <div className="flex flex-col">
-          <span className="font-medium">{t.name}</span>
+          <span className={t.is_active ? "font-medium" : "text-muted-foreground"}>{t.name}</span>
           <span className="text-xs text-muted-foreground">
             {t.entries.length} {t.entries.length === 1 ? "vaccine" : "vaccines"}
           </span>
@@ -192,7 +200,7 @@ export function VaccineTemplatesTab() {
     },
     {
       key: "actions",
-      header: "Actions",
+      header: "",
       className: "text-right",
       render: (t) => (
         <div className="flex justify-end gap-1">
@@ -200,13 +208,17 @@ export function VaccineTemplatesTab() {
             <Pencil />
           </Button>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
+            className="text-muted-foreground"
             disabled={setActive.isPending && setActive.variables?.id === t.id}
             onClick={() =>
               setActive.mutate(
                 { id: t.id, is_active: !t.is_active },
-                { onError: (error) => toast.error(error.message) }
+                {
+                  onSuccess: () => toast.success(t.is_active ? `${t.name} archived` : `${t.name} restored`),
+                  onError: (error) => toast.error(`Couldn't update ${t.name}`, { description: error.message }),
+                }
               )
             }
           >
@@ -220,21 +232,22 @@ export function VaccineTemplatesTab() {
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Syringe className="size-4" />
-            Templates
-          </CardTitle>
-          <Button size="sm" onClick={() => setEditing("new")}>
-            <Plus />
-            New template
-          </Button>
+        <CardHeader>
+          <CardTitle>Schedules</CardTitle>
+          <CardDescription>Build a timeline once, then apply it to each new batch.</CardDescription>
+          <CardAction>
+            <Button size="sm" onClick={() => setEditing("new")}>
+              <Plus />
+              New template
+            </Button>
+          </CardAction>
         </CardHeader>
         <CardContent>
           <DataTable
             columns={columns}
             rows={data ?? []}
             rowKey={(t) => t.id}
+            exportable={false}
             isLoading={isLoading}
             error={listError}
             onRetry={refetchList}
@@ -242,7 +255,7 @@ export function VaccineTemplatesTab() {
             empty={{
               icon: Syringe,
               title: "No vaccine templates yet",
-              description: "Build a timeline once, then apply it to every new batch.",
+              description: "List each vaccine your batches get and the day it is due.",
               action: { label: "New template", onClick: () => setEditing("new") },
             }}
           />

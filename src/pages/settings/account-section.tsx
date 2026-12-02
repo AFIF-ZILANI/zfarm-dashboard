@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
-import { LogOut, ShieldAlert } from "lucide-react";
+import { Loader2, LogOut, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -84,10 +84,7 @@ export function AccountSection() {
           <ProfileCard account={account} />
           <PasswordCard changedAt={account.password_changed_at} />
         </div>
-        <div className="flex flex-col gap-6">
-          <DetailsCard account={account} />
-          <SessionCard />
-        </div>
+        <DetailsCard account={account} />
       </div>
       <DangerZone />
     </div>
@@ -95,6 +92,7 @@ export function AccountSection() {
 }
 
 function IdentityCard({ account }: { account: Account }) {
+  const { logout } = useAuth();
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center gap-4">
@@ -105,9 +103,12 @@ function IdentityCard({ account }: { account: Account }) {
           <h3 className="truncate text-lg font-semibold tracking-tight">{account.name}</h3>
           <p className="truncate text-sm text-muted-foreground">{account.email ?? "No email on file"}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <StatusBadge tone="info" label={humanizeEnum(account.role)} />
           <StatusBadge tone={account.is_active ? "success" : "neutral"} label={account.is_active ? "Active" : "Inactive"} />
+          <Button variant="outline" size="sm" className="ml-2" onClick={() => void logout()}>
+            <LogOut /> Log out
+          </Button>
         </div>
       </CardContent>
     </Card>
@@ -162,12 +163,12 @@ function ProfileCard({ account }: { account: Account }) {
 
   return (
     <Card>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-(--card-spacing)">
         <CardHeader>
           <CardTitle>Profile</CardTitle>
           <CardDescription>How you appear across the dashboard and in the audit log.</CardDescription>
         </CardHeader>
-        <CardContent className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="acc_name">Full name</Label>
             <Input id="acc_name" {...register("name")} aria-invalid={!!errors.name} />
@@ -195,11 +196,14 @@ function ProfileCard({ account }: { account: Account }) {
           </div>
           {errors.root && <Alert className="sm:col-span-2" title="Profile not saved">{errors.root.message}</Alert>}
         </CardContent>
-        <CardFooter className="mt-4 justify-end gap-2 border-t pt-4">
-          <Button type="button" variant="ghost" disabled={!isDirty || isSubmitting} onClick={() => reset(values)}>
-            Discard
-          </Button>
-          <Button type="submit" disabled={!isDirty || isSubmitting}>
+        <CardFooter className="justify-end gap-2">
+          {isDirty && (
+            <Button type="button" variant="ghost" size="sm" disabled={isSubmitting} onClick={() => reset(values)}>
+              Discard
+            </Button>
+          )}
+          <Button type="submit" size="sm" disabled={!isDirty || isSubmitting}>
+            {isSubmitting && <Loader2 className="animate-spin" />}
             {isSubmitting ? "Saving…" : "Save changes"}
           </Button>
         </CardFooter>
@@ -243,14 +247,15 @@ function PasswordCard({ changedAt }: { changedAt: string | null }) {
 
   return (
     <Card>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-(--card-spacing)">
         <CardHeader>
           <CardTitle>Password</CardTitle>
           <CardDescription>
-            Last changed {ago(changedAt).toLowerCase()}. Changing it signs you out on every other device.
+            {changedAt ? `Last changed ${ago(changedAt).toLowerCase()}. ` : ""}Changing it signs you out on every other
+            device.
           </CardDescription>
         </CardHeader>
-        <CardContent className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="acc_current">Current password</Label>
             <Input id="acc_current" type="password" autoComplete="current-password" {...register("current_password")} aria-invalid={!!errors.current_password} />
@@ -268,8 +273,9 @@ function PasswordCard({ changedAt }: { changedAt: string | null }) {
           </div>
           {errors.root && <Alert className="sm:col-span-3" title="Password not changed">{errors.root.message}</Alert>}
         </CardContent>
-        <CardFooter className="mt-4 justify-end border-t pt-4">
-          <Button type="submit" disabled={isSubmitting}>
+        <CardFooter className="justify-end">
+          <Button type="submit" size="sm" disabled={isSubmitting}>
+            {isSubmitting && <Loader2 className="animate-spin" />}
             {isSubmitting ? "Updating…" : "Update password"}
           </Button>
         </CardFooter>
@@ -280,35 +286,16 @@ function PasswordCard({ changedAt }: { changedAt: string | null }) {
 
 function DetailsCard({ account }: { account: Account }) {
   return (
-    <Card>
+    <Card className="self-start">
       <CardHeader>
         <CardTitle>Account details</CardTitle>
       </CardHeader>
       <CardContent>
         <dl className="divide-y">
-          <Row label="Role">{humanizeEnum(account.role)}</Row>
-          <Row label="Status">{account.is_active ? "Active" : "Inactive"}</Row>
           <Row label="Member since">{formatDate(account.created_at)}</Row>
           {account.admin_since && <Row label="Admin since">{formatDate(account.admin_since)}</Row>}
           <Row label="Password changed">{ago(account.password_changed_at)}</Row>
         </dl>
-      </CardContent>
-    </Card>
-  );
-}
-
-function SessionCard() {
-  const { logout } = useAuth();
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Session</CardTitle>
-        <CardDescription>Sign out of this browser.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Button variant="outline" className="w-full" onClick={() => void logout()}>
-          <LogOut className="size-4" /> Log out
-        </Button>
       </CardContent>
     </Card>
   );
@@ -343,10 +330,10 @@ function DangerZone() {
   };
 
   return (
-    <Card className="border-destructive/40">
+    <Card className="ring-destructive/30">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-destructive">
-          <ShieldAlert className="size-4" /> Danger zone
+          <ShieldAlert className="size-4" aria-hidden /> Danger zone
         </CardTitle>
         <CardDescription>Actions here lock you out of the dashboard.</CardDescription>
       </CardHeader>
@@ -365,31 +352,40 @@ function DangerZone() {
 
       <Dialog open={open} onOpenChange={close}>
         <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Deactivate your account?</DialogTitle>
-            <DialogDescription>Enter your password to confirm. You will be signed out right away.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="deact_password">Password</Label>
-            <Input
-              id="deact_password"
-              type="password"
-              autoComplete="current-password"
-              autoFocus
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={!!error}
-            />
-            {error && <p className="text-xs text-destructive">{error}</p>}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => close(false)} disabled={busy}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={() => void deactivate()} disabled={!password || busy}>
-              {busy ? "Deactivating…" : "Deactivate"}
-            </Button>
-          </DialogFooter>
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (password && !busy) void deactivate();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>Deactivate your account?</DialogTitle>
+              <DialogDescription>Enter your password to confirm. You will be signed out right away.</DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="deact_password">Password</Label>
+              <Input
+                id="deact_password"
+                type="password"
+                autoComplete="current-password"
+                autoFocus
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={!!error}
+              />
+              {error && <p className="text-xs text-destructive">{error}</p>}
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => close(false)} disabled={busy}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="destructive" disabled={!password || busy}>
+                {busy && <Loader2 className="animate-spin" />}
+                {busy ? "Deactivating…" : "Deactivate"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </Card>
