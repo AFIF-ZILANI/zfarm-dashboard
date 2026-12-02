@@ -32,7 +32,8 @@ const SECTION_LABEL: Record<StatementSection, string> = {
 };
 const STATUS_TONE = { RUNNING: "info", SOLD: "success", CLOSED: "neutral" } as const;
 
-const totalCost = (s: BatchStatement) => s.costs + s.shared_costs.total;
+/** Everything taken off revenue to reach net profit: batch costs, the stock sold on other sales, and the farm-wide share. */
+const totalCost = (s: BatchStatement) => s.costs + s.other_sales_cost + s.shared_costs.total;
 const pct = (v: number | null) => (v === null ? "—" : `${(v * 100).toFixed(1)}%`);
 const signed = (v: number) => (v < 0 ? `−${formatTk(-v)}` : formatTk(v));
 const maybe = (v: number | null) => (v === null ? "—" : signed(v));
@@ -403,7 +404,11 @@ function Statement({ s, statements, onSelect }: { s: BatchStatement; statements:
     const lines = s.cost_lines.filter((l) => l.section === sec);
     return { sec, lines, total: lines.reduce((a, l) => a + l.amount, 0) };
   }).filter((x) => x.lines.length > 0);
-  const spend = [...sections.map((x) => ({ label: SECTION_LABEL[x.sec], amount: x.total })), { label: "Farm-wide share", amount: s.shared_costs.total }]
+  const spend = [
+    ...sections.map((x) => ({ label: SECTION_LABEL[x.sec], amount: x.total })),
+    { label: "Cost of stock sold", amount: s.other_sales_cost },
+    { label: "Farm-wide share", amount: s.shared_costs.total },
+  ]
     .filter((x) => x.amount > 0)
     .sort((a, b) => b.amount - a.amount);
   const snap = s.snapshot.current;
@@ -534,6 +539,14 @@ function Statement({ s, statements, onSelect }: { s: BatchStatement; statements:
                   );
                 })}
                 <Row label="Total batch costs" amount={-s.costs} share={ofRevenue(s.costs)} subtotal />
+                {s.other_sales_cost > 0 && (
+                  <Row
+                    label="Cost of stock sold"
+                    hint="What the stock sold on other sales cost (litter is free)"
+                    amount={-s.other_sales_cost}
+                    share={ofRevenue(s.other_sales_cost)}
+                  />
+                )}
                 <Row
                   label="Contribution"
                   hint="What the batch earned before farm-wide costs"

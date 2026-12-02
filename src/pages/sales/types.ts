@@ -18,6 +18,8 @@ export type SaleItemLine = {
   discount_value: string | null;
   /** net of this line's own discount */
   total_price: string;
+  /** What the stock on this line cost. null = unknown (never bought), shown as a dash, never as 0. A QR line grows as bottles are scanned. */
+  cost_total: string | null;
   item: { id: string; name: string; category: string; unit: string };
 };
 
@@ -115,6 +117,9 @@ export function paymentStatus(paid: string, due: string): PaymentStatusInfo {
 /** Whole-set totals from GET /sales/summary -- the KPI row can't sum these
  * client-side, the list endpoint's limit is capped at 100. */
 export type SalesSummary = { count: number; total_revenue: string; total_due: string };
+
+/** GET /sales/summary. gross_profit = revenue of the fully costed sales less cost_known; cost_unknown_count sales are left out of it. */
+export type RegularSalesSummary = SalesSummary & { cost_known: string; gross_profit: string; cost_unknown_count: number };
 
 /** GET /bird-sales/summary. total_birds is here for the same reason. */
 export type BirdSalesSummary = SalesSummary & { total_birds: number };

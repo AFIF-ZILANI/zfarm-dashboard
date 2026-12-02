@@ -2,7 +2,7 @@ import { useUrlState } from "@/lib/use-url-state";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
 import { useNavigate } from "react-router";
-import { CreditCard, Plus, Receipt, Wallet } from "lucide-react";
+import { CreditCard, Plus, Receipt, TrendingUp, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,7 +12,8 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useGetData, type Paginated, useAllRows } from "@/lib/api";
 import { formatDate, formatTk, humanizeEnum } from "@/lib/utils";
-import { paymentStatus, type Sale, type SaleKind, type SalesSummary } from "@/pages/sales/types";
+import { paymentStatus, type RegularSalesSummary, type Sale, type SaleKind } from "@/pages/sales/types";
+import { costUnknownHint } from "@/pages/sales/sale-profit";
 import { SALE_KIND_LABEL, scanLabel } from "@/pages/sales/sale-kinds";
 import type { Customer } from "@/pages/customers/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
@@ -53,7 +54,7 @@ export function RegularSalesTab() {
     data: summary,
     isLoading: summaryLoading,
     isError: summaryError,
-  } = useGetData<SalesSummary>("/sales/summary", ["sales", "summary"]);
+  } = useGetData<RegularSalesSummary>("/sales/summary", ["sales", "summary"]);
 
   // Sale's own `customer` relation has no name (see types.ts) — look it up separately.
   const { data: customers } = useAllRows<Customer>("/customers");
@@ -145,7 +146,7 @@ export function RegularSalesTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KPICard
           label="Total sales"
           value={summary?.count ?? 0}
@@ -157,6 +158,15 @@ export function RegularSalesTab() {
           label="Total revenue"
           money={summary?.total_revenue ?? 0}
           icon={Wallet}
+          isLoading={summaryLoading}
+          isError={summaryError}
+        />
+        <KPICard
+          label="Gross profit"
+          money={summary?.gross_profit}
+          icon={TrendingUp}
+          tone={Number(summary?.gross_profit) < 0 ? "critical" : undefined}
+          hint={costUnknownHint(summary?.cost_unknown_count ?? 0)}
           isLoading={summaryLoading}
           isError={summaryError}
         />
