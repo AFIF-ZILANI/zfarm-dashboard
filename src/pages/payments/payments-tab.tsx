@@ -15,7 +15,7 @@ import type { Sale, BirdSale } from "@/pages/sales/types";
 import type { Supplier } from "@/pages/suppliers/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
 import { KIND_LABEL, type Payment, type PaymentInstrument } from "@/pages/payments/types";
-import { accountsOf, flowOf, groupSupplierPayments, kindOf, signOf, totals } from "@/pages/payments/movements";
+import { accountsOf, flowOf, groupPayments, kindOf, signOf, totals } from "@/pages/payments/movements";
 import { recordPaymentPath } from "@/pages/payments/payment-path";
 
 type Flow = "ALL" | "IN" | "OUT" | "MOVED";
@@ -44,7 +44,7 @@ export function PaymentsTab() {
 
   // Payment.ref_id is a polymorphic reference (see types.ts): who the money was with and which bill, from
   // whichever list has that record -- plus the bill's own page, which a row click opens.
-  type Row = ReturnType<typeof groupSupplierPayments>[number];
+  type Row = ReturnType<typeof groupPayments>[number];
   const describe = (p: Row): { party: string; what: string; href?: string } => {
     if (p.supplier_payment_id) {
       // A part on the old balance or an advance carries the supplier's id; one on a bill, the bill's.
@@ -53,6 +53,16 @@ export function PaymentsTab() {
       const id = own?.ref_id ?? bill?.supplier_id;
       const bills = p.parts.filter((x) => x.ref_type === "PURCHASE").length;
       return { party: supplierName(id) ?? "Supplier", what: bills > 1 ? `${bills} bills` : kindOf(p), href: id ? `/suppliers/${id}` : undefined };
+    }
+    if (p.customer_payment_id) {
+      // One amount received from (or given back to) a customer: it opens the customer, whatever it was spread over.
+      const id = p.customer_id;
+      const bills = p.parts.filter((x) => x.ref_type === "SALE" || x.ref_type === "BIRD_SALE").length;
+      return { party: id ? customerName(id) : "Customer", what: bills > 1 ? `${bills} bills` : kindOf(p), href: id ? `/customers/${id}` : undefined };
+    }
+    if (p.ref_type === "SALE_REFUND") {
+      const sale = sales?.results.find((x) => x.id === p.ref_id);
+      return { party: sale ? customerName(sale.customer_id) : "Buyer", what: sale ? `Sale · ${formatDate(sale.sale_date)}` : "Sale", href: `/sales/${p.ref_id}` };
     }
     if (p.ref_type === "PURCHASE") {
       const bill = purchases?.results.find((x) => x.id === p.ref_id);
@@ -80,7 +90,7 @@ export function PaymentsTab() {
     return { party: KIND_LABEL[p.ref_type] ?? "Payment", what: p.note ?? "" };
   };
 
-  const all = groupSupplierPayments(data?.results ?? []);
+  const all = groupPayments(data?.results ?? []);
   const rows = all.filter(
     (p) => (flow === "ALL" || flowOf(p) === flow) && (account === "ALL" || p.from_instrument_id === account || p.to_instrument_id === account),
   );
@@ -126,7 +136,7 @@ export function PaymentsTab() {
       header: "Ref / note",
       render: (p) => {
         // A payment with no bill already shows its note under "With".
-        const onBill = !!p.supplier_payment_id || ["PURCHASE", "SALE", "BIRD_SALE", "EXPENSE"].includes(p.ref_type);
+        const onBill = !!p.supplier_payment_id || !!p.customer_payment_id || ["PURCHASE", "SALE", "BIRD_SALE", "EXPENSE", "SALE_REFUND"].includes(p.ref_type);
         const text = [p.transaction_ref, onBill ? p.note : null].filter(Boolean).join(" · ");
         return text ? (
           <span className="block max-w-[22ch] truncate text-muted-foreground" title={text}>

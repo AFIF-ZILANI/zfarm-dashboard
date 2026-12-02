@@ -24,15 +24,19 @@ export function totals(payments: Move[]) {
 /** What a cash book line is called. */
 export function kindOf(p: Payment & { parts: Payment[] }): string {
   if (p.ref_type === "SUPPLIER_ADVANCE" && p.direction === "INCOMING") return "Supplier refund";
-  return p.parts.length > 1 ? "Supplier payment" : KIND_LABEL[p.ref_type];
+  if (p.ref_type === "CUSTOMER_ADVANCE" && p.direction === "OUTGOING") return "Advance given back";
+  if (p.parts.length > 1) return p.customer_payment_id ? "Customer payment" : "Supplier payment";
+  return KIND_LABEL[p.ref_type];
 }
 
-/** Rows with the parts of one supplier payment joined into one line: what was handed over, as the bank shows it. */
-export function groupSupplierPayments(rows: Payment[]): (Payment & { parts: Payment[] })[] {
+/** Rows with the parts of one supplier or customer payment joined into one line: what was handed over or received,
+ * as the bank shows it. */
+export function groupPayments(rows: Payment[]): (Payment & { parts: Payment[] })[] {
   const out: (Payment & { parts: Payment[] })[] = [];
   const at = new Map<string, number>();
   for (const p of rows) {
-    const group = p.supplier_payment_id;
+    // Supplier and customer payment ids are both uuids, so one map can't confuse them.
+    const group = p.supplier_payment_id ?? p.customer_payment_id ?? null;
     const i = group === null ? undefined : at.get(group);
     if (i === undefined) {
       if (group !== null) at.set(group, out.length);

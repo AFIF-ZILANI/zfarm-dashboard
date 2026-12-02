@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NumericInput } from "@/components/utils/NumaricInput";
 import { usePostData } from "@/lib/api";
+import { useClientKey } from "@/lib/use-client-key";
 import { farmToday } from "@/lib/farm-day";
 import { formatDate, formatTk, toCents } from "@/lib/utils";
 import { useFormatStock } from "@/pages/inventory/use-format-stock";
@@ -52,6 +53,9 @@ function ReturnForm({ sale, onOpenChange }: Props) {
   const unitLabel = useUnitLabel();
   const refresh = useRefreshAfterReturn();
   const send = usePostData<unknown, Record<string, unknown>>(`/sales/${sale.id}/returns`, ["sales"]);
+  // ReturnForm mounts only while the dialog is open, so each opening is one attempt: a failed save retries with the
+  // same key, and nothing renews it -- the next opening gets a fresh one.
+  const clientKey = useClientKey();
 
   const [qty, setQty] = useState<Record<string, string>>({}); // bought / farm-made lines: how much came back
   const [unscanned, setUnscanned] = useState<Record<string, string>>({}); // QR lines: packs not yet scanned to drop
@@ -94,6 +98,7 @@ function ReturnForm({ sale, onOpenChange }: Props) {
   const save = () => {
     setProblem(null);
     const body = {
+      client_key: clientKey.key,
       return_date: date,
       reason: reason.trim(),
       lines: lines

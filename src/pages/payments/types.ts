@@ -11,8 +11,17 @@ export const NO_BILL_KINDS = ["OWNER_CAPITAL", "OWNER_DRAW", "OTHER_IN", "OTHER_
 export type NoBillKind = (typeof NO_BILL_KINDS)[number];
 /** What a payment can be recorded as from the Record payment dialog. */
 export type PaymentKind = PaymentRefType | NoBillKind;
-/** Every kind a stored row can carry: PAYROLL comes from payouts, LOAN from the Loans tab, SUPPLIER_* from Pay supplier. */
-export type StoredPaymentKind = PaymentKind | "PAYROLL" | "LOAN" | "SUPPLIER_OPENING" | "SUPPLIER_ADVANCE";
+/** Every kind a stored row can carry: PAYROLL comes from payouts, LOAN from the Loans tab, SUPPLIER_* from Pay supplier,
+ * CUSTOMER_* from a customer's payment screen, SALE_REFUND from a sale return. */
+export type StoredPaymentKind =
+  | PaymentKind
+  | "PAYROLL"
+  | "LOAN"
+  | "SUPPLIER_OPENING"
+  | "SUPPLIER_ADVANCE"
+  | "CUSTOMER_OPENING"
+  | "CUSTOMER_ADVANCE"
+  | "SALE_REFUND";
 
 export const KIND_LABEL: Record<StoredPaymentKind, string> = {
   SALE: "Sale",
@@ -29,6 +38,9 @@ export const KIND_LABEL: Record<StoredPaymentKind, string> = {
   TAX_PAID: "Tax paid",
   SUPPLIER_OPENING: "Supplier old balance",
   SUPPLIER_ADVANCE: "Supplier advance",
+  CUSTOMER_OPENING: "Customer old balance",
+  CUSTOMER_ADVANCE: "Customer advance",
+  SALE_REFUND: "Sale refund",
 };
 
 export const PAYMENT_METHODS = ["CASH", "BANK_TRANSFER", "MFS"] as const;
@@ -55,6 +67,10 @@ export type Payment = {
   note: string | null;
   /** The one amount handed to a supplier that this row is part of. */
   supplier_payment_id: string | null;
+  /** The one amount received from (or given back to) a customer that this row is part of. */
+  customer_payment_id: string | null;
+  /** That customer, set with customer_payment_id. */
+  customer_id: string | null;
   /** Set on a transfer that carries out a profit split. */
   split_move: SplitMove | null;
   created_at: string;
