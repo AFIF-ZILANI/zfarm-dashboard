@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useSearchParams } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { RequireAdminReady, RequireAuth } from "@/components/auth/route-guards";
 import { LoginPage } from "@/pages/auth/login-page";
@@ -39,12 +39,6 @@ import { SettingsPage } from "@/pages/settings/settings-page";
 import { BonusesListPage } from "@/pages/bonuses/bonuses-list-page";
 import { BonusEventDetailPage } from "@/pages/bonuses/bonus-event-detail-page";
 
-/** /payments?tab=instruments → /finance/accounts, anything else → the cash book. */
-function PaymentsRedirect() {
-  const [params] = useSearchParams();
-  return <Navigate to={`/finance/${params.get("tab") === "instruments" ? "accounts" : "cash-book"}`} replace />;
-}
-
 function App() {
   return (
     <Routes>
@@ -81,8 +75,6 @@ function App() {
             <Route path="purchases/new" element={<PurchaseCreatePage />} />
             <Route path="purchases/low-stock" element={<LowStockPurchasePage />} />
             <Route path="purchases/:id" element={<PurchaseDetailPage />} />
-            {/* Payments moved into Finance: old links and bookmarks still land on the right tab. */}
-            <Route path="payments" element={<PaymentsRedirect />} />
             <Route path="finance/:section?" element={<FinancePage />} />
             <Route path="finance/payments/new" element={<RecordPaymentPage />} />
             <Route path="tasks/:section?" element={<TasksPage />} />
