@@ -125,7 +125,7 @@ export function CustomerDetailPage() {
         </CardContent>
       </Card>
 
-      <div className={`grid grid-cols-2 gap-4 ${advance > 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+      <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${advance > 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
         <KPICard label="Sales" value={salesCount} icon={Receipt} isLoading={!statement && !statementError} isError={statementError} />
         <KPICard label="Total sold" money={statement?.sold ?? 0} icon={Receipt} isLoading={!statement && !statementError} isError={statementError} />
         <KPICard label="Outstanding receivable" money={owed} icon={Banknote} isLoading={!dues && !duesError} isError={duesError} />
