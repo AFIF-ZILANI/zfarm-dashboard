@@ -64,7 +64,7 @@ export function BirdSaleDetailPage() {
         what="this bird sale"
         error={error}
         onRetry={refetch}
-        back={{ label: "Back to sales", onClick: () => navigate("/sales?tab=birds") }}
+        back={{ label: "Back to sales", onClick: () => navigate("/sales/birds") }}
       />
     );
   }
@@ -74,7 +74,7 @@ export function BirdSaleDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales?tab=birds")}>
+      <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales/birds")}>
         <ArrowLeft />
         Back to sales
       </Button>

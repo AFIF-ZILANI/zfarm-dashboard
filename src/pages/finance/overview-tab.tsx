@@ -222,7 +222,7 @@ export function OverviewTab() {
           description="Unpaid purchases and expenses, by how long they've been open"
           side={owed.data?.payables}
           isLoading={owed.isLoading}
-          link={(id) => (id.startsWith("expense:") ? "/finance?tab=expenses" : id === "no-supplier" ? "/purchases" : `/suppliers/${id}`)}
+          link={(id) => (id.startsWith("expense:") ? "/finance/expenses" : id === "no-supplier" ? "/purchases" : `/suppliers/${id}`)}
           emptyText="Nothing is owed to suppliers or for expenses."
         />
       </div>
@@ -265,7 +265,7 @@ function AccountsCard() {
         {isLoading ? (
           <Skeleton className="h-28 w-full" />
         ) : accounts.length === 0 ? (
-          <EmptyState icon={Landmark} title="No farm accounts yet" action={{ label: "Add an account", onClick: () => navigate("/finance?tab=accounts") }} />
+          <EmptyState icon={Landmark} title="No farm accounts yet" action={{ label: "Add an account", onClick: () => navigate("/finance/accounts") }} />
         ) : (
           <ul className="flex flex-col divide-y">
             {operating.map(row)}
@@ -276,7 +276,7 @@ function AccountsCard() {
             {funds.map(row)}
           </ul>
         )}
-        <Link to="/finance?tab=accounts" className="mt-3 inline-block text-xs font-medium text-primary underline-offset-4 hover:underline">
+        <Link to="/finance/accounts" className="mt-3 inline-block text-xs font-medium text-primary underline-offset-4 hover:underline">
           Manage accounts
         </Link>
       </CardContent>
@@ -395,9 +395,9 @@ const refHref = (p: Payment) =>
       : p.ref_type === "PURCHASE"
         ? `/purchases/${p.ref_id}`
         : p.ref_type === "EXPENSE"
-          ? "/finance?tab=expenses"
+          ? "/finance/expenses"
           : p.ref_type === "LOAN"
-            ? `/finance?tab=loans&loan=${p.ref_id}`
+            ? `/finance/loans?loan=${p.ref_id}`
             : p.ref_type === "SUPPLIER_OPENING" || p.ref_type === "SUPPLIER_ADVANCE"
               ? `/suppliers/${p.ref_id}`
               : null;
@@ -414,7 +414,7 @@ function RecentMovementsCard() {
           <CardTitle className="text-base">Recent money movements</CardTitle>
           <CardDescription>The last 10 payments in and out</CardDescription>
         </div>
-        <Link to="/finance?tab=cash-book" className="text-xs font-medium text-primary underline-offset-4 hover:underline">
+        <Link to="/finance/cash-book" className="text-xs font-medium text-primary underline-offset-4 hover:underline">
           All payments
         </Link>
       </CardHeader>

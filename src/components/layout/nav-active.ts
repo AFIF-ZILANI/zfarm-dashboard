@@ -1,13 +1,9 @@
 import { matchPath, useLocation } from "react-router";
 import { batchNavChildren, OPERATIONAL_NAV, type NavChild, type NavItem } from "@/components/layout/nav-config";
 
-/** Path children match on the path; ?tab= children on the tab param, the first one being the default. */
-export function childActive(child: NavChild, index: number, pathname: string, search: string) {
-  const [path, query] = child.to.split("?");
-  if (pathname !== path) return false;
-  if (!query) return true;
-  const current = new URLSearchParams(search).get("tab");
-  return current ? current === new URLSearchParams(query).get("tab") : index === 0;
+/** A sub-page link is current on exactly its own path. */
+export function childActive(child: NavChild, pathname: string) {
+  return pathname === child.to;
 }
 
 /** Inside a batch, Batches gets that batch's pages as sub-navigation. */

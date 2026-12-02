@@ -272,7 +272,7 @@ export function SaleCreatePage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales?tab=regular")}>
+        <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales/regular")}>
           <ArrowLeft />
           Back to sales
         </Button>
@@ -629,7 +629,7 @@ export function SaleCreatePage() {
         </fieldset>
 
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" disabled={saving} onClick={() => navigate("/sales?tab=regular")}>
+          <Button type="button" variant="outline" disabled={saving} onClick={() => navigate("/sales/regular")}>
             Cancel
           </Button>
           <Button type="submit" disabled={disabled || saving}>

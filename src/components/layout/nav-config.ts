@@ -53,10 +53,10 @@ import {
 export type NavChild = { to: string; label: string; icon: LucideIcon };
 export type NavItem = { to: string; label: string; icon: LucideIcon; children?: NavChild[] };
 
-// A section's pages are the sidebar's sub-navigation (no in-page tab row). Query-based children
-// (?tab=) keep every existing detail route and "Back to ..." link working; first child is the default.
+// A section's pages are the sidebar's sub-navigation (no in-page tab row), each on its own path:
+// /finance/pnl, /inventory/items. The bare section path goes to the first one (SectionPage).
 const tab = (base: string, id: string, label: string, icon: LucideIcon): NavChild => ({
-  to: `${base}?tab=${id}`,
+  to: `${base}/${id}`,
   label,
   icon,
 });

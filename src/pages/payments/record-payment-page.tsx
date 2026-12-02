@@ -258,7 +258,7 @@ export function RecordPaymentPage() {
   usePageTitle(title);
   const { blocker, allowLeave } = useUnsavedGuard(isDirty && !isSubmitting);
   // Back to wherever it was opened from; the Cash book if the page was opened directly.
-  const goBack = () => (location.key !== "default" ? navigate(-1) : navigate("/finance?tab=cash-book"));
+  const goBack = () => (location.key !== "default" ? navigate(-1) : navigate("/finance/cash-book"));
 
   const chooseKind = (k: PaymentKind) => {
     setValue("ref_type", k as FormInput["ref_type"], { shouldDirty: true });

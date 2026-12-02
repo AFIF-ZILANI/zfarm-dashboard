@@ -86,7 +86,7 @@ function MonthCard({ m }: { m: SharedMonth }) {
                 return (
                   <tr key={b.batch_id} className="border-t">
                     <td className="py-2">
-                      <Link to={`/finance?tab=pnl&batch=${b.batch_id}`} className="font-medium underline-offset-4 hover:underline">
+                      <Link to={`/finance/pnl?batch=${b.batch_id}`} className="font-medium underline-offset-4 hover:underline">
                         {b.batch_code}
                       </Link>
                     </td>

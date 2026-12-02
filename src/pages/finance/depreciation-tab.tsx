@@ -245,7 +245,7 @@ function AssetRegister() {
               equipment costs nothing.
             </CardDescription>
           </div>
-          <Link to="/inventory?tab=assets" className="text-xs font-medium text-primary underline-offset-4 hover:underline">
+          <Link to="/inventory/assets" className="text-xs font-medium text-primary underline-offset-4 hover:underline">
             Manage assets
           </Link>
         </CardHeader>

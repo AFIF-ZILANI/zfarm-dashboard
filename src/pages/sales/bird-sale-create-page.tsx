@@ -293,7 +293,7 @@ export function BirdSaleCreatePage() {
     <div className="flex flex-col gap-6">
       <UnsavedChangesDialog blocker={blocker} />
       <div className="flex flex-col gap-1">
-        <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales?tab=birds")}>
+        <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/sales/birds")}>
           <ArrowLeft />
           Back to bird sales
         </Button>
@@ -717,7 +717,7 @@ export function BirdSaleCreatePage() {
           houseName={f.houses.map((h) => houseNameOf(h.house_id)).filter(Boolean).join(", ") || undefined}
           saving={saving}
           onSaveAnother={() => submit(true)}
-          onCancel={() => navigate("/sales?tab=birds")}
+          onCancel={() => navigate("/sales/birds")}
         />
       </form>
     </div>

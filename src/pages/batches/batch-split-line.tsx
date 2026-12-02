@@ -19,7 +19,7 @@ export function BatchSplitLine({ batchId }: { batchId: string }) {
           : done.kind === "LOSS"
             ? `Loss of ${formatTk(profit)} settled on ${on}: ${formatTk(done.loss_covered)} paid by the reserve. `
             : `Left out of the profit split on ${on}. `}
-      <Link to="/finance?tab=split" className="font-medium text-primary underline-offset-4 hover:underline">
+      <Link to="/finance/split" className="font-medium text-primary underline-offset-4 hover:underline">
         Profit split
       </Link>
     </p>

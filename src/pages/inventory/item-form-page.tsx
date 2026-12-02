@@ -254,13 +254,13 @@ export function ItemFormPage() {
 
     toast.success(isEdit ? "Item updated" : "Item created");
     allowLeave();
-    navigate("/inventory?tab=items");
+    navigate("/inventory/items");
   };
 
   if (isEdit && !item) {
     return (
       <div className="flex flex-col gap-6">
-        <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/inventory?tab=items")}>
+        <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/inventory/items")}>
           <ArrowLeft />
           Back to inventory
         </Button>
@@ -271,7 +271,7 @@ export function ItemFormPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/inventory?tab=items")}>
+      <Button variant="ghost" size="sm" className="w-fit" onClick={() => navigate("/inventory/items")}>
         <ArrowLeft />
         Back to inventory
       </Button>
@@ -530,7 +530,7 @@ export function ItemFormPage() {
         </Card>
 
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => navigate("/inventory?tab=items")}>
+          <Button type="button" variant="outline" onClick={() => navigate("/inventory/items")}>
             Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting}>
