@@ -22,7 +22,7 @@ type Line = SupplierLine | CustomerStatementLine;
 /** What the table reads: the same on both, and all a "Brought forward" row has. */
 type Row = Pick<Line, "id" | "kind" | "date" | "label" | "adds" | "paid" | "balance" | "account" | "transaction_ref" | "note" | "settled">;
 
-/** The bill, sale or bird sale a line is about, to open on click. */
+/** The bill, sale or bird sale a line is about, to open on click. A customer's Return and Money given back rows are about a sale too. */
 const billPath = (l: Line) =>
   "purchase_id" in l
     ? l.purchase_id
@@ -97,7 +97,7 @@ export function StatementCard({ party, partyId, partyName }: { party: Party; par
       exportValue: (l) => [labelOf(l), detail(l)].filter(Boolean).join(", "),
     },
     { key: "adds", header: party === "supplier" ? "Bill" : "Sale", numeric: true, render: (l) => (l.adds ? formatTk(l.adds) : ""), exportValue: (l) => l.adds },
-    { key: "paid", header: party === "supplier" ? "Paid" : "Received", numeric: true, render: (l) => (l.paid ? formatTk(l.paid) : ""), exportValue: (l) => l.paid },
+    { key: "paid", header: party === "supplier" ? "Paid" : "Received or returned", numeric: true, render: (l) => (l.paid ? formatTk(l.paid) : ""), exportValue: (l) => l.paid },
     {
       key: "balance",
       header: "Balance",

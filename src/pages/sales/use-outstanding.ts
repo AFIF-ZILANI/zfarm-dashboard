@@ -3,12 +3,15 @@ import type { PaymentRefType } from "@/pages/payments/types";
 
 type PaidByRefRow = { ref_id: string; total_paid: string };
 
-/** Sale/BirdSale/Purchase's own paid_amount/due_amount are create-time
+/** Purchase (and Expense) rows' own paid_amount/due_amount are create-time
  * snapshots (server/src/services/payment.service.ts) -- Payment rows
  * recorded afterward never mutate them. This nets actual payments against
  * the snapshot so every paid/due figure reflects reality, matching the
  * same convention PaymentCreateDialog's own "Remaining due" display
  * already uses (GET /payments/total-paid).
+ *
+ * Sales and bird sales are not here any more: their API rows carry the true paid and due (net of
+ * payments, returns and refunds), so read those.
  *
  * Payroll is not here: a salary payment is a PayrollPayout, which carries its
  * own status rather than a running paid/due balance. Previously PayrollRecord

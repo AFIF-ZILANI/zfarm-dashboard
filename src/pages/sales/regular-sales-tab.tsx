@@ -107,6 +107,7 @@ export function RegularSalesTab() {
       key: "payment_status",
       header: "Payment",
       render: (s) => {
+        if (s.status === "CANCELLED") return <StatusBadge tone="critical" label="Cancelled" />;
         const status = paymentStatus(s.paid, s.due);
         return <StatusBadge tone={status.tone} label={status.label} />;
       },
