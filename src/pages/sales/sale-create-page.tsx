@@ -35,6 +35,7 @@ import { useFormatStock } from "@/pages/inventory/use-format-stock";
 import type { Item, Warehouse } from "@/pages/inventory/types";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
 import type { Batch } from "@/pages/batches/types";
+import { owedOf, type CustomerDues } from "@/pages/customers/customer-money-types";
 import type { Customer } from "@/pages/customers/types";
 import { DISCOUNT_TYPES, type DiscountType } from "@/pages/purchases/types";
 import type { Sale, SaleKind } from "@/pages/sales/types";
@@ -108,6 +109,12 @@ export function SaleCreatePage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const { data: customers } = useAllRows<Customer>("/customers");
+  // What the picked customer already owes or holds, so a credit sale is made knowing it.
+  const { data: dues } = useGetData<CustomerDues>(`/customers/${customerId}/dues`, ["customers", customerId, "dues"], {
+    enabled: !!customerId,
+  });
+  const owes = dues ? owedOf(dues) : 0;
+  const advanceHeld = dues ? parseFloat(dues.advance) : 0;
   // A finalised batch takes no more income, so only running and sold ones are offered.
   const { data: batches } = useAllRows<Batch>("/batches");
   const openBatches = (batches?.results ?? []).filter((b) => b.status !== "CLOSED");
@@ -321,6 +328,11 @@ export function SaleCreatePage() {
                     ))}
                   </SelectContent>
                 </Select>
+                {customerId && (owes > 0 || advanceHeld > 0) && (
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {[owes > 0 && `Owes ${formatTk(owes)}`, advanceHeld > 0 && `Advance ${formatTk(advanceHeld)}`].filter(Boolean).join(" · ")}
+                  </p>
+                )}
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="batch_id">Batch (optional)</Label>

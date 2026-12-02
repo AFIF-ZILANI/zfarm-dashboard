@@ -1,10 +1,11 @@
 import { NumericInput } from "@/components/utils/NumaricInput";
 import { formatDate, formatTk } from "@/lib/utils";
-import type { SupplierDues } from "@/pages/suppliers/supplier-money-types";
-import type { useSplit } from "@/pages/suppliers/use-split";
+import { saleName } from "@/pages/customers/customer-money-types";
+import type { Party } from "@/pages/party-money/supplier-split";
+import type { PartyDues, useSplit } from "@/pages/party-money/use-split";
 
-/** What an amount pays: the old balance and each open bill, with the part it takes. */
-export function SplitFields({ dues, split }: { dues: SupplierDues; split: ReturnType<typeof useSplit> }) {
+/** What an amount pays: the old balance and each open bill or sale, with the part it takes. */
+export function SplitFields({ dues, split, party }: { dues: PartyDues; split: ReturnType<typeof useSplit>; party: Party }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
@@ -17,19 +18,25 @@ export function SplitFields({ dues, split }: { dues: SupplierDues; split: Return
       </div>
       <ul className="divide-y rounded-lg border text-sm">
         {split.openingLeft > 0 && (
-          <PartRow id="opening" label="Old balance" due={split.openingLeft} value={split.openingValue} onChange={split.editOpening} />
+          <PartRow id="opening" label={party === "customer" ? "Owed before FMS" : "Old balance"} due={split.openingLeft} value={split.openingValue} onChange={split.editOpening} />
         )}
-        {dues.bills.map((b) => (
-          <PartRow
-            key={b.id}
-            id={b.id}
-            label={b.invoice_no ? `Bill ${b.invoice_no}` : "Bill"}
-            detail={formatDate(b.purchase_date)}
-            due={parseFloat(b.due)}
-            value={split.billValue(b.id)}
-            onChange={(v) => split.editBill(b.id, v)}
-          />
-        ))}
+        {dues.bills.map((b) => {
+          const [label, detail] =
+            "ref_type" in b
+              ? [saleName(b.ref_type), formatDate(b.sale_date)]
+              : [b.invoice_no ? `Bill ${b.invoice_no}` : "Bill", formatDate(b.purchase_date)];
+          return (
+            <PartRow
+              key={b.id}
+              id={b.id}
+              label={label}
+              detail={detail}
+              due={parseFloat(b.due)}
+              value={split.billValue(b.id)}
+              onChange={(v) => split.editBill(b.id, v)}
+            />
+          );
+        })}
       </ul>
     </div>
   );

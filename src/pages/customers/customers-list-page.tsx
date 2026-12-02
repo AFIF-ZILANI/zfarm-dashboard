@@ -7,7 +7,9 @@ import { KPICard } from "@/components/shared/kpi-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useAllRows } from "@/lib/api";
+import { useAllRows, useGetData } from "@/lib/api";
+import { formatTk } from "@/lib/utils";
+import type { CustomerBalance } from "@/pages/customers/customer-money-types";
 import type { Customer } from "@/pages/customers/types";
 import { CustomerFormDialog } from "@/pages/customers/customer-form-dialog";
 
@@ -19,6 +21,12 @@ export function CustomersListPage() {
   // limit=100 (the API max) rather than paging — small enough customer counts
   // in practice that this doubles as "fetch everything" for both the table and the stats below.
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Customer>("/customers");
+
+  const { data: balances } = useGetData<CustomerBalance[]>("/customers/balances", ["customers", "balances"]);
+  const balanceOf = (id: string) => {
+    const b = balances?.find((x) => x.customer_id === id);
+    return b ? { owed: parseFloat(b.owed), advance: parseFloat(b.advance) } : undefined;
+  };
 
   const customers = data?.results ?? [];
   const totalCustomers = data?.total ?? customers.length;
@@ -42,6 +50,30 @@ export function CustomersListPage() {
           "—"
         ),
       numeric: true,
+    },
+    {
+      key: "balance",
+      header: "Balance",
+      numeric: true,
+      // Both can be true at once: an old sale still due while they hold an advance for the next.
+      render: (c) => {
+        const b = balanceOf(c.id);
+        if (!b) return "—";
+        return (
+          <span className="block">
+            {(b.owed > 0 || b.advance <= 0) && <span className="block">{formatTk(b.owed)}</span>}
+            {b.advance > 0 && <span className="block text-success">Advance {formatTk(b.advance)}</span>}
+          </span>
+        );
+      },
+      sortValue: (c) => {
+        const b = balanceOf(c.id);
+        return b ? b.owed - b.advance : 0;
+      },
+      exportValue: (c) => {
+        const b = balanceOf(c.id);
+        return b ? b.owed - b.advance : null;
+      },
     },
     {
       key: "status",
