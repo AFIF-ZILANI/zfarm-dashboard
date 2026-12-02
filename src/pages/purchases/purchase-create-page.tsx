@@ -32,7 +32,7 @@ import { bookedBySystem } from "@/pages/finance/types";
 import type { LookupRow } from "@/pages/settings/lookup-types";
 import { useUnitLabel } from "@/pages/inventory/use-unit-label";
 import { AdvanceField } from "@/pages/suppliers/advance-field";
-import { advanceToUse } from "@/pages/suppliers/supplier-split";
+import { advanceToUse } from "@/pages/party-money/supplier-split";
 import type { Supplier } from "@/pages/suppliers/types";
 import { useAdvanceHeld } from "@/pages/suppliers/use-advance-held";
 import { useRefreshSupplierMoney } from "@/pages/suppliers/use-refresh-supplier-money";

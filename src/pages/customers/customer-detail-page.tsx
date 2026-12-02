@@ -1,25 +1,24 @@
 import { useState } from "react";
 import { LoadError } from "@/components/shared/load-error";
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, Mail, MapPin, Pencil, Phone, Receipt, Star } from "lucide-react";
+import { ArrowLeft, Banknote, HandCoins, Mail, MapPin, Pencil, Phone, Receipt, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KPICard } from "@/components/shared/kpi-card";
-import { DataTable, type Column } from "@/components/shared/data-table";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { activeStatus } from "@/components/shared/status-tone";
 import { usePageTitle } from "@/components/layout/use-page-title";
-import { useGetData, usePostData, useAllRows } from "@/lib/api";
-import { formatTk, formatDate } from "@/lib/utils";
+import { useGetData, usePostData } from "@/lib/api";
 import type { Customer } from "@/pages/customers/types";
 import { CustomerFormDialog } from "@/pages/customers/customer-form-dialog";
-
-type Sale = { id: string; sale_date: string; total: string; paid: string; due: string };
-type BirdSale = { id: string; sale_date: string; total_amount: string; paid: string; due: string };
-
-type SaleRow = { id: string; type: "Regular" | "Bird"; date: string; total: number; paid: number; due: number };
+import { owedOf, type CustomerDues, type CustomerStatement } from "@/pages/customers/customer-money-types";
+import { CustomerRefundDialog } from "@/pages/customers/customer-refund-dialog";
+import { OpeningDialog } from "@/pages/customers/opening-dialog";
+import { ReceivePaymentDialog } from "@/pages/customers/receive-payment-dialog";
+import { UseAdvanceDialog } from "@/pages/customers/use-advance-dialog";
+import { StatementCard } from "@/pages/party-money/statement-card";
 
 export function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -29,8 +28,16 @@ export function CustomerDetailPage() {
   const { data: customer, isLoading, error: loadError, refetch: reload } = useGetData<Customer>(`/customers/${id}`, ["customers", id]);
   usePageTitle(customer?.profile.name ?? "Customer");
 
-  const { data: sales } = useAllRows<Sale>(`/sales?customer_id=${id}`);
-  const { data: birdSales } = useAllRows<BirdSale>(`/bird-sales?customer_id=${id}`);
+  const { data: dues, isError: duesError } = useGetData<CustomerDues>(`/customers/${id}/dues`, ["customers", id, "dues"]);
+  // All dates: the card below has its own range.
+  const { data: statement, isError: statementError } = useGetData<CustomerStatement>(`/customers/${id}/statement?`, ["customers", id, "statement", "", ""]);
+  const owed = dues ? owedOf(dues) : 0;
+  const advance = dues ? parseFloat(dues.advance) : 0;
+  const salesCount = statement?.lines.filter((l) => l.kind === "SALE" || l.kind === "BIRD_SALE").length ?? 0;
+  const [receiveOpen, setReceiveOpen] = useState(false);
+  const [useOpen, setUseOpen] = useState(false);
+  const [refundOpen, setRefundOpen] = useState(false);
+  const [openingOpen, setOpeningOpen] = useState(false);
 
   const deactivate = usePostData<Customer, void>(`/customers/${id}/deactivate`, ["customers"]);
   const reactivate = usePostData<Customer, void>(`/customers/${id}/reactivate`, ["customers"]);
@@ -42,36 +49,6 @@ export function CustomerDetailPage() {
       onError: (error) => toast.error(error.message),
     });
   };
-
-  const saleRows: SaleRow[] = [
-    ...(sales?.results ?? []).map((s) => ({
-      id: s.id,
-      type: "Regular" as const,
-      date: s.sale_date,
-      total: parseFloat(s.total),
-      paid: parseFloat(s.paid),
-      due: parseFloat(s.due),
-    })),
-    ...(birdSales?.results ?? []).map((s) => ({
-      id: s.id,
-      type: "Bird" as const,
-      date: s.sale_date,
-      total: parseFloat(s.total_amount),
-      paid: parseFloat(s.paid),
-      due: parseFloat(s.due),
-    })),
-  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-  const totalSold = saleRows.reduce((sum, r) => sum + r.total, 0);
-  const totalReceivable = saleRows.reduce((sum, r) => sum + r.due, 0);
-
-  const saleColumns: Column<SaleRow>[] = [
-    { key: "date", header: "Date", render: (r) => formatDate(r.date) },
-    { key: "type", header: "Type", render: (r) => r.type },
-    { key: "total", header: "Total", render: (r) => formatTk(r.total), numeric: true },
-    { key: "paid", header: "Paid", render: (r) => formatTk(r.paid), numeric: true },
-    { key: "due", header: "Due", render: (r) => formatTk(r.due), numeric: true },
-  ];
 
   if (isLoading) {
     return (
@@ -148,27 +125,45 @@ export function CustomerDetailPage() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <KPICard label="Sales" value={saleRows.length} icon={Receipt} />
-        <KPICard label="Total sold" money={totalSold} icon={Receipt} />
-        <KPICard label="Outstanding receivable" money={totalReceivable} icon={Receipt} />
+      <div className={`grid grid-cols-2 gap-4 ${advance > 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+        <KPICard label="Sales" value={salesCount} icon={Receipt} isLoading={!statement && !statementError} isError={statementError} />
+        <KPICard label="Total sold" money={statement?.sold ?? 0} icon={Receipt} isLoading={!statement && !statementError} isError={statementError} />
+        <KPICard label="Outstanding receivable" money={owed} icon={Banknote} isLoading={!dues && !duesError} isError={duesError} />
+        {advance > 0 && <KPICard label="Advance held" money={advance} icon={HandCoins} />}
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center gap-2">
-          <Receipt className="size-4 text-muted-foreground" />
-          <CardTitle className="text-base">Sales history</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DataTable
-            columns={saleColumns}
-            rows={saleRows}
-            rowKey={(r) => r.id}
-            empty={{ icon: Receipt, title: "No sales recorded for this customer yet" }}
-          />
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => setReceiveOpen(true)}>
+          <Banknote />
+          Receive payment
+        </Button>
+        {advance > 0 && owed > 0 && (
+          <Button variant="outline" onClick={() => setUseOpen(true)}>
+            Use advance
+          </Button>
+        )}
+        {advance > 0 && (
+          <Button variant="outline" onClick={() => setRefundOpen(true)}>
+            Give back advance
+          </Button>
+        )}
+        <Button variant="outline" onClick={() => setOpeningOpen(true)}>
+          Owed before FMS
+        </Button>
+      </div>
 
+      <StatementCard party="customer" partyId={customer.id} partyName={customer.profile.name} />
+
+      <ReceivePaymentDialog customerId={customer.id} customerName={customer.profile.name} open={receiveOpen} onOpenChange={setReceiveOpen} />
+      <UseAdvanceDialog customerId={customer.id} customerName={customer.profile.name} open={useOpen} onOpenChange={setUseOpen} />
+      <CustomerRefundDialog
+        customerId={customer.id}
+        customerName={customer.profile.name}
+        advance={advance}
+        open={refundOpen}
+        onOpenChange={setRefundOpen}
+      />
+      <OpeningDialog customer={customer} open={openingOpen} onOpenChange={setOpeningOpen} />
       <CustomerFormDialog open={editOpen} onOpenChange={setEditOpen} customer={customer} />
     </div>
   );

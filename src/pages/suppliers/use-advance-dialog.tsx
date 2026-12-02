@@ -7,10 +7,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetData, usePostData } from "@/lib/api";
 import { formatTk } from "@/lib/utils";
-import { SplitFields } from "@/pages/suppliers/split-fields";
+import { SplitFields } from "@/pages/party-money/split-fields";
 import type { SupplierDues } from "@/pages/suppliers/supplier-money-types";
 import { useRefreshSupplierMoney } from "@/pages/suppliers/use-refresh-supplier-money";
-import { useSplit } from "@/pages/suppliers/use-split";
+import { useSplit } from "@/pages/party-money/use-split";
 
 type Props = { supplierId: string; supplierName: string; open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -43,7 +43,7 @@ export function UseAdvanceDialog({ supplierId, supplierName, open, onOpenChange 
 
 function UseAdvanceForm({ supplierId, dues, onDone }: { supplierId: string; dues: SupplierDues; onDone: () => void }) {
   const held = parseFloat(dues.advance);
-  const split = useSplit(held, dues);
+  const split = useSplit(held, dues, "supplier");
   const [tried, setTried] = useState(false);
   const used = Math.round((held - split.left) * 100) / 100;
   const problem = split.problem ?? (used > 0 ? null : "Enter how much to use on at least one due.");
@@ -83,7 +83,7 @@ function UseAdvanceForm({ supplierId, dues, onDone }: { supplierId: string; dues
           </>
         )}
       </p>
-      <SplitFields dues={dues} split={split} />
+      <SplitFields dues={dues} split={split} party="supplier" />
       {tried && problem && <Alert>{problem}</Alert>}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>

@@ -12,9 +12,9 @@ import { NumericInput } from "@/components/utils/NumaricInput";
 import { useGetData, usePostData } from "@/lib/api";
 import { farmToday } from "@/lib/farm-day";
 import { formatTk } from "@/lib/utils";
-import { SplitFields } from "@/pages/suppliers/split-fields";
+import { SplitFields } from "@/pages/party-money/split-fields";
 import type { SupplierDues } from "@/pages/suppliers/supplier-money-types";
-import { useSplit } from "@/pages/suppliers/use-split";
+import { useSplit } from "@/pages/party-money/use-split";
 import { useRefreshSupplierMoney } from "@/pages/suppliers/use-refresh-supplier-money";
 
 type Props = { supplierId: string; supplierName: string; open: boolean; onOpenChange: (open: boolean) => void };
@@ -54,7 +54,7 @@ function PayForm({ supplierId, supplierName, dues, onDone }: { supplierId: strin
   const [tried, setTried] = useState(false);
 
   const total = Number(amount) || 0;
-  const split = useSplit(total, dues);
+  const split = useSplit(total, dues, "supplier");
   const { owed, left: advance } = split;
   const problem = total <= 0 ? "Enter the amount paid." : (split.problem ?? (account ? null : "Select the account it was paid from."));
 
@@ -119,7 +119,7 @@ function PayForm({ supplierId, supplierName, dues, onDone }: { supplierId: strin
       </div>
 
       {owed > 0 ? (
-        <SplitFields dues={dues} split={split} />
+        <SplitFields dues={dues} split={split} party="supplier" />
       ) : (
         <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">Nothing is due, so all of this is an advance.</p>
       )}

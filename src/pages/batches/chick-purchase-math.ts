@@ -1,4 +1,4 @@
-import { advanceToUse } from "../suppliers/supplier-split";
+import { advanceToUse } from "../party-money/supplier-split";
 import { farmToday } from "../../lib/farm-day";
 
 // Apart from chick-purchase.ts so `bun test` can load it: that one imports the API hooks.

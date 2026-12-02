@@ -4,6 +4,8 @@ import { formatTk } from "../../lib/utils";
 const paisa = (tk: number) => Math.round((Number.isFinite(tk) ? tk : 0) * 100);
 const taka = (p: number) => p / 100;
 
+/** Whose money it is: the two differ in wording and in what the server takes (a supplier's bills vs a customer's sales). */
+export type Party = "supplier" | "customer";
 export type OpenBill = { id: string; due: number };
 /** How one amount is shared out. Bills left out take nothing. */
 export type Split = { opening: number; bills: Record<string, number> };
@@ -41,4 +43,19 @@ export function splitProblem(amount: number, openingLeft: number, bills: OpenBil
 /** How much of the advance held settles a new bill, after what's paid on it now. */
 export function advanceToUse(total: number, paid: number, advance: number, wanted: boolean): number {
   return wanted ? taka(Math.max(0, Math.min(paisa(total) - paisa(paid), paisa(advance)))) : 0;
+}
+
+/** The `split` the server takes for what's on screen: a supplier's {opening, bills}, a customer's list of targets. */
+export function splitBody(party: Party, split: Split, refTypeOf: Map<string, string>) {
+  const chosen = Object.entries(split.bills).filter(([, v]) => v > 0);
+  if (party === "supplier") {
+    return {
+      ...(split.opening > 0 && { opening: split.opening }),
+      bills: chosen.map(([purchase_id, amount]) => ({ purchase_id, amount })),
+    };
+  }
+  return [
+    ...(split.opening > 0 ? [{ ref_type: "CUSTOMER_OPENING", ref_id: null, amount: split.opening }] : []),
+    ...chosen.map(([id, amount]) => ({ ref_type: refTypeOf.get(id), ref_id: id, amount })),
+  ];
 }

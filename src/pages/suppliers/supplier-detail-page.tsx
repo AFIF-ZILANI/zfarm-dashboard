@@ -16,7 +16,7 @@ import type { Supplier } from "@/pages/suppliers/types";
 import { SupplierFormDialog } from "@/pages/suppliers/supplier-form-dialog";
 import { OpeningDialog } from "@/pages/suppliers/opening-dialog";
 import { PaySupplierDialog } from "@/pages/suppliers/pay-supplier-dialog";
-import { StatementCard } from "@/pages/suppliers/statement-card";
+import { StatementCard } from "@/pages/party-money/statement-card";
 import type { SupplierBalance, SupplierStatement } from "@/pages/suppliers/supplier-money-types";
 import { UseAdvanceDialog } from "@/pages/suppliers/use-advance-dialog";
 import { SupplierRefundDialog } from "@/pages/suppliers/supplier-refund-dialog";
@@ -155,7 +155,7 @@ export function SupplierDetailPage() {
         </Button>
       </div>
 
-      <StatementCard supplierId={supplier.id} supplierName={supplier.profile.name} />
+      <StatementCard party="supplier" partyId={supplier.id} partyName={supplier.profile.name} />
 
       <PaySupplierDialog supplierId={supplier.id} supplierName={supplier.profile.name} open={payOpen} onOpenChange={setPayOpen} />
       <UseAdvanceDialog supplierId={supplier.id} supplierName={supplier.profile.name} open={useOpen} onOpenChange={setUseOpen} />

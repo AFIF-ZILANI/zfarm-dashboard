@@ -41,7 +41,7 @@
     overflow: visible;
     max-height: none;
   }
-  /* Supplier statement (pages/suppliers/statement-card.tsx), printed the same way. */
+  /* Supplier and customer statement (pages/party-money/statement-card.tsx), printed the same way. */
   #printable-statement {
     color: #000;
     background: #fff;
