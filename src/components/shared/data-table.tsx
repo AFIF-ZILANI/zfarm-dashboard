@@ -39,6 +39,8 @@ type DataTableProps<T> = {
   rowKey: (row: T) => string;
   isLoading?: boolean;
   onRowClick?: (row: T) => void;
+  /** The row whose details are open beside/above the table: shaded and marked aria-current. */
+  activeRowKey?: string;
   /** Provide both to render a leading checkbox column. Selection spans the whole set the caller
    * holds; the header checkbox selects/clears just the rows currently rendered here. */
   selectedIds?: Set<string>;
@@ -82,6 +84,7 @@ export function DataTable<T>({
   rowKey,
   isLoading,
   onRowClick,
+  activeRowKey,
   selectedIds,
   onSelectedIdsChange,
   empty,
@@ -263,7 +266,12 @@ export function DataTable<T>({
                         }
                       : undefined
                   }
-                  className={cn("group", onRowClick && "cursor-pointer focus-visible:bg-muted/60 focus-visible:outline-none")}
+                  aria-current={activeRowKey === rowKey(row) ? "true" : undefined}
+                  className={cn(
+                    "group",
+                    onRowClick && "cursor-pointer focus-visible:bg-muted/60 focus-visible:outline-none",
+                    activeRowKey === rowKey(row) && "bg-muted/60 hover:bg-muted/60"
+                  )}
                 >
                   {selectable && (
                     <TableCell onClick={(e) => e.stopPropagation()}>

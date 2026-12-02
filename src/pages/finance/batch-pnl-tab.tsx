@@ -1,15 +1,20 @@
-import { Fragment } from "react";
+import { Fragment, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Coins, ExternalLink } from "lucide-react";
+import { ArrowUpRight, Coins, Printer } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { KPICard } from "@/components/shared/kpi-card";
+import { LoadError } from "@/components/shared/load-error";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useGetData } from "@/lib/api";
+import { printSheet } from "@/lib/print";
 import { cn, formatDate, formatTk, humanizeEnum, formatTkCompact } from "@/lib/utils";
 import { CHART_HEIGHT, chartAxisProps, chartGridProps, chartTooltipContentStyle, OTHER_COLOR, SINGLE_SERIES_STROKE } from "@/pages/analytics/chart-theme";
 import type { BatchStatement, StatementSection } from "@/pages/finance/types";
@@ -29,26 +34,44 @@ const STATUS_TONE = { RUNNING: "info", SOLD: "success", CLOSED: "neutral" } as c
 const totalCost = (s: BatchStatement) => s.costs + s.shared_costs.total;
 const pct = (v: number | null) => (v === null ? "—" : `${(v * 100).toFixed(1)}%`);
 const maybe = (v: number | null, suffix = "") => (v === null ? "—" : `${formatTk(v)}${suffix}`);
+const signed = (v: number) => (v < 0 ? `−${formatTk(-v)}` : formatTk(v));
 /** Per bird sold only means something once the batch is sold: mid-batch, costs for every bird sit against the
  * few sold so far. */
 const profitPerBird = (s: BatchStatement) => (s.batch.status === "RUNNING" ? null : s.per_unit.profit_per_bird);
+/** A running batch with no sales yet is spending, not losing: its "profit" is just its costs so far. */
+const noSalesYet = (s: BatchStatement) => s.batch.status === "RUNNING" && s.revenue.net === 0;
 
 export function BatchPnlTab() {
   const [params, setParams] = useSearchParams();
-  const { data, isLoading, error: listError, refetch: refetchList } = useGetData<BatchStatement[]>("/analytics/batches-pnl", ["analytics", "batches-pnl"]);
+  const top = useRef<HTMLDivElement>(null);
+  const { data, isLoading, error, refetch } = useGetData<BatchStatement[]>("/analytics/batches-pnl", ["analytics", "batches-pnl"]);
   const statements = data ?? [];
-  // Default to the most recent batch that has sold birds: a running one with no sales has little to say yet.
-  const selectedId =
-    params.get("batch") ?? statements.find((s) => s.revenue.net > 0)?.batch.id ?? statements[0]?.batch.id ?? "";
-  const selected = statements.find((s) => s.batch.id === selectedId);
-  const select = (id: string) =>
+  // A stale ?batch= link (deleted batch) falls back like no link at all, instead of showing nothing.
+  // Default: the most recent batch with sales -- a running one with none has little to say yet.
+  const selected =
+    statements.find((s) => s.batch.id === params.get("batch")) ?? statements.find((s) => s.revenue.net > 0) ?? statements[0];
+  const select = (id: string, scroll = false) => {
     setParams(
       (p) => {
         p.set("batch", id);
         return p;
       },
-      { replace: true },
+      { replace: true }
     );
+    if (scroll) top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  if (isLoading) return <PnlSkeleton />;
+  if (error) return <LoadError what="batch profit and loss" error={error} onRetry={refetch} />;
+  if (!selected) {
+    return (
+      <EmptyState
+        icon={Coins}
+        title="No batches yet"
+        description="A batch's profit and loss shows here from the day it starts."
+      />
+    );
+  }
 
   const columns: Column<BatchStatement>[] = [
     {
@@ -56,98 +79,161 @@ export function BatchPnlTab() {
       header: "Batch",
       render: (s) => (
         <span className="flex flex-col">
-          <span className={cn("font-medium", s.batch.id === selectedId && "text-primary")}>{s.batch.batch_code}</span>
+          <span className="font-medium">{s.batch.batch_code}</span>
           <span className="text-xs text-muted-foreground">
-            {formatDate(s.batch.starting_date)}, {s.batch.age_days} days
+            {formatDate(s.batch.starting_date)} · {s.batch.age_days} days
           </span>
         </span>
       ),
       sortValue: (s) => s.batch.starting_date,
+      exportValue: (s) => s.batch.batch_code,
     },
     { key: "status", header: "Status", render: (s) => <StatusBadge tone={STATUS_TONE[s.batch.status]} label={humanizeEnum(s.batch.status)} /> },
-    { key: "birds", header: "Birds sold / placed", render: (s) => `${s.birds.sold.toLocaleString()} / ${s.birds.placed.toLocaleString()}`, numeric: true, sortValue: (s) => s.birds.sold },
+    {
+      key: "birds",
+      header: "Sold / placed",
+      render: (s) => (
+        <span>
+          {s.birds.sold.toLocaleString()} <span className="text-muted-foreground">/ {s.birds.placed.toLocaleString()}</span>
+        </span>
+      ),
+      numeric: true,
+      sortValue: (s) => s.birds.sold,
+    },
     { key: "mortality", header: "Mortality", render: (s) => pct(s.birds.mortality_rate), numeric: true, sortValue: (s) => s.birds.mortality_rate },
     { key: "revenue", header: "Revenue", render: (s) => formatTk(s.revenue.net), numeric: true, sortValue: (s) => s.revenue.net },
     { key: "cost", header: "Total cost", render: (s) => formatTk(totalCost(s)), numeric: true, sortValue: totalCost },
     {
       key: "profit",
       header: "Net profit",
-      render: (s) => <span className={cn("font-medium", s.net_profit < 0 && "text-critical")}>{formatTk(s.net_profit)}</span>,
+      render: (s) =>
+        noSalesYet(s) ? (
+          <span className="text-muted-foreground">No sales yet</span>
+        ) : (
+          <span className={cn("font-medium", s.net_profit < 0 && "text-critical")}>{signed(s.net_profit)}</span>
+        ),
       numeric: true,
       sortValue: (s) => s.net_profit,
+      exportValue: (s) => s.net_profit,
     },
+    { key: "margin", header: "Margin", render: (s) => pct(s.margin), numeric: true, sortValue: (s) => s.margin ?? -Infinity },
     { key: "per_bird", header: "Profit / bird", render: (s) => maybe(profitPerBird(s)), numeric: true, sortValue: (s) => profitPerBird(s) ?? -Infinity },
     { key: "per_kg", header: "Cost / kg", render: (s) => maybe(s.per_unit.cost_per_kg), numeric: true, sortValue: (s) => s.per_unit.cost_per_kg ?? Infinity },
     { key: "fcr", header: "FCR", render: (s) => (s.per_unit.fcr === null ? "—" : s.per_unit.fcr.toFixed(2)), numeric: true, sortValue: (s) => s.per_unit.fcr ?? Infinity },
-    { key: "margin", header: "Margin", render: (s) => pct(s.margin), numeric: true, sortValue: (s) => s.margin ?? -Infinity },
   ];
 
+  const perBird = statements.filter((s) => profitPerBird(s) !== null);
+  const perKg = statements.filter((s) => s.per_unit.cost_per_kg !== null);
+
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">All batches</CardTitle>
-          <CardDescription>
-            Net profit includes each batch&apos;s share of farm-wide costs. Running batches show their figures so far. Pick a
-            batch to see its full statement.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+    <div ref={top} className="flex scroll-mt-20 flex-col gap-8">
+      <Statement s={selected} statements={statements} onSelect={(id) => select(id)} />
+
+      {statements.length > 1 && (
+        <section className="flex flex-col gap-4" aria-labelledby="compare-batches">
+          <div>
+            <h2 id="compare-batches" className="text-base font-semibold">
+              Compare batches
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Net profit includes each batch&apos;s share of farm-wide costs. Running batches show figures so far. Click a
+              row to open its statement.
+            </p>
+          </div>
           <DataTable
             columns={columns}
             rows={statements}
             rowKey={(s) => s.batch.id}
-            isLoading={isLoading}
-            error={listError}
-            onRetry={refetchList}
+            activeRowKey={selected.batch.id}
             noun="batches"
-            onRowClick={(s) => select(s.batch.id)}
-            empty={{ icon: Coins, title: "No batches yet", description: "A batch's profit and loss appears here once it starts." }}
+            exportName="batch-pnl"
+            onRowClick={(s) => select(s.batch.id, true)}
+            empty={{ icon: Coins, title: "No batches yet" }}
           />
-        </CardContent>
-      </Card>
-
-      {statements.length > 1 && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <CompareChart
-            title="Profit per bird sold"
-            description="Net profit divided by birds sold, for finished batches"
-            rows={statements.filter((s) => profitPerBird(s) !== null).map((s) => ({ id: s.batch.id, label: s.batch.batch_code, value: profitPerBird(s)! }))}
-            selectedId={selectedId}
-          />
-          <CompareChart
-            title="Cost per kg produced"
-            description="Cost ÷ live weight at the latest weighing; ÷ kg sold once the batch is sold"
-            rows={statements.filter((s) => s.per_unit.cost_per_kg !== null).map((s) => ({ id: s.batch.id, label: s.batch.batch_code, value: s.per_unit.cost_per_kg! }))}
-            selectedId={selectedId}
-          />
-        </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <CompareChart
+              title="Profit per bird sold"
+              description="Net profit ÷ birds sold, for sold and closed batches"
+              rows={perBird.map((s) => ({ id: s.batch.id, label: s.batch.batch_code, value: profitPerBird(s)! }))}
+              selectedId={selected.batch.id}
+              onSelect={(id) => select(id, true)}
+            />
+            <CompareChart
+              title="Cost per kg produced"
+              description="Cost ÷ live weight at the latest weighing; ÷ kg sold once sold"
+              rows={perKg.map((s) => ({ id: s.batch.id, label: s.batch.batch_code, value: s.per_unit.cost_per_kg! }))}
+              selectedId={selected.batch.id}
+              onSelect={(id) => select(id, true)}
+            />
+          </div>
+        </section>
       )}
-
-      {isLoading ? <Skeleton className="h-96 w-full" /> : selected ? <Statement s={selected} /> : null}
     </div>
   );
 }
 
-/** One measure across batches, one colour; the selected batch is the darker bar. */
-function CompareChart({ title, description, rows, selectedId }: { title: string; description: string; rows: { id: string; label: string; value: number }[]; selectedId: string }) {
+function PnlSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-busy aria-label="Loading batch profit and loss">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-7 w-56" />
+        <Skeleton className="h-4 w-80" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-28" />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Skeleton className="h-[28rem]" />
+        <Skeleton className="h-[28rem]" />
+      </div>
+    </div>
+  );
+}
+
+/** One measure across batches, one colour; the batch on screen is the darker bar. Click a bar to open it. */
+function CompareChart({
+  title,
+  description,
+  rows,
+  selectedId,
+  onSelect,
+}: {
+  title: string;
+  description: string;
+  rows: { id: string; label: string; value: number }[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
-          <EmptyState icon={Coins} title="Nothing to compare yet" />
+          <p className="py-10 text-center text-sm text-muted-foreground">Shows once a batch is sold.</p>
         ) : (
           <ResponsiveContainer width="100%" height={Math.max(CHART_HEIGHT / 1.5, rows.length * 40 + 30)}>
-            <BarChart data={rows} layout="vertical" margin={{ left: 4, right: 56 }}>
+            <BarChart data={rows} layout="vertical" margin={{ left: 4, right: 64 }}>
               <CartesianGrid {...chartGridProps} vertical horizontal={false} />
               <XAxis type="number" tickFormatter={formatTkCompact} {...chartAxisProps} />
-              <YAxis type="category" dataKey="label" width={130} {...chartAxisProps} />
-              <Tooltip contentStyle={chartTooltipContentStyle} formatter={(v: TooltipValueType | undefined) => [formatTk(typeof v === "number" ? v : Number(v)), title]} />
-              <Bar dataKey="value" radius={4} maxBarSize={18} label={{ position: "right", fontSize: 12, fill: "var(--color-muted-foreground)", formatter: (v: unknown) => formatTk(Number(v)) }}>
+              <YAxis type="category" dataKey="label" width={110} {...chartAxisProps} />
+              <Tooltip
+                cursor={{ fill: "var(--color-muted)", opacity: 0.5 }}
+                contentStyle={chartTooltipContentStyle}
+                formatter={(v: TooltipValueType | undefined) => [formatTk(typeof v === "number" ? v : Number(v)), title]}
+              />
+              <Bar
+                dataKey="value"
+                radius={4}
+                maxBarSize={18}
+                className="cursor-pointer"
+                onClick={(d: { id?: string }) => d.id && onSelect(d.id)}
+                label={{ position: "right", fontSize: 12, fill: "var(--color-muted-foreground)", formatter: (v: unknown) => formatTk(Number(v)) }}
+              >
                 {rows.map((r) => (
                   <Cell key={r.id} fill={r.id === selectedId ? SINGLE_SERIES_STROKE : OTHER_COLOR} />
                 ))}
@@ -161,58 +247,106 @@ function CompareChart({ title, description, rows, selectedId }: { title: string;
 }
 
 /** The statement, top to bottom, adding up line by line -- with each line's share of revenue. */
-function Statement({ s }: { s: BatchStatement }) {
+function Statement({ s, statements, onSelect }: { s: BatchStatement; statements: BatchStatement[]; onSelect: (id: string) => void }) {
+  const sheet = useRef<HTMLDivElement>(null);
   const running = s.batch.status === "RUNNING";
   const ofRevenue = (v: number) => (s.revenue.net > 0 ? `${((v / s.revenue.net) * 100).toFixed(1)}%` : "");
-  const sections = SECTION_ORDER.map((sec) => ({
-    sec,
-    lines: s.cost_lines.filter((l) => l.section === sec),
-  })).filter((x) => x.lines.length > 0);
+  const sections = SECTION_ORDER.map((sec) => {
+    const lines = s.cost_lines.filter((l) => l.section === sec);
+    return { sec, lines, total: lines.reduce((a, l) => a + l.amount, 0) };
+  }).filter((x) => x.lines.length > 0);
+  const spend = [...sections.map((x) => ({ label: SECTION_LABEL[x.sec], amount: x.total })), { label: "Farm-wide share", amount: s.shared_costs.total }]
+    .filter((x) => x.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+  const snap = s.snapshot.current;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            {s.batch.batch_code}
+    <div ref={sheet} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            {statements.length > 1 ? (
+              <Select value={s.batch.id} onValueChange={(v) => v && onSelect(String(v))}>
+                <SelectTrigger
+                  aria-label="Batch"
+                  className="h-auto gap-1.5 border-0 bg-transparent px-0 py-0 text-xl font-semibold shadow-none hover:text-primary focus-visible:ring-2 dark:bg-transparent print:[&_svg]:hidden"
+                >
+                  <SelectValue>{() => s.batch.batch_code}</SelectValue>
+                </SelectTrigger>
+                <SelectContent align="start" alignItemWithTrigger={false} className="w-64">
+                  {statements.map((x) => (
+                    <SelectItem key={x.batch.id} value={x.batch.id} className="py-1.5">
+                      <span className="font-medium">{x.batch.batch_code}</span>
+                      <span className="ml-auto text-xs text-muted-foreground">{humanizeEnum(x.batch.status)}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <h2 className="text-xl font-semibold">{s.batch.batch_code}</h2>
+            )}
             <StatusBadge tone={STATUS_TONE[s.batch.status]} label={humanizeEnum(s.batch.status)} />
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {humanizeEnum(s.batch.breed)}, started {formatDate(s.batch.starting_date)}
-            {s.batch.actual_end_date ? `, ended ${formatDate(s.batch.actual_end_date)}` : ""}, {s.batch.age_days} days
-            {running ? ". Still running: figures so far." : ""}
+          </div>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {humanizeEnum(s.batch.breed)} · started {formatDate(s.batch.starting_date)}
+            {s.batch.actual_end_date ? ` · ended ${formatDate(s.batch.actual_end_date)}` : ""} · {s.batch.age_days} days
           </p>
         </div>
-        <Link to={`/batches/${s.batch.id}`} className="flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline">
-          Open batch <ExternalLink className="size-3.5" aria-hidden />
-        </Link>
+        <div className="flex items-center gap-2 print:hidden">
+          <Button variant="outline" size="sm" onClick={() => sheet.current && printSheet(sheet.current)}>
+            <Printer />
+            Print
+          </Button>
+          <Button variant="outline" size="sm" nativeButton={false} render={<Link to={`/batches/${s.batch.id}`} />}>
+            Open batch
+            <ArrowUpRight />
+          </Button>
+        </div>
       </div>
 
+      {running && (
+        <Alert tone="info" title="Still running: these are the figures so far">
+          Costs count as stock is used. Profit per bird appears once the batch is sold.
+        </Alert>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KPICard label={running ? "Net profit so far" : "Net profit"} money={s.net_profit} tone={s.net_profit < 0 ? "critical" : undefined} hint={s.margin === null ? "No sales yet" : `${pct(s.margin)} of revenue`} />
+        {noSalesYet(s) ? (
+          <KPICard label="Spent so far" money={totalCost(s)} hint="No sales yet" />
+        ) : (
+          <KPICard
+            label={running ? "Net profit so far" : "Net profit"}
+            money={s.net_profit}
+            tone={s.net_profit < 0 ? "critical" : undefined}
+            hint={s.margin === null ? "No sales yet" : `${pct(s.margin)} margin`}
+          />
+        )}
         <KPICard
           label="Profit per bird"
           money={profitPerBird(s)}
-          hint={running ? "Shown once the batch is sold" : `${s.birds.sold.toLocaleString()} birds sold`}
+          tone={(profitPerBird(s) ?? 0) < 0 ? "critical" : undefined}
+          hint={running ? "Shown once the batch is sold" : `over ${s.birds.sold.toLocaleString()} birds sold`}
         />
         <KPICard
           label="Cost per kg"
           money={s.per_unit.cost_per_kg}
           hint={
-            s.snapshot.current === null
+            snap === null
               ? "Shows after a weighing past Day 1"
-              : [snapshotNote(s.snapshot.current.day), s.per_unit.avg_price_per_kg === null ? null : `sold at ${formatTk(s.per_unit.avg_price_per_kg)} / kg`].filter(Boolean).join(" · ")
+              : s.per_unit.avg_price_per_kg === null
+                ? snapshotNote(snap.day)
+                : `sold at ${formatTk(s.per_unit.avg_price_per_kg)} / kg`
           }
         />
         <KPICard
           label="FCR"
           value={s.per_unit.fcr === null ? "—" : s.per_unit.fcr.toFixed(2)}
           hint={
-            s.snapshot.current === null
+            snap === null
               ? "Shows after a weighing past Day 1"
-              : s.per_unit.fcr === null
+              : s.per_unit.fcr === null || snap.feed_kg === null || snap.gain_kg === null
                 ? "Some feed has no kg conversion"
-                : `${s.snapshot.current.feed_kg?.toLocaleString()} kg feed ÷ ${s.snapshot.current.gain_kg?.toLocaleString()} kg gained`
+                : `${snap.feed_kg.toLocaleString()} kg feed ÷ ${snap.gain_kg.toLocaleString()} kg gained`
           }
         />
       </div>
@@ -220,47 +354,70 @@ function Statement({ s }: { s: BatchStatement }) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Profit and loss</CardTitle>
-            <CardDescription>Stock is costed when used, at its average purchase price</CardDescription>
+            <CardTitle>Profit and loss</CardTitle>
+            <CardDescription>Stock is costed when used, at its average purchase price.</CardDescription>
           </CardHeader>
           <CardContent>
             <table className="w-full text-sm tabular-nums">
               <thead>
-                <tr className="text-xs text-muted-foreground">
-                  <th className="pb-2 text-left font-normal" />
-                  <th className="pb-2 text-right font-normal">Amount</th>
-                  <th className="w-20 pb-2 text-right font-normal">Of revenue</th>
+                <tr className="border-b text-xs text-muted-foreground">
+                  <th className="pb-2 text-left font-medium">
+                    <span className="sr-only">Line</span>
+                  </th>
+                  <th className="pb-2 text-right font-medium">Amount</th>
+                  <th className="w-24 pb-2 text-right font-medium">Of revenue</th>
                 </tr>
               </thead>
               <tbody>
+                <GroupLabel>Revenue</GroupLabel>
                 <Row label="Bird sales" amount={s.revenue.gross} />
                 {s.revenue.discounts > 0 && <Row label="Discounts given" amount={-s.revenue.discounts} muted />}
                 {s.revenue.other_sales > 0 && <Row label="Other sales (litter etc.)" amount={s.revenue.other_sales} />}
-                <Row label="Revenue" amount={s.revenue.net} share={s.revenue.net > 0 ? "100%" : ""} strong rule />
+                <Row label="Net revenue" amount={s.revenue.net} share={s.revenue.net > 0 ? "100%" : ""} subtotal />
 
-                {sections.map(({ sec, lines }) => {
-                  const subtotal = lines.reduce((a, l) => a + l.amount, 0);
+                <GroupLabel>Batch costs</GroupLabel>
+                {sections.map(({ sec, lines, total }) => {
                   const single = lines.length === 1 && lines[0]!.label === SECTION_LABEL[sec];
                   return (
                     <Fragment key={sec}>
-                      <Row label={SECTION_LABEL[sec]} amount={-subtotal} share={ofRevenue(subtotal)} />
-                      {!single && lines.map((l) => <Row key={l.label} label={l.label} amount={-l.amount} indent muted />)}
+                      <Row label={SECTION_LABEL[sec]} amount={-total} share={ofRevenue(total)} />
+                      {!single && lines.map((l) => <Row key={l.label} label={l.label} amount={-l.amount} indent />)}
                     </Fragment>
                   );
                 })}
-                <Row label="Total costs" amount={-s.costs} share={ofRevenue(s.costs)} strong rule />
-                <Row label="Contribution" hint="what the batch earned before farm-wide costs" amount={s.contribution} share={ofRevenue(s.contribution)} strong />
+                <Row label="Total batch costs" amount={-s.costs} share={ofRevenue(s.costs)} subtotal />
+                <Row
+                  label="Contribution"
+                  hint="What the batch earned before farm-wide costs"
+                  amount={s.contribution}
+                  share={ofRevenue(s.contribution)}
+                  strong
+                />
 
-                <Row label="Share of farm-wide costs" hint="split by bird-days" amount={-s.shared_costs.total} share={ofRevenue(s.shared_costs.total)} />
+                <GroupLabel>Farm-wide costs</GroupLabel>
+                <Row label="Share of farm-wide costs" hint="Split between batches by bird-days" amount={-s.shared_costs.total} share={ofRevenue(s.shared_costs.total)} />
                 {s.shared_costs.by_category.map((c) => (
-                  <Row key={c.label} label={c.label} amount={-c.amount} indent muted />
+                  <Row key={c.label} label={c.label} amount={-c.amount} indent />
                 ))}
-                <tr className="border-t-2">
-                  <td className="pt-3 text-base font-semibold">{running ? "Net profit so far" : "Net profit"}</td>
-                  <td className={cn("pt-3 text-right text-base font-semibold", s.net_profit < 0 && "text-critical")}>{formatTk(s.net_profit)}</td>
-                  <td className="pt-3 text-right text-xs text-muted-foreground">{s.margin === null ? "" : pct(s.margin)}</td>
-                </tr>
               </tbody>
+              <tfoot>
+                <tr className="bg-muted/50">
+                  <td className="rounded-l-lg px-3 py-3 text-base font-semibold">
+                    {noSalesYet(s) ? "Spent so far" : running ? "Net profit so far" : "Net profit"}
+                  </td>
+                  <td
+                    className={cn(
+                      "py-3 text-right text-base font-semibold",
+                      s.net_profit < 0 && !noSalesYet(s) && "text-critical"
+                    )}
+                  >
+                    {noSalesYet(s) ? formatTk(totalCost(s)) : signed(s.net_profit)}
+                  </td>
+                  <td className="rounded-r-lg py-3 pr-3 text-right text-xs text-muted-foreground">
+                    {s.margin === null ? "" : pct(s.margin)}
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </CardContent>
         </Card>
@@ -268,39 +425,42 @@ function Statement({ s }: { s: BatchStatement }) {
         <div className="flex flex-col gap-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Where the cost went</CardTitle>
+              <CardTitle>Where the money went</CardTitle>
+              <CardDescription>{formatTk(totalCost(s))} in total</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col gap-2.5">
-              {[...sections.map(({ sec, lines }) => ({ label: SECTION_LABEL[sec], amount: lines.reduce((a, l) => a + l.amount, 0) })), { label: "Farm-wide share", amount: s.shared_costs.total }]
-                .filter((x) => x.amount > 0)
-                .sort((a, b) => b.amount - a.amount)
-                .map((x) => {
+            <CardContent className="flex flex-col gap-3">
+              {spend.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No costs recorded yet.</p>
+              ) : (
+                spend.map((x) => {
                   const of = totalCost(s) > 0 ? x.amount / totalCost(s) : 0;
                   return (
                     <div key={x.label} className="text-sm">
-                      <div className="flex justify-between gap-2">
-                        <span>{x.label}</span>
-                        <span className="tabular-nums">
-                          {formatTk(x.amount)} <span className="text-xs text-muted-foreground">{(of * 100).toFixed(0)}%</span>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="truncate">{x.label}</span>
+                        <span className="shrink-0 tabular-nums">
+                          {formatTk(x.amount)}
+                          <span className="ml-1.5 inline-block w-9 text-right text-xs text-muted-foreground">{(of * 100).toFixed(0)}%</span>
                         </span>
                       </div>
-                      <div className="mt-1 h-1.5 rounded-full bg-muted">
-                        <div className="h-full rounded-full bg-foreground/70" style={{ width: `${of * 100}%` }} />
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                        <div className="h-full rounded-full bg-primary/70" style={{ width: `${Math.max(of * 100, 1)}%` }} />
                       </div>
                     </div>
                   );
-                })}
+                })
+              )}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Birds and money</CardTitle>
+              <CardTitle>Birds and money</CardTitle>
             </CardHeader>
             <CardContent>
-              <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm tabular-nums">
                 <Fact label="Placed" value={s.birds.placed.toLocaleString()} />
-                <Fact label="Died" value={`${s.birds.died.toLocaleString()} (${pct(s.birds.mortality_rate)})`} />
+                <Fact label="Died" value={`${s.birds.died.toLocaleString()} · ${pct(s.birds.mortality_rate)}`} />
                 <Fact label="Sold" value={s.birds.sold.toLocaleString()} />
                 <Fact label="Still on the farm" value={s.birds.live.toLocaleString()} />
                 <Fact label="Kg sold" value={s.kg.sold.toLocaleString()} />
@@ -316,35 +476,47 @@ function Statement({ s }: { s: BatchStatement }) {
   );
 }
 
+function GroupLabel({ children }: { children: string }) {
+  return (
+    <tr>
+      <th colSpan={3} scope="rowgroup" className="pt-4 pb-1 text-left text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        {children}
+      </th>
+    </tr>
+  );
+}
+
 function Row({
   label,
   hint,
   amount,
   share,
   strong,
+  subtotal,
   muted,
   indent,
-  rule,
 }: {
   label: string;
   hint?: string;
   amount: number;
   share?: string;
+  /** A result line (contribution). */
   strong?: boolean;
+  /** Closes a group: rule above, bold. */
+  subtotal?: boolean;
   muted?: boolean;
+  /** A detail line under its section. */
   indent?: boolean;
-  rule?: boolean;
 }) {
+  const bold = strong || subtotal;
   return (
-    <tr className={cn(rule && "border-b", muted && "text-muted-foreground")}>
-      <td className={cn("py-1.5", indent && "pl-5 text-xs", strong && "font-semibold")}>
+    <tr className={cn(subtotal && "border-t", (muted || indent) && "text-muted-foreground")}>
+      <td className={cn("py-1.5", indent && "pl-4 text-xs", bold && "font-semibold", strong && "pt-3")}>
         {label}
-        {hint && <span className="ml-1.5 text-xs font-normal text-muted-foreground">({hint})</span>}
+        {hint && <span className="block text-xs font-normal text-muted-foreground">{hint}</span>}
       </td>
-      <td className={cn("py-1.5 text-right", strong && "font-semibold", indent && "text-xs", amount < 0 && !muted && !strong && "text-foreground")}>
-        {amount < 0 ? `−${formatTk(-amount)}` : formatTk(amount)}
-      </td>
-      <td className="py-1.5 text-right text-xs text-muted-foreground">{share ?? ""}</td>
+      <td className={cn("py-1.5 text-right align-top", indent && "text-xs", bold && "font-semibold", strong && "pt-3")}>{signed(amount)}</td>
+      <td className={cn("py-1.5 text-right align-top text-xs text-muted-foreground", strong && "pt-3")}>{share ?? ""}</td>
     </tr>
   );
 }
