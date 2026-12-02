@@ -171,6 +171,7 @@ export const SYSTEM_NAV: NavItem[] = [
       { to: "/settings/devices", label: "Devices", icon: Smartphone },
       { to: "/settings/farm-day", label: "Farm day", icon: Clock },
       { to: "/settings/settlement", label: "Settlement window", icon: CalendarClock },
+      { to: "/settings/profit-split", label: "Default profit split", icon: PieChart },
       { to: "/settings/account", label: "Account", icon: UserRound },
     ],
   },

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -19,6 +20,8 @@ import { useConfirm } from "@/components/shared/confirm-dialog";
 import { activeStatus } from "@/components/shared/status-tone";
 import { usePostData, usePatchData, useDelete, useAllRows } from "@/lib/api";
 import type { LookupRow } from "@/pages/settings/lookup-types";
+import { BulkActions } from "@/pages/settings/bulk-actions";
+import { nameList, runEach } from "@/pages/settings/bulk-run";
 
 /** Mirrors server/src/lib/code-gen.ts's generateCode exactly -- cosmetic
  * preview only, the server always recomputes and validates for real. */
@@ -51,10 +54,15 @@ export function LookupManagerCard({ title, singular, endpoint, queryKey, icon: I
   const [formOpen, setFormOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<LookupRow | undefined>(undefined);
   const [label, setLabel] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState<"activate" | "deactivate" | "delete" | null>(null);
   const { confirm, confirmDialog } = useConfirm();
 
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<LookupRow>(endpoint);
   const rows = data?.results ?? [];
+  const activeCount = rows.filter((r) => r.is_active).length;
+  // Rows that left the list (deleted, refetched away) drop out of the selection on their own.
+  const selected = rows.filter((r) => selectedIds.has(r.id));
 
   const create = usePostData<LookupRow, { label: string }>(endpoint, [queryKey]);
   const update = usePatchData<LookupRow, { id: string; label: string }>(
@@ -64,6 +72,7 @@ export function LookupManagerCard({ title, singular, endpoint, queryKey, icon: I
   const deactivate = usePostData<LookupRow, string>((id) => `${endpoint}/${id}/deactivate`, [queryKey]);
   const reactivate = usePostData<LookupRow, string>((id) => `${endpoint}/${id}/reactivate`, [queryKey]);
   const remove = useDelete<null, string>((id) => `${endpoint}/${id}`, [queryKey]);
+  const saving = create.isPending || update.isPending;
 
   const openCreate = () => {
     setEditingRow(undefined);
@@ -76,16 +85,18 @@ export function LookupManagerCard({ title, singular, endpoint, queryKey, icon: I
     setFormOpen(true);
   };
 
-  const onSubmit = () => {
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!label.trim() || saving) return;
     if (editingRow) {
       update.mutate(
         { id: editingRow.id, label },
         {
           onSuccess: () => {
-            toast.success(`${singular} updated`);
+            toast.success(`${singular} renamed to "${label.trim()}"`);
             setFormOpen(false);
           },
-          onError: (error) => toast.error(error.message),
+          onError: (error) => toast.error(`Couldn't rename ${singular.toLowerCase()}`, { description: error.message }),
         }
       );
     } else {
@@ -93,40 +104,58 @@ export function LookupManagerCard({ title, singular, endpoint, queryKey, icon: I
         { label },
         {
           onSuccess: () => {
-            toast.success(`${singular} added`);
+            toast.success(`"${label.trim()}" added`);
             setFormOpen(false);
           },
-          onError: (error) => toast.error(error.message),
+          onError: (error) => toast.error(`Couldn't add ${singular.toLowerCase()}`, { description: error.message }),
         }
       );
     }
   };
 
-  const toggleActive = (row: LookupRow) => {
-    const mutation = row.is_active ? deactivate : reactivate;
-    mutation.mutate(row.id, {
-      onSuccess: () => toast.success(row.is_active ? "Deactivated" : "Reactivated"),
-      onError: (error) => toast.error(error.message),
-    });
+  const quoted = (list: LookupRow[]) => nameList(list.map((r) => `"${r.label}"`));
+
+  const setActive = async (active: boolean) => {
+    const targets = selected.filter((r) => r.is_active !== active);
+    setBusy(active ? "activate" : "deactivate");
+    const { done, failed } = await runEach(targets, (r) => (active ? reactivate : deactivate).mutateAsync(r.id));
+    setBusy(null);
+    if (done.length) toast.success(`${quoted(done)} ${active ? "reactivated" : "deactivated"}`);
+    if (failed.length)
+      toast.error(`Couldn't ${active ? "reactivate" : "deactivate"} ${quoted(failed.map((f) => f.row))}`, {
+        description: failed[0]!.error.message,
+      });
+    setSelectedIds(new Set(failed.map((f) => f.row.id)));
   };
 
-  const onDelete = async (row: LookupRow) => {
+  const onDelete = async () => {
+    const n = selected.length;
     const ok = await confirm({
-      title: `Delete ${singular.toLowerCase()}?`,
-      description: `Delete "${row.label}"? This can't be undone.`,
+      title: n === 1 ? `Delete "${selected[0]!.label}"?` : `Delete ${n} ${title.toLowerCase()}?`,
+      description: `${n === 1 ? "It" : quoted(selected)} will be removed for good. Anything already used in records can't be deleted. Deactivate those instead so old records keep their label.`,
       confirmLabel: "Delete",
       destructive: true,
     });
     if (!ok) return;
-    remove.mutate(row.id, {
-      onSuccess: () => toast.success(`${singular} deleted`),
-      onError: (error) => toast.error(error.message),
-    });
+    setBusy("delete");
+    const { done, failed } = await runEach(selected, (r) => remove.mutateAsync(r.id));
+    setBusy(null);
+    if (done.length) toast.success(`${quoted(done)} deleted`);
+    if (failed.length)
+      toast.error(`Couldn't delete ${quoted(failed.map((f) => f.row))}`, {
+        description: `${failed[0]!.error.message} They're still selected, so you can deactivate them instead.`,
+      });
+    // Keep what failed ticked: the next move is usually Deactivate.
+    setSelectedIds(new Set(failed.map((f) => f.row.id)));
   };
 
   const columns: Column<LookupRow>[] = [
-    { key: "label", header: "Label", render: (r) => <span className="font-medium">{r.label}</span> },
-    { key: "code", header: "Code", render: (r) => <span className="text-xs text-muted-foreground">{r.code}</span> },
+    {
+      key: "label",
+      header: "Name",
+      render: (r) => <span className={r.is_active ? "font-medium" : "text-muted-foreground"}>{r.label}</span>,
+    },
+    { key: "code", header: "Code", render: (r) => <code className="font-mono text-xs text-muted-foreground">{r.code}</code> },
     {
       key: "status",
       header: "Status",
@@ -137,88 +166,109 @@ export function LookupManagerCard({ title, singular, endpoint, queryKey, icon: I
     },
     {
       key: "actions",
-      header: "Actions",
+      header: "",
       render: (r) => (
-        <div className="flex justify-end gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label={`Edit ${r.label}`} onClick={() => openEdit(r)}>
-            <Pencil />
-          </Button>
-          <Button
-            variant={r.is_active ? "destructive" : "outline"}
-            size="sm"
-            onClick={() => toggleActive(r)}
-            disabled={
-              (deactivate.isPending && deactivate.variables === r.id) ||
-              (reactivate.isPending && reactivate.variables === r.id)
-            }
-          >
-            {r.is_active ? "Deactivate" : "Reactivate"}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Delete ${r.label}`}
-            onClick={() => onDelete(r)}
-            disabled={remove.isPending && remove.variables === r.id}
-          >
-            <Trash2 />
-          </Button>
-        </div>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground"
+          aria-label={`Rename ${r.label}`}
+          title="Rename"
+          onClick={() => openEdit(r)}
+        >
+          <Pencil />
+        </Button>
       ),
-      className: "text-right",
+      className: "w-12 text-right",
     },
   ];
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Icon className="size-4" />
-          {title}
-        </CardTitle>
-        <Button size="sm" onClick={openCreate}>
-          <Plus />
-          Add
-        </Button>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>
+          {isLoading || listError
+            ? "\u00a0"
+            : rows.length === 0
+              ? "None yet"
+              : `${activeCount} active${rows.length > activeCount ? ` · ${rows.length - activeCount} inactive` : ""}`}
+        </CardDescription>
+        <CardAction>
+          {selected.length > 0 ? (
+            <BulkActions
+              count={selected.length}
+              busy={busy}
+              canActivate={selected.some((r) => !r.is_active)}
+              canDeactivate={selected.some((r) => r.is_active)}
+              onActivate={() => void setActive(true)}
+              onDeactivate={() => void setActive(false)}
+              onDelete={() => void onDelete()}
+              onClear={() => setSelectedIds(new Set())}
+            />
+          ) : (
+            <Button size="sm" variant="outline" onClick={openCreate}>
+              <Plus />
+              Add
+            </Button>
+          )}
+        </CardAction>
       </CardHeader>
       <CardContent>
         <DataTable
           columns={columns}
           rows={rows}
           rowKey={(r) => r.id}
+          exportable={false}
+          selectedIds={selectedIds}
+          onSelectedIdsChange={setSelectedIds}
           isLoading={isLoading}
           error={listError}
           onRetry={refetchList}
-          empty={{ icon: Icon, title: `No ${title.toLowerCase()} yet`, description: "Add your first one." }}
+          noun={title.toLowerCase()}
+          empty={{
+            icon: Icon,
+            title: `No ${title.toLowerCase()} yet`,
+            description: `They show up in the ${singular.toLowerCase()} dropdowns once added.`,
+            action: { label: `Add ${singular.toLowerCase()}`, onClick: openCreate },
+          }}
         />
       </CardContent>
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{editingRow ? `Edit ${singular}` : `Add ${singular}`}</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="lookup-label">Label</Label>
-            <Input
-              id="lookup-label"
-              value={label}
-              maxLength={freeLabel ? 40 : undefined}
-              onChange={(e) => setLabel(freeLabel ? e.target.value : filterLabelInput(e.target.value))}
-              autoFocus
-            />
-            {label.trim() && !freeLabel && (
-              <p className="text-xs text-muted-foreground">Code: {previewCode(label) || "—"}</p>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setFormOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={onSubmit} disabled={!label.trim() || create.isPending || update.isPending}>
-              {editingRow ? "Save" : "Add"}
-            </Button>
-          </DialogFooter>
+          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+            <DialogHeader>
+              <DialogTitle>{editingRow ? `Rename ${singular.toLowerCase()}` : `Add ${singular.toLowerCase()}`}</DialogTitle>
+              {editingRow && (
+                <DialogDescription>The code stays {editingRow.code}, so records that use it keep working.</DialogDescription>
+              )}
+            </DialogHeader>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="lookup-label">Name</Label>
+              <Input
+                id="lookup-label"
+                value={label}
+                maxLength={freeLabel ? 40 : undefined}
+                onChange={(e) => setLabel(freeLabel ? e.target.value : filterLabelInput(e.target.value))}
+                autoFocus
+              />
+              {label.trim() && !freeLabel && !editingRow && (
+                <p className="text-xs text-muted-foreground">
+                  Code: <code className="font-mono">{previewCode(label) || "—"}</code>
+                </p>
+              )}
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!label.trim() || saving}>
+                {saving && <Loader2 className="animate-spin" />}
+                {saving ? "Saving…" : editingRow ? "Save" : "Add"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
       {confirmDialog}
