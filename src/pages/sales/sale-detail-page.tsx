@@ -21,6 +21,7 @@ import { SALE_KIND_LABEL } from "@/pages/sales/sale-kinds";
 import { CancelSaleDialog } from "@/pages/sales/cancel-sale-dialog";
 import { ReturnSaleDialog } from "@/pages/sales/return-sale-dialog";
 import { leftToReturn } from "@/pages/sales/return-math";
+import { PastePackCode } from "@/pages/sales/paste-pack-code";
 import { NO_COST, saleProfit } from "@/pages/sales/sale-profit";
 import type { Customer } from "@/pages/customers/types";
 import { recordPaymentPath } from "@/pages/payments/payment-path";
@@ -250,9 +251,10 @@ export function SaleDetailPage() {
           )}
           {coded && toScan > 0 && (
             <p className="mt-3 text-sm text-muted-foreground">
-              {toScan} {toScan === 1 ? "pack" : "packs"} still to scan on the phone.
+              {toScan} {toScan === 1 ? "pack" : "packs"} still to scan, on the phone or by pasting each code below.
             </p>
           )}
+          {coded && toScan > 0 && !cancelled && <PastePackCode saleId={sale.id} />}
         </CardContent>
       </Card>
 
@@ -269,7 +271,7 @@ export function SaleDetailPage() {
               empty={{
                 icon: Receipt,
                 title: "No packs scanned yet",
-                description: "A manager scans each pack on the phone as it leaves.",
+                description: "A manager scans each pack on the phone as it leaves, or paste its code above.",
               }}
             />
           </CardContent>
