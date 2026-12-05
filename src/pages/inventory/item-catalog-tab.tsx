@@ -16,6 +16,7 @@ import { useConfirm } from "@/components/shared/confirm-dialog";
 import { humanizeEnum } from "@/lib/utils";
 import type { Item, ItemStockByLocation, LowStockItem } from "@/pages/inventory/types";
 import { StockBreakdownSheet } from "@/pages/inventory/stock-breakdown-sheet";
+import { ItemCodesSheet } from "@/pages/inventory/item-codes-sheet";
 import { formatStock } from "@/pages/inventory/stock-qty";
 import type { LookupRow } from "@/pages/settings/lookup-types";
 
@@ -88,7 +89,8 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
     kind: "WAREHOUSE" | "HOUSE";
     item: Item;
   } | null>(null);
-  const breakdownRows = breakdown ? (stockByItem.get(breakdown.itemId)?.[breakdown.kind] ?? []) : [];
+  const [codesItem, setCodesItem] = useState<Item | null>(null);
+  const breakdownRows =breakdown ? (stockByItem.get(breakdown.itemId)?.[breakdown.kind] ?? []) : [];
 
   const toggleActive = (item: Item) => {
     const mutation = item.is_active ? deactivate : reactivate;
@@ -169,6 +171,12 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
             <MoreVertical />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40">
+            {i.is_unit_tracked && (
+              <DropdownMenuItem onClick={() => setCodesItem(i)}>
+                <QrCode />
+                QR codes
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={() => openEdit(i)}>
               <Pencil />
               Edit
@@ -313,6 +321,8 @@ export function ItemCatalogTab({ onViewLowStock }: { onViewLowStock: () => void 
         rows={breakdownRows}
         onOpenChange={(open) => !open && setBreakdown(null)}
       />
+
+      <ItemCodesSheet item={codesItem} onOpenChange={(open) => !open && setCodesItem(null)} />
 
       {confirmDialog}
     </div>
