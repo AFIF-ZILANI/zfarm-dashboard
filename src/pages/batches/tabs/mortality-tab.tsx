@@ -15,6 +15,7 @@ import { mortalityCauseText, type Batch, type MortalityLog } from "@/pages/batch
 import { MortalityFormDialog } from "@/pages/batches/tabs/mortality-form-dialog";
 import { MortalityDiseaseDialog } from "@/pages/batches/tabs/mortality-disease-dialog";
 import { MortalityCauseChart } from "@/pages/batches/tabs/mortality-cause-chart";
+import { MortalityCompareChart } from "@/pages/batches/tabs/mortality-compare-chart";
 import { casesForLog, useDiseaseCases } from "@/pages/batches/disease-cases";
 import { cycleDay } from "@/pages/batches/cycle-day";
 import { farmToday } from "@/lib/farm-day";
@@ -174,6 +175,7 @@ export function MortalityTab({ batch }: { batch: Batch }) {
           </Card>
           {logs.length > 0 && <MortalityCauseChart logs={logs} houses={houses} />}
         </div>
+        <MortalityCompareChart batch={batch} />
       </div>
 
       <DataTable
