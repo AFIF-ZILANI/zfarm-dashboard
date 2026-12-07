@@ -14,6 +14,7 @@ import { useAllRows } from "@/lib/api";
 import { mortalityCauseText, type Batch, type MortalityLog } from "@/pages/batches/types";
 import { MortalityFormDialog } from "@/pages/batches/tabs/mortality-form-dialog";
 import { MortalityDiseaseDialog } from "@/pages/batches/tabs/mortality-disease-dialog";
+import { MortalityCauseChart } from "@/pages/batches/tabs/mortality-cause-chart";
 import { casesForLog, useDiseaseCases } from "@/pages/batches/disease-cases";
 import { cycleDay } from "@/pages/batches/cycle-day";
 import { farmToday } from "@/lib/farm-day";
@@ -36,6 +37,11 @@ export function MortalityTab({ batch }: { batch: Batch }) {
   const houseName = (id: string) => batch.houseBalances.find((b) => b.house_id === id)?.house.name ?? id;
 
   const logs = data?.results ?? [];
+  // Houses the batch is in now, plus any it lost birds in before moving.
+  const houses = [...new Set([...batch.houseBalances.map((b) => b.house_id), ...logs.map((l) => l.house_id)])].map((id) => ({
+    id,
+    name: houseName(id),
+  }));
   const totalDied = logs.reduce((sum, m) => sum + m.count_died, 0);
   const rate = batch.initial_chick_count > 0 ? (totalDied / batch.initial_chick_count) * 100 : 0;
 
@@ -115,56 +121,59 @@ export function MortalityTab({ batch }: { batch: Batch }) {
           )}
         </SectionHeader>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {chart === "cumulative" ? "Cumulative deaths over time" : "Deaths by age (day of batch)"}
-            </CardTitle>
-            <Tabs value={chart} onValueChange={(v) => setChart(v as typeof chart)}>
-              <TabsList>
-                <TabsTrigger value="cumulative">Cumulative</TabsTrigger>
-                <TabsTrigger value="age">By age</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </CardHeader>
-          <CardContent>
-            {isLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
-            {!isLoading && cumulativeSeries.length === 0 && (
-              <div className="flex items-center justify-center text-sm text-muted-foreground" style={{ height: CHART_HEIGHT }}>
-                No mortality logged yet — the curve appears after the first entry.
-              </div>
-            )}
-            {!isLoading && cumulativeSeries.length > 0 && chart === "cumulative" && (
-              <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                <LineChart data={cumulativeSeries}>
-                  <CartesianGrid {...chartGridProps} />
-                  <XAxis dataKey="date" {...chartAxisProps} />
-                  <YAxis {...chartAxisProps} allowDecimals={false} />
-                  <Tooltip
-                    contentStyle={chartTooltipContentStyle}
-                    formatter={(v: TooltipValueType | undefined) => [String(v), "Cumulative died"]}
-                  />
-                  <Line type="monotone" dataKey="cumulative" name="Cumulative died" stroke={SINGLE_SERIES_STROKE} strokeWidth={2} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-            {!isLoading && cumulativeSeries.length > 0 && chart === "age" && (
-              <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                <BarChart data={byAgeSeries}>
-                  <CartesianGrid {...chartGridProps} />
-                  <XAxis dataKey="day" {...chartAxisProps} />
-                  <YAxis {...chartAxisProps} allowDecimals={false} />
-                  <Tooltip
-                    contentStyle={chartTooltipContentStyle}
-                    labelFormatter={(day) => `Day ${day}`}
-                    formatter={(v: TooltipValueType | undefined) => [String(v), "Died"]}
-                  />
-                  <Bar dataKey="died" name="Died" fill={SINGLE_SERIES_STROKE} radius={[2, 2, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
+        <div className={logs.length ? "grid gap-4 lg:grid-cols-2" : undefined}>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {chart === "cumulative" ? "Cumulative deaths over time" : "Deaths by age (day of batch)"}
+              </CardTitle>
+              <Tabs value={chart} onValueChange={(v) => setChart(v as typeof chart)}>
+                <TabsList>
+                  <TabsTrigger value="cumulative">Cumulative</TabsTrigger>
+                  <TabsTrigger value="age">By age</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </CardHeader>
+            <CardContent>
+              {isLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
+              {!isLoading && cumulativeSeries.length === 0 && (
+                <div className="flex items-center justify-center text-sm text-muted-foreground" style={{ height: CHART_HEIGHT }}>
+                  No mortality logged yet — the curve appears after the first entry.
+                </div>
+              )}
+              {!isLoading && cumulativeSeries.length > 0 && chart === "cumulative" && (
+                <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+                  <LineChart data={cumulativeSeries}>
+                    <CartesianGrid {...chartGridProps} />
+                    <XAxis dataKey="date" {...chartAxisProps} />
+                    <YAxis {...chartAxisProps} allowDecimals={false} />
+                    <Tooltip
+                      contentStyle={chartTooltipContentStyle}
+                      formatter={(v: TooltipValueType | undefined) => [String(v), "Cumulative died"]}
+                    />
+                    <Line type="monotone" dataKey="cumulative" name="Cumulative died" stroke={SINGLE_SERIES_STROKE} strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+              {!isLoading && cumulativeSeries.length > 0 && chart === "age" && (
+                <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+                  <BarChart data={byAgeSeries}>
+                    <CartesianGrid {...chartGridProps} />
+                    <XAxis dataKey="day" {...chartAxisProps} />
+                    <YAxis {...chartAxisProps} allowDecimals={false} />
+                    <Tooltip
+                      contentStyle={chartTooltipContentStyle}
+                      labelFormatter={(day) => `Day ${day}`}
+                      formatter={(v: TooltipValueType | undefined) => [String(v), "Died"]}
+                    />
+                    <Bar dataKey="died" name="Died" fill={SINGLE_SERIES_STROKE} radius={[2, 2, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+          {logs.length > 0 && <MortalityCauseChart logs={logs} houses={houses} />}
+        </div>
       </div>
 
       <DataTable
