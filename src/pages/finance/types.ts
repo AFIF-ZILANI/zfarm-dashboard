@@ -132,6 +132,19 @@ export type Snapshot = {
   cost_per_kg: number | null;
 };
 
+export type HouseSnapshot = {
+  house_id: string;
+  day: number;
+  avg_weight_g: number;
+  birds: number;
+  weight_kg: number;
+  gain_kg: number | null;
+  feed_kg: number | null;
+  fcr: number | null;
+  /** Birds moved in from another house since this house's previous weighing. */
+  moved_in: number;
+};
+
 /** GET /analytics/batches/:id/pnl -> .statement, and each row of GET /analytics/batches-pnl. */
 export type StatementSection = "CHICKS" | "FEED" | "HEALTH" | "SUPPLIES" | "DIRECT" | "DEPRECIATION";
 export type BatchStatement = {
@@ -166,7 +179,10 @@ export type BatchStatement = {
     fcr: number | null;
   };
   /** FCR, cost per kg and weight at each weighing (oldest first), and the batch's current figures. */
-  snapshot: { weighings: Snapshot[]; current: Snapshot | null };
+  /** houses: each house's figures at its own weighings. Birds moved between houses take their share of feed
+   *  and placement weight with them, so a house's FCR runs from Day 1 and the houses add up to the batch.
+   *  Missing from a server older than this field. */
+  snapshot: { weighings: Snapshot[]; current: Snapshot | null; houses?: HouseSnapshot[] };
   money: { received: number; due: number };
 };
 

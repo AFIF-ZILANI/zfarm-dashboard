@@ -15,40 +15,79 @@ import type { Batch, WeightRecord } from "@/pages/batches/types";
 import { WeightFormDialog } from "@/pages/batches/tabs/weight-form-dialog";
 import { CHART_HEIGHT, chartAxisProps, chartGridProps, chartTooltipContentStyle, SINGLE_SERIES_STROKE } from "@/pages/analytics/chart-theme";
 import type { BatchPnl } from "@/pages/finance/types";
+import type { House } from "@/pages/houses/types";
+
+/** One weighing on the chart: the batch's (All houses) or one house's. */
+type Point = {
+  dayNo: number;
+  day: string;
+  weight: number;
+  fcr: number | null;
+  feed_kg: number | null;
+  gain_kg: number | null;
+  cost_per_kg: number | null;
+  moved_in: number;
+};
 
 export function WeightTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
   const [chart, setChart] = useState<"curve" | "gain" | "fcr">("curve");
+  const [house, setHouse] = useState("all");
 
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<WeightRecord>(`/weight-records?batch_id=${batch.id}`);
   // Same query as the Financials tab: the server's figures at each weighing (one formula for every page).
   const { data: pnl, isLoading: pnlLoading } = useGetData<BatchPnl>(`/analytics/batches/${batch.id}/pnl`, ["analytics", "pnl", batch.id]);
   const chartsLoading = isLoading || pnlLoading;
 
-  const houseName = (id: string) => batch.houseBalances.find((b) => b.house_id === id)?.house.name ?? id;
+  const { data: houseList } = useAllRows<House>("/houses");
+  const houseName = (id: string) => houseList?.results.find((h) => h.id === id)?.name ?? batch.houseBalances.find((b) => b.house_id === id)?.house.name ?? id;
 
   // Each weighing day's average across its houses, by their birds: Σ(house avg × birds) ÷ Σ birds.
-  const growthSeries = (pnl?.statement.snapshot.weighings ?? []).flatMap((w) =>
-    w.day === null || w.avg_weight_g === null ? [] : [{ ...w, dayNo: w.day, day: `Day ${w.day}`, weight: w.avg_weight_g }],
+  const batchSeries = (pnl?.statement.snapshot.weighings ?? []).flatMap((w) =>
+    w.day === null || w.avg_weight_g === null
+      ? []
+      : [{ ...w, dayNo: w.day, day: `Day ${w.day}`, weight: w.avg_weight_g, moved_in: 0 }],
   );
+  // One house's own weighings. The server already gave moved birds' feed and placement weight to the house
+  // they went to, so its FCR isn't thrown off by a transfer (see lib/batch-snapshot houseSnapshots).
+  const houseSnaps = pnl?.statement.snapshot.houses ?? [];
+  const houseIds = [...new Set(houseSnaps.map((h) => h.house_id))];
+  const growthSeries: Point[] =
+    house === "all"
+      ? batchSeries
+      : houseSnaps
+          .filter((h) => h.house_id === house)
+          .map((h) => ({ ...h, dayNo: h.day, day: `Day ${h.day}`, weight: h.avg_weight_g, cost_per_kg: null }));
 
   // Gain since the sample before, by batch day; the first point is the Day-1 start weight, so it has no bar.
   // Bars are g/day (average daily gain): samples aren't evenly spaced, so a total over 12 days would
   // tower over one over 7 days at the same growth rate. The total stays as the bar's label.
-  const gainSeries = growthSeries.map(({ dayNo, day, weight }, i) => {
-    // The first point is the Day-1 start weight: the baseline, a zero-height bar labelled with the weight itself.
-    if (i === 0) return { day, gain: 0, days: 0, perDay: 0, start: Math.round(weight), label: `${Math.round(weight)}g` };
+  // In one house, birds moved in between two weighings change its average by mixing, not growth: that bar is held.
+  const gainSeries = growthSeries.map(({ dayNo, day, weight, moved_in }, i) => {
+    // The first point is the start weight: the baseline, a zero-height bar labelled with the weight itself.
+    if (i === 0)
+      return { day, dayNo, gain: 0, days: 0, perDay: 0, start: Math.round(weight), movedIn: 0, label: `${Math.round(weight)}g` };
     const prev = growthSeries[i - 1]!;
     const gain = weight - prev.weight;
     const days = Math.max(dayNo - prev.dayNo, 1);
-    return { day, gain: Math.round(gain), days, perDay: Math.round((gain / days) * 10) / 10, start: undefined, label: `${gain >= 0 ? "+" : ""}${Math.round(gain)}g` };
+    if (moved_in > 0) return { day, dayNo, gain: 0, days, perDay: 0, start: undefined, movedIn: moved_in, label: "moved in" };
+    return {
+      day,
+      dayNo,
+      gain: Math.round(gain),
+      days,
+      perDay: Math.round((gain / days) * 10) / 10,
+      start: undefined,
+      movedIn: 0,
+      label: `${gain >= 0 ? "+" : ""}${Math.round(gain)}g`,
+    };
   });
 
   // FCR at each weighing: weighed day 8 = feed of days 1-7 ÷ weight gained since placement.
   const fcrSeries = growthSeries.filter((w) => w.fcr !== null);
 
-  const latest = growthSeries.at(-1);
-  const previous = growthSeries.at(-2);
+  const latest = batchSeries.at(-1);
+  const previous = batchSeries.at(-2);
   const gain = latest && previous ? latest.weight - previous.weight : undefined;
 
   const columns: Column<WeightRecord>[] = [
@@ -100,17 +139,33 @@ export function WeightTab({ batch }: { batch: Batch }) {
         </SectionHeader>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {chart === "curve" ? "Growth curve" : chart === "gain" ? "Daily weight gain between samples" : "FCR at each weighing"}
-            </CardTitle>
-            <Tabs value={chart} onValueChange={(v) => setChart(v as typeof chart)}>
-              <TabsList>
-                <TabsTrigger value="curve">Growth curve</TabsTrigger>
-                <TabsTrigger value="gain">Weight gain</TabsTrigger>
-                <TabsTrigger value="fcr">FCR</TabsTrigger>
-              </TabsList>
-            </Tabs>
+          <CardHeader className="flex flex-col gap-3">
+            <div className="flex w-full flex-row items-center justify-between gap-4">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {chart === "curve" ? "Growth curve" : chart === "gain" ? "Daily weight gain between samples" : "FCR at each weighing"}
+              </CardTitle>
+              <Tabs value={chart} onValueChange={(v) => setChart(v as typeof chart)}>
+                <TabsList>
+                  <TabsTrigger value="curve">Growth curve</TabsTrigger>
+                  <TabsTrigger value="gain">Weight gain</TabsTrigger>
+                  <TabsTrigger value="fcr">FCR</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+            {houseIds.length > 1 && (
+              <Tabs value={house} onValueChange={(v) => setHouse(v as string)} className="w-full">
+                <TabsList className="flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+                  <TabsTrigger value="all" className="h-7 flex-none">
+                    All houses
+                  </TabsTrigger>
+                  {houseIds.map((id) => (
+                    <TabsTrigger key={id} value={id} className="h-7 flex-none">
+                      {houseName(id)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            )}
           </CardHeader>
           <CardContent>
             {chartsLoading && <Skeleton style={{ height: CHART_HEIGHT }} className="w-full" />}
@@ -142,8 +197,10 @@ export function WeightTab({ batch }: { batch: Batch }) {
                   <Tooltip
                     contentStyle={chartTooltipContentStyle}
                     formatter={(v: TooltipValueType | undefined, _name, item) => {
-                      const { days, gain, start } = item.payload as (typeof gainSeries)[number];
-                      if (start !== undefined) return [`${start} g at placement`, "Start weight"];
+                      const { days, gain, start, dayNo, movedIn } = item.payload as (typeof gainSeries)[number];
+                      if (start !== undefined) return [`${start} g`, dayNo === 1 ? "Start weight at placement" : "First weighing in this house"];
+                      if (movedIn > 0)
+                        return [`${movedIn.toLocaleString()} birds moved in since the weighing before — the average changed by mixing, not only growth`, "Held"];
                       return [`${v} g/day · ${gain >= 0 ? "+" : ""}${gain} g over ${days} day${days === 1 ? "" : "s"}`, "Daily gain"];
                     }}
                   />
@@ -185,6 +242,15 @@ export function WeightTab({ batch }: { batch: Batch }) {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+            )}
+            {house !== "all" && !chartsLoading && (chart === "fcr" || gainSeries.some((g) => g.movedIn > 0)) && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                {chart === "fcr"
+                  ? "Birds moved between houses take their share of feed and chick weight with them, so this house's FCR runs from Day 1 and needs no weighing on the move day."
+                  : chart === "gain"
+                    ? "A “moved in” bar is held: birds came from another house between those weighings, so the change in average isn't all growth."
+                    : null}
+              </p>
             )}
           </CardContent>
         </Card>
