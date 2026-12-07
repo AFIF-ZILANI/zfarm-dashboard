@@ -23,6 +23,9 @@ import type { House } from "@/pages/houses/types";
 import { blankChickPurchase, chickProblem, useChickPurchase, type ChickPurchase } from "@/pages/batches/chick-purchase";
 import { ChickPaymentFields, ChickPurchaseFields, PaymentStatusSelect } from "@/pages/batches/chick-purchase-fields";
 
+/** Default batch code from a "YYYY-MM-DD" start date: YYMMDD, e.g. "2026-08-12" -> "260812". */
+const batchCodeFor = (date: string) => date.slice(2, 10).replaceAll("-", "");
+
 const batchSchema = z.object({
   batch_code: z.string().trim().min(1, "Batch code is required"),
   breed: z.enum(BIRD_BREEDS, "Select a breed"),
@@ -83,7 +86,7 @@ export function BatchCreatePage() {
   } = useForm<BatchFormInput, unknown, BatchFormValues>({
     resolver: zodResolver(batchSchema),
     defaultValues: {
-      batch_code: today,
+      batch_code: batchCodeFor(today),
       breed: undefined,
       starting_date: today,
       expected_selling_date: addDays(today, SELLING_DAYS_OUT),
@@ -97,7 +100,7 @@ export function BatchCreatePage() {
   const startingDate = useWatch({ control, name: "starting_date" });
   useEffect(() => {
     if (!startingDate) return;
-    if (!dirtyFields.batch_code) setValue("batch_code", startingDate);
+    if (!dirtyFields.batch_code) setValue("batch_code", batchCodeFor(startingDate));
     if (!dirtyFields.expected_selling_date) setValue("expected_selling_date", addDays(startingDate, SELLING_DAYS_OUT));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startingDate]);
@@ -184,7 +187,7 @@ export function BatchCreatePage() {
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="batch_code">Batch code</Label>
-              <Input id="batch_code" placeholder="e.g. B-2026-01" {...register("batch_code")} aria-invalid={!!errors.batch_code} />
+              <Input id="batch_code" placeholder="e.g. 260812" {...register("batch_code")} aria-invalid={!!errors.batch_code} />
               {fieldError(errors.batch_code?.message)}
             </div>
             <div className="flex flex-col gap-1.5">
