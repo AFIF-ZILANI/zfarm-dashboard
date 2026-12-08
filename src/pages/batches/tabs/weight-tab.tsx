@@ -26,6 +26,7 @@ type Point = {
   feed_kg: number | null;
   gain_kg: number | null;
   cost_per_kg: number | null;
+  since_day: number;
   moved_in: number;
 };
 
@@ -46,10 +47,10 @@ export function WeightTab({ batch }: { batch: Batch }) {
   const batchSeries = (pnl?.statement.snapshot.weighings ?? []).flatMap((w) =>
     w.day === null || w.avg_weight_g === null
       ? []
-      : [{ ...w, dayNo: w.day, day: `Day ${w.day}`, weight: w.avg_weight_g, moved_in: 0 }],
+      : [{ ...w, dayNo: w.day, day: `Day ${w.day}`, weight: w.avg_weight_g, since_day: 1, moved_in: 0 }],
   );
-  // One house's own weighings. The server already gave moved birds' feed and placement weight to the house
-  // they went to, so its FCR isn't thrown off by a transfer (see lib/batch-snapshot houseSnapshots).
+  // One house's own weighings. A bird move either carried a recent weighing's weight or restarted the house's
+  // count at its next weighing, so its FCR isn't thrown off by a transfer (see lib/batch-snapshot houseSnapshots).
   const houseSnaps = pnl?.statement.snapshot.houses ?? [];
   const houseIds = [...new Set(houseSnaps.map((h) => h.house_id))];
   const growthSeries: Point[] =
@@ -85,6 +86,8 @@ export function WeightTab({ batch }: { batch: Batch }) {
 
   // FCR at each weighing: weighed day 8 = feed of days 1-7 ÷ weight gained since placement.
   const fcrSeries = growthSeries.filter((w) => w.fcr !== null);
+  // This house's count was restarted by a move and hasn't reached a weighing past the restart yet.
+  const restartedAt = house !== "all" && fcrSeries.length === 0 ? growthSeries.findLast((w) => w.since_day === w.dayNo && w.dayNo > 1)?.dayNo : undefined;
 
   const latest = batchSeries.at(-1);
   const previous = batchSeries.at(-2);
@@ -216,7 +219,9 @@ export function WeightTab({ batch }: { batch: Batch }) {
             )}
             {!chartsLoading && growthSeries.length > 0 && chart === "fcr" && fcrSeries.length === 0 && (
               <div className="flex items-center justify-center text-sm text-muted-foreground" style={{ height: CHART_HEIGHT }}>
-                Needs a weighing after Day 1, and feed logged in a unit with a kg conversion.
+                {restartedAt
+                  ? `Birds moved, so this house restarted its count at the day ${restartedAt} weighing. Its FCR shows from the next one.`
+                  : "Needs a weighing after Day 1, and feed logged in a unit with a kg conversion."}
               </div>
             )}
             {!chartsLoading && chart === "fcr" && fcrSeries.length > 0 && (
@@ -229,7 +234,7 @@ export function WeightTab({ batch }: { batch: Batch }) {
                     contentStyle={chartTooltipContentStyle}
                     labelFormatter={(_l, items) => {
                       const w = items[0]?.payload as (typeof fcrSeries)[number] | undefined;
-                      return w ? `Weighed day ${w.dayNo} · feed and cost of days 1–${w.dayNo - 1}` : "";
+                      return w ? `Weighed day ${w.dayNo} · feed${house === "all" ? " and cost" : ""} of days ${w.since_day}–${w.dayNo - 1}` : "";
                     }}
                     formatter={(v: TooltipValueType | undefined, _name, item) => {
                       const w = item.payload as (typeof fcrSeries)[number];
@@ -246,7 +251,7 @@ export function WeightTab({ batch }: { batch: Batch }) {
             {house !== "all" && !chartsLoading && (chart === "fcr" || gainSeries.some((g) => g.movedIn > 0)) && (
               <p className="mt-3 text-xs text-muted-foreground">
                 {chart === "fcr"
-                  ? "Birds moved between houses take their share of feed and chick weight with them, so this house's FCR runs from Day 1 and needs no weighing on the move day."
+                  ? "FCR here counts from Day 1, or from where a bird move restarted it (hover a bar for its days). A move counts the birds at the source house's weighing if it was 2 days old or less, else both houses restart at their next weighing."
                   : chart === "gain"
                     ? "A “moved in” bar is held: birds came from another house between those weighings, so the change in average isn't all growth."
                     : null}

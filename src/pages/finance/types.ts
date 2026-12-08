@@ -141,6 +141,8 @@ export type HouseSnapshot = {
   gain_kg: number | null;
   feed_kg: number | null;
   fcr: number | null;
+  /** The day this house's gain, feed and FCR count from: 1, or where a bird move restarted it. */
+  since_day: number;
   /** Birds moved in from another house since this house's previous weighing. */
   moved_in: number;
 };
