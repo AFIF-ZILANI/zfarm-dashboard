@@ -8,6 +8,7 @@ import { useNavigate } from "react-router";
 import { ArrowLeft, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -50,6 +51,8 @@ type Line = {
   unit_price: string;
   discount_type: DiscountType | undefined;
   discount_value: string;
+  /** Saved without a price; priced from the sale page later. */
+  price_later: boolean;
 };
 type Sellable = { item_id: string; available: number | string };
 
@@ -59,6 +62,12 @@ const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   UNPAID: "Unpaid",
   PARTIAL: "Partially paid",
   PAID: "Paid in full",
+};
+/** With lines priced later there is no bill to pay in full: money now is an advance. */
+const LATER_PAYMENT_LABELS: Record<PaymentStatus, string> = {
+  UNPAID: "No money yet",
+  PARTIAL: "Advance taken",
+  PAID: "Advance taken",
 };
 type PendingPayment = {
   status: PaymentStatus;
@@ -77,6 +86,7 @@ const blankLine = (): Line => ({
   unit_price: "",
   discount_type: undefined,
   discount_value: "",
+  price_later: false,
 });
 const num = (v: string) => (v.trim() === "" ? 0 : Number(v));
 
@@ -170,7 +180,11 @@ export function SaleCreatePage() {
   );
   const total = toCents(Math.max(0, subtotal - overallDiscount));
   const hasAnyDiscount = discountType !== undefined || lines.some((l) => l.discount_type !== undefined);
-  const paymentAmount = payment.status === "PAID" ? total : num(payment.amount);
+  // Price later (docs/superpowers/specs/2026-12-25-price-later-sales-design.md): the bill isn't known yet, so
+  // money taken now is the customer's advance, used on this sale once it is priced.
+  const laterCount = lines.filter((l) => l.price_later).length;
+  const pricingLater = laterCount > 0;
+  const paymentAmount = payment.status === "PAID" && !pricingLater ? total : num(payment.amount);
 
   // Each kind has its own items, so switching always starts the lines over -- ask first if anything was typed.
   const chooseKind = async (next: SaleKind) => {
@@ -200,19 +214,20 @@ export function SaleCreatePage() {
       if (!l.item_id) e[`${l.key}.item_id`] = "Choose an item";
       if (!(num(l.quantity) > 0)) e[`${l.key}.quantity`] = "Enter a quantity";
       if (!l.unit) e[`${l.key}.unit`] = "Choose a unit";
-      if (!(num(l.unit_price) > 0)) e[`${l.key}.unit_price`] = "Enter a price";
+      if (!l.price_later && !(num(l.unit_price) > 0)) e[`${l.key}.unit_price`] = "Enter a price";
       if ((l.discount_type !== undefined) !== (l.discount_value !== "")) {
         e.lines = `Line ${i + 1}: pick a discount type and enter a value, or leave both blank.`;
       }
     });
     if (Object.keys(e).some((k) => k.includes(".")) && !e.lines)
-      e.lines = "Fill in every line: item, quantity, unit and price.";
+      e.lines = "Fill in every line: item, quantity, unit and price (or tick Price later).";
+    if (pricingLater && !customerId) e.customer_id = "Choose the customer: a sale priced later is owed by someone";
     if ((discountType !== undefined) !== (discountValue !== "")) {
       e.discount = "Pick a discount type and enter a value, or leave both blank.";
     }
     if (payment.status !== "UNPAID") {
       if (!(paymentAmount > 0)) e.payment = "Enter a valid payment amount.";
-      else if (payment.status === "PARTIAL" && paymentAmount >= total)
+      else if (!pricingLater && payment.status === "PARTIAL" && paymentAmount >= total)
         e.payment = 'A partial payment must be less than the total — pick "Paid in full" instead.';
       else if (!payment.to_instrument_id) e.payment = "Choose the account the money went into.";
     }
@@ -224,7 +239,7 @@ export function SaleCreatePage() {
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) {
-      if (e.lines) toast.error(e.lines);
+      if (e.lines ?? e.customer_id) toast.error(e.lines ?? e.customer_id!);
       return;
     }
     const paying = payment.status !== "UNPAID";
@@ -236,7 +251,7 @@ export function SaleCreatePage() {
       ...(customerId && { customer_id: customerId }),
       ...(batchId && { batch_id: batchId }),
       ...(kind === "STOCK" && { warehouse_id: warehouseId }),
-      ...(discountType !== undefined && { discount_type: discountType, discount_value: Number(discountValue) }),
+      ...(discountType !== undefined && !pricingLater && { discount_type: discountType, discount_value: Number(discountValue) }),
       ...(paying && {
         paid_to_instrument_id: payment.to_instrument_id,
         payment_date: payment.payment_date || undefined,
@@ -247,8 +262,8 @@ export function SaleCreatePage() {
         item_id: l.item_id,
         quantity: num(l.quantity),
         unit: l.unit,
-        unit_price: num(l.unit_price),
-        ...(l.discount_type !== undefined && {
+        ...(!l.price_later && { unit_price: num(l.unit_price) }),
+        ...(l.discount_type !== undefined && !l.price_later && {
           discount_type: l.discount_type,
           discount_value: Number(l.discount_value),
         }),
@@ -259,7 +274,15 @@ export function SaleCreatePage() {
         allowLeave();
         // The Overview charts are cached under ["analytics", ...], which the ["sales"] key never touches.
         void queryClient.invalidateQueries({ queryKey: ["analytics"] });
-        toast.success(paying ? `Sale recorded and ${formatTk(paymentAmount)} received` : "Sale recorded");
+        toast.success(
+          pricingLater
+            ? paying
+              ? `Sale recorded; ${formatTk(paymentAmount)} kept as advance until it is priced`
+              : "Sale recorded; set its prices from the sale page"
+            : paying
+              ? `Sale recorded and ${formatTk(paymentAmount)} received`
+              : "Sale recorded"
+        );
         navigate(`/sales/${sale.id}`);
       },
       onError: (error) => {
@@ -311,9 +334,9 @@ export function SaleCreatePage() {
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="customer_id">Customer (optional)</Label>
+                <Label htmlFor="customer_id">{pricingLater ? "Customer" : "Customer (optional)"}</Label>
                 <Select value={customerId} onValueChange={(v) => setCustomerId(v ?? "")}>
-                  <SelectTrigger id="customer_id" className="w-full">
+                  <SelectTrigger id="customer_id" className="w-full" aria-invalid={!!errors.customer_id}>
                     <SelectValue>
                       {(v: string) => customers?.results.find((c) => c.id === v)?.profile.name ?? "Walk-in"}
                     </SelectValue>
@@ -328,6 +351,7 @@ export function SaleCreatePage() {
                     ))}
                   </SelectContent>
                 </Select>
+                {errors.customer_id && <p className="text-xs text-destructive">{errors.customer_id}</p>}
                 {customerId && (owes > 0 || advanceHeld > 0) && (
                   <p className="text-xs text-muted-foreground tabular-nums">
                     {[owes > 0 && `Owes ${formatTk(owes)}`, advanceHeld > 0 && `Advance ${formatTk(advanceHeld)}`].filter(Boolean).join(" · ")}
@@ -469,22 +493,44 @@ export function SaleCreatePage() {
                           </Select>
                         </TableCell>
                         <TableCell>
-                          <NumericInput
-                            allowDecimal
-                            decimalPlaces={2}
-                            aria-label="Unit price"
-                            aria-invalid={!!err("unit_price")}
-                            value={line.unit_price}
-                            onChange={(e) => setLine(line.key, { unit_price: e.target.value })}
-                          />
+                          {line.price_later ? (
+                            <div className="flex h-8 items-center rounded-md border border-dashed px-2.5 text-sm text-muted-foreground">
+                              Set later
+                            </div>
+                          ) : (
+                            <NumericInput
+                              allowDecimal
+                              decimalPlaces={2}
+                              aria-label="Unit price"
+                              aria-invalid={!!err("unit_price")}
+                              value={line.unit_price}
+                              onChange={(e) => setLine(line.key, { unit_price: e.target.value })}
+                            />
+                          )}
+                          <label className="mt-1.5 flex w-fit cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                            <Checkbox
+                              checked={line.price_later}
+                              onCheckedChange={(checked) =>
+                                setLine(line.key, {
+                                  price_later: !!checked,
+                                  // Nothing to discount until there is a price.
+                                  ...(checked && { unit_price: "", discount_type: undefined, discount_value: "" }),
+                                })
+                              }
+                            />
+                            Price later
+                          </label>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{formatTk(lineNet(line))}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {line.price_later ? <span className="text-muted-foreground">—</span> : formatTk(lineNet(line))}
+                        </TableCell>
                         <TableCell>
                           <div className="flex justify-end gap-1">
                             <Button
                               type="button"
                               variant="ghost"
                               size="icon-sm"
+                              disabled={line.price_later}
                               aria-label={line.discount_type ? "Line discount (set)" : "Line discount"}
                               title={line.discount_type ? "This line has a discount" : "Add a line discount"}
                               className="relative"
@@ -517,6 +563,7 @@ export function SaleCreatePage() {
                 <div className="flex items-center gap-2">
                   <Label className="text-xs text-muted-foreground">Overall discount (optional)</Label>
                   <Select
+                    disabled={pricingLater}
                     value={discountType ?? ""}
                     onValueChange={(v) => {
                       setDiscountType((v as DiscountType) || undefined);
@@ -538,7 +585,7 @@ export function SaleCreatePage() {
                   <NumericInput
                     allowDecimal
                     decimalPlaces={2}
-                    disabled={discountType === undefined}
+                    disabled={discountType === undefined || pricingLater}
                     className="w-24"
                     aria-label="Overall discount"
                     value={discountValue}
@@ -547,7 +594,15 @@ export function SaleCreatePage() {
                 </div>
                 {errors.discount && <p className="text-xs text-destructive">{errors.discount}</p>}
 
-                {hasAnyDiscount ? (
+                {pricingLater ? (
+                  <div className="text-right text-sm tabular-nums">
+                    <div className="font-medium">
+                      Total: set later ({laterCount} {laterCount === 1 ? "line" : "lines"} to price)
+                    </div>
+                    {total > 0 && <div className="text-muted-foreground">Priced so far: {formatTk(total)}</div>}
+                    <div className="text-xs text-muted-foreground">Add any overall discount when you set the prices.</div>
+                  </div>
+                ) : hasAnyDiscount ? (
                   <div className="text-right text-sm tabular-nums">
                     <div className="text-muted-foreground">Subtotal: {formatTk(subtotal)}</div>
                     {overallDiscount > 0 && (
@@ -575,17 +630,27 @@ export function SaleCreatePage() {
                 onValueChange={(v) => setPayment((p) => ({ ...p, status: (v as PaymentStatus) ?? "UNPAID" }))}
               >
                 <SelectTrigger className="w-44" aria-label="Payment status">
-                  <SelectValue>{(v: PaymentStatus) => PAYMENT_STATUS_LABELS[v]}</SelectValue>
+                  <SelectValue>
+                    {(v: PaymentStatus) => (pricingLater ? LATER_PAYMENT_LABELS[v] : PAYMENT_STATUS_LABELS[v])}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {PAYMENT_STATUSES.map((s) => (
+                  {PAYMENT_STATUSES.filter((s) => !pricingLater || s !== "PAID").map((s) => (
                     <SelectItem key={s} value={s}>
-                      {PAYMENT_STATUS_LABELS[s]}
+                      {pricingLater ? LATER_PAYMENT_LABELS[s] : PAYMENT_STATUS_LABELS[s]}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </CardHeader>
+            {pricingLater && (
+              <CardContent className={payment.status !== "UNPAID" ? "pb-0" : undefined}>
+                <p className="text-sm text-muted-foreground">
+                  The bill isn't known yet. Money taken now is kept as the customer's advance and used on this sale
+                  as soon as you set its prices.
+                </p>
+              </CardContent>
+            )}
             {payment.status !== "UNPAID" && (
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
@@ -594,11 +659,11 @@ export function SaleCreatePage() {
                     id="payment_amount"
                     allowDecimal
                     decimalPlaces={2}
-                    disabled={payment.status === "PAID"}
-                    value={payment.status === "PAID" ? String(total) : payment.amount}
+                    disabled={payment.status === "PAID" && !pricingLater}
+                    value={payment.status === "PAID" && !pricingLater ? String(total) : payment.amount}
                     onChange={(e) => setPayment((p) => ({ ...p, amount: e.target.value }))}
                   />
-                  {payment.status === "PARTIAL" && (
+                  {payment.status === "PARTIAL" && !pricingLater && (
                     <p className="text-xs text-muted-foreground">
                       Due after this payment: {formatTk(Math.max(0, total - paymentAmount))}
                     </p>

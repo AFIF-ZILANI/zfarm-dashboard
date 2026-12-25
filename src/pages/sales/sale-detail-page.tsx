@@ -2,7 +2,7 @@ import { LoadError } from "@/components/shared/load-error";
 import { TruncatedText } from "@/components/shared/truncated-text";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, Ban, CreditCard, Printer, Receipt, TrendingUp, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, CreditCard, Printer, Receipt, Tag, TrendingUp, Undo2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,7 @@ import { printSaleReceipt } from "@/pages/sales/sale-receipt";
 import { SALE_KIND_LABEL } from "@/pages/sales/sale-kinds";
 import { CancelSaleDialog } from "@/pages/sales/cancel-sale-dialog";
 import { ReturnSaleDialog } from "@/pages/sales/return-sale-dialog";
+import { SetPricesDialog } from "@/pages/sales/set-prices-dialog";
 import { leftToReturn } from "@/pages/sales/return-math";
 import { PastePackCode } from "@/pages/sales/paste-pack-code";
 import { NO_COST, saleProfit } from "@/pages/sales/sale-profit";
@@ -33,6 +34,7 @@ export function SaleDetailPage() {
   const navigate = useNavigate();
   const [returning, setReturning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [pricing, setPricing] = useState(false);
 
   const { data: sale, isLoading, isError, error, refetch } = useGetData<SaleDetail>(`/sales/${id}`, ["sales", id]);
   usePageTitle(sale ? `Sale · ${formatDate(sale.sale_date)}` : "Sale");
@@ -82,8 +84,18 @@ export function SaleDetailPage() {
           },
         ]
       : []),
-    { key: "unit_price", header: "Unit price", render: (l) => formatTk(l.unit_price), numeric: true },
-    { key: "total", header: "Total", render: (l) => formatTk(l.total_price), numeric: true },
+    {
+      key: "unit_price",
+      header: "Unit price",
+      render: (l) => (l.price_pending ? <span className="text-amber-700 dark:text-amber-400">Price later</span> : formatTk(l.unit_price)),
+      numeric: true,
+    },
+    {
+      key: "total",
+      header: "Total",
+      render: (l) => (l.price_pending ? <span className="text-muted-foreground">—</span> : formatTk(l.total_price)),
+      numeric: true,
+    },
     {
       key: "cost",
       header: "Cost",
@@ -137,6 +149,8 @@ export function SaleDetailPage() {
   const nothingLeft = sale.items.every((l) => leftToReturn(l) <= 0);
   const noDueWord = Number(sale.returned_total) >= Number(sale.total) ? "Nothing due" : "Fully paid";
   const history = saleHistory(sale, { quantity: qtyText });
+  const pricePending = sale.price_pending;
+  const unpriced = sale.items.filter((l) => l.price_pending).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -163,7 +177,13 @@ export function SaleDetailPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
-            {!cancelled && (
+            {pricePending && (
+              <Button size="sm" onClick={() => setPricing(true)}>
+                <Tag />
+                Set prices
+              </Button>
+            )}
+            {!cancelled && !pricePending && (
               <Button
                 variant="outline"
                 size="sm"
@@ -177,7 +197,13 @@ export function SaleDetailPage() {
             )}
             {!cancelled && !nothingLeft && (
               <>
-                <Button variant="outline" size="sm" onClick={() => setReturning(true)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={pricePending}
+                  title={pricePending ? "Set the prices first: a return gives back what the items sold for" : undefined}
+                  onClick={() => setReturning(true)}
+                >
                   <Undo2 />
                   Return items
                 </Button>
@@ -192,7 +218,7 @@ export function SaleDetailPage() {
               Print receipt
             </Button>
           </div>
-          {!cancelled && (
+          {!cancelled && !pricePending && (
             <p className="text-xs text-muted-foreground">
               A sale can't be edited. If items came back, use Return items; if it was a mistake, Cancel the sale.
             </p>
@@ -203,6 +229,13 @@ export function SaleDetailPage() {
       {cancelled && (
         <Alert title={`Cancelled — ${sale.cancel_reason ?? "no reason given"}`}>
           {sale.cancelled_at ? `Cancelled on ${formatDate(sale.cancelled_at)}. ` : ""}Everything came back to stock and nothing more can be recorded on it.
+        </Alert>
+      )}
+
+      {pricePending && (
+        <Alert title={`Waiting for prices: ${unpriced} ${unpriced === 1 ? "line" : "lines"}`}>
+          The stock has left. The total below covers the priced lines only. Money taken with this sale is the
+          customer's advance, and it is used on the sale as soon as you set its prices.
         </Alert>
       )}
 
@@ -300,6 +333,7 @@ export function SaleDetailPage() {
 
       <ReturnSaleDialog sale={sale} open={returning} onOpenChange={setReturning} />
       <CancelSaleDialog sale={sale} open={cancelling} onOpenChange={setCancelling} />
+      <SetPricesDialog sale={sale} open={pricing} onOpenChange={setPricing} quantity={qtyText} />
     </div>
   );
 }

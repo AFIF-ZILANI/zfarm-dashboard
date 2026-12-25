@@ -40,3 +40,8 @@ test("tones: paid is green, owing is amber, returned and cancelled never look li
   expect(saleStatus(sale({ status: "CANCELLED" }))[0]!.tone).toBe("critical");
   expect(saleStatus(sale({ returned_total: "900.00", due: "0.00" }))[0]!.tone).toBe("neutral");
 });
+
+test("a sale waiting for its price reads Price pending, not Paid, until it is priced", () => {
+  expect(labels({ price_pending: true, paid: "0.00", due: "0.00" })).toEqual(["Price pending"]);
+  expect(labels({ price_pending: true, status: "CANCELLED" })).toEqual(["Cancelled"]);
+});
