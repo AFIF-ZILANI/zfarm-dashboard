@@ -5,7 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
-import { ArrowLeft, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Clock, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -28,7 +28,7 @@ import { usePageTitle } from "@/components/layout/use-page-title";
 import { apiFetch, useGetData, usePostData, type Paginated, useAllRows } from "@/lib/api";
 import { fetchAllPages } from "@/lib/all-pages";
 import { DISCOUNT_TYPE_LABELS, discountAmount, lineNet } from "@/lib/discount";
-import { formatTk, toCents } from "@/lib/utils";
+import { cn, formatTk, toCents } from "@/lib/utils";
 import { farmToday } from "@/lib/farm-day";
 import { useClientKey } from "@/lib/use-client-key";
 import { ItemCombobox } from "@/pages/purchases/item-combobox";
@@ -174,16 +174,17 @@ export function SaleCreatePage() {
   const clientKey = useClientKey();
 
   // Same order of operations as the server: each line net of its own discount, then the whole-sale discount.
-  const subtotal = toCents(lines.reduce((sum, l) => sum + lineNet(l), 0));
-  const overallDiscount = toCents(
-    discountAmount(subtotal, discountType, discountValue === "" ? undefined : Number(discountValue))
-  );
-  const total = toCents(Math.max(0, subtotal - overallDiscount));
-  const hasAnyDiscount = discountType !== undefined || lines.some((l) => l.discount_type !== undefined);
   // Price later (docs/superpowers/specs/2026-12-25-price-later-sales-design.md): the bill isn't known yet, so
   // money taken now is the customer's advance, used on this sale once it is priced.
   const laterCount = lines.filter((l) => l.price_later).length;
   const pricingLater = laterCount > 0;
+  const subtotal = toCents(lines.reduce((sum, l) => sum + lineNet(l), 0));
+  // No whole-sale discount while pricing later: the save leaves it out, so the total must too.
+  const overallDiscount = pricingLater
+    ? 0
+    : toCents(discountAmount(subtotal, discountType, discountValue === "" ? undefined : Number(discountValue)));
+  const total = toCents(Math.max(0, subtotal - overallDiscount));
+  const hasAnyDiscount = discountType !== undefined || lines.some((l) => l.discount_type !== undefined);
   const paymentAmount = payment.status === "PAID" && !pricingLater ? total : num(payment.amount);
 
   // Each kind has its own items, so switching always starts the lines over -- ask first if anything was typed.
@@ -429,13 +430,13 @@ export function SaleCreatePage() {
             <CardContent>
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[34%]">Item</TableHead>
-                    <TableHead className="w-[15%]">Quantity</TableHead>
+                  <TableRow className="hover:bg-transparent [&>th]:text-xs [&>th]:text-muted-foreground">
+                    <TableHead className="w-[34%] pl-0">Item</TableHead>
+                    <TableHead className="w-[14%]">Quantity</TableHead>
                     <TableHead className="w-[16%]">Unit</TableHead>
-                    <TableHead className="w-[17%]">Unit price (৳)</TableHead>
+                    <TableHead className="w-[18%]">Unit price (৳)</TableHead>
                     <TableHead className="text-right">Total</TableHead>
-                    <TableHead className="w-20" />
+                    <TableHead className="w-20 pr-0" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -453,15 +454,15 @@ export function SaleCreatePage() {
                             : undefined;
                     const err = (f: string) => errors[`${line.key}.${f}`];
                     return (
-                      <TableRow key={line.key} className="align-top">
-                        <TableCell>
+                      <TableRow key={line.key} className="hover:bg-transparent [&>td]:py-3 [&>td]:align-top">
+                        <TableCell className="pl-0">
                           <ItemCombobox
                             items={kindItems}
                             value={line.item_id}
                             invalid={!!err("item_id")}
                             onChange={(id) => setLine(line.key, { item_id: id, unit: "" })}
                           />
-                          {hint && <p className="mt-1 text-xs text-muted-foreground tabular-nums">{hint}</p>}
+                          {hint && <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">{hint}</p>}
                         </TableCell>
                         <TableCell>
                           {/* QR packs are whole: one scan each. */}
@@ -494,7 +495,8 @@ export function SaleCreatePage() {
                         </TableCell>
                         <TableCell>
                           {line.price_later ? (
-                            <div className="flex h-8 items-center rounded-md border border-dashed px-2.5 text-sm text-muted-foreground">
+                            <div className="flex h-8 items-center gap-1.5 rounded-lg border border-dashed bg-muted/40 px-2.5 text-sm text-muted-foreground">
+                              <Clock className="size-3.5" />
                               Set later
                             </div>
                           ) : (
@@ -522,10 +524,12 @@ export function SaleCreatePage() {
                           </label>
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
-                          {line.price_later ? <span className="text-muted-foreground">—</span> : formatTk(lineNet(line))}
+                          <div className="flex h-8 items-center justify-end font-medium">
+                            {line.price_later ? <span className="font-normal text-muted-foreground">—</span> : formatTk(lineNet(line))}
+                          </div>
                         </TableCell>
-                        <TableCell>
-                          <div className="flex justify-end gap-1">
+                        <TableCell className="pr-0">
+                          <div className="flex h-8 items-center justify-end gap-1">
                             <Button
                               type="button"
                               variant="ghost"
@@ -559,65 +563,90 @@ export function SaleCreatePage() {
                 </TableBody>
               </Table>
 
-              <div className="mt-3 flex flex-col items-end gap-1">
-                <div className="flex items-center gap-2">
-                  <Label className="text-xs text-muted-foreground">Overall discount (optional)</Label>
-                  <Select
-                    disabled={pricingLater}
-                    value={discountType ?? ""}
-                    onValueChange={(v) => {
-                      setDiscountType((v as DiscountType) || undefined);
-                      if (!v) setDiscountValue("");
-                    }}
-                  >
-                    <SelectTrigger className="w-36" aria-label="Overall discount type">
-                      <SelectValue>{(v: DiscountType) => (v ? DISCOUNT_TYPE_LABELS[v] : "None")}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="">None</SelectItem>
-                      {DISCOUNT_TYPES.map((t) => (
-                        <SelectItem key={t} value={t}>
-                          {DISCOUNT_TYPE_LABELS[t]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <NumericInput
-                    allowDecimal
-                    decimalPlaces={2}
-                    disabled={discountType === undefined || pricingLater}
-                    className="w-24"
-                    aria-label="Overall discount"
-                    value={discountValue}
-                    onChange={(e) => setDiscountValue(e.target.value)}
-                  />
-                </div>
-                {errors.discount && <p className="text-xs text-destructive">{errors.discount}</p>}
+              <div className="mt-2 flex flex-col gap-4 border-t pt-4 sm:flex-row sm:items-start sm:justify-between">
+                <p className="text-xs text-muted-foreground sm:max-w-xs sm:pt-1.5">
+                  {kind === "CODED" && "These packs leave stock when a manager scans each one on the phone."}
+                </p>
 
-                {pricingLater ? (
-                  <div className="text-right text-sm tabular-nums">
-                    <div className="font-medium">
-                      Total: set later ({laterCount} {laterCount === 1 ? "line" : "lines"} to price)
+                <div className="w-full space-y-2.5 text-sm tabular-nums sm:w-96">
+                  {!pricingLater && (
+                    <div className="flex items-center justify-between gap-3">
+                      <Label className="font-normal text-muted-foreground">Overall discount</Label>
+                      <div className="flex items-center gap-2">
+                        <Select
+                          value={discountType ?? ""}
+                          onValueChange={(v) => {
+                            setDiscountType((v as DiscountType) || undefined);
+                            if (!v) setDiscountValue("");
+                          }}
+                        >
+                          <SelectTrigger className="w-32" aria-label="Overall discount type">
+                            <SelectValue>{(v: DiscountType) => (v ? DISCOUNT_TYPE_LABELS[v] : "None")}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="">None</SelectItem>
+                            {DISCOUNT_TYPES.map((t) => (
+                              <SelectItem key={t} value={t}>
+                                {DISCOUNT_TYPE_LABELS[t]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {discountType !== undefined && (
+                          <NumericInput
+                            allowDecimal
+                            decimalPlaces={2}
+                            className="w-24 text-right"
+                            aria-label="Overall discount"
+                            value={discountValue}
+                            onChange={(e) => setDiscountValue(e.target.value)}
+                          />
+                        )}
+                      </div>
                     </div>
-                    {total > 0 && <div className="text-muted-foreground">Priced so far: {formatTk(total)}</div>}
-                    <div className="text-xs text-muted-foreground">Add any overall discount when you set the prices.</div>
-                  </div>
-                ) : hasAnyDiscount ? (
-                  <div className="text-right text-sm tabular-nums">
-                    <div className="text-muted-foreground">Subtotal: {formatTk(subtotal)}</div>
-                    {overallDiscount > 0 && (
-                      <div className="text-muted-foreground">Discount: −{formatTk(overallDiscount)}</div>
-                    )}
-                    <div className="font-medium">Total: {formatTk(total)}</div>
-                  </div>
-                ) : (
-                  <div className="text-sm font-medium tabular-nums">Total: {formatTk(total)}</div>
-                )}
-                {kind === "CODED" && (
-                  <p className="text-xs text-muted-foreground">
-                    These packs leave stock when a manager scans each one on the phone.
-                  </p>
-                )}
+                  )}
+                  {errors.discount && <p className="text-right text-xs text-destructive">{errors.discount}</p>}
+
+                  {pricingLater ? (
+                    <>
+                      {total > 0 && (
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Priced so far</span>
+                          <span>{formatTk(total)}</span>
+                        </div>
+                      )}
+                      <div className={cn("flex items-baseline justify-between", total > 0 && "border-t pt-2.5")}>
+                        <span className="font-semibold">Total</span>
+                        <span className="font-medium text-muted-foreground">Set later</span>
+                      </div>
+                      <p className="text-right text-xs text-muted-foreground">
+                        {laterCount} {laterCount === 1 ? "line" : "lines"} to price. Add any overall discount when you set the
+                        prices.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      {hasAnyDiscount && (
+                        <>
+                          <div className="flex justify-between text-muted-foreground">
+                            <span>Subtotal</span>
+                            <span>{formatTk(subtotal)}</span>
+                          </div>
+                          {overallDiscount > 0 && (
+                            <div className="flex justify-between text-muted-foreground">
+                              <span>Discount</span>
+                              <span>−{formatTk(overallDiscount)}</span>
+                            </div>
+                          )}
+                        </>
+                      )}
+                      <div className="flex items-baseline justify-between border-t pt-2.5">
+                        <span className="font-semibold">Total</span>
+                        <span className="text-base font-semibold">{formatTk(total)}</span>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>
