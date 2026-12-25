@@ -99,14 +99,15 @@ export function RegularSalesTab() {
     {
       key: "total",
       header: "Total",
-      render: (s) => formatTk(s.total),
+      // A price-later sale's total is only its priced lines: not a figure to read as the bill.
+      render: (s) => (s.price_pending ? "—" : formatTk(s.total)),
       numeric: true,
       sortValue: (s) => parseFloat(s.total),
     },
     {
       key: "due",
       header: "Due",
-      render: (s) => formatTk(s.due),
+      render: (s) => (s.price_pending ? "—" : formatTk(s.due)),
       numeric: true,
       sortValue: (s) => parseFloat(s.due),
     },
@@ -138,7 +139,7 @@ export function RegularSalesTab() {
             variant="ghost"
             size="icon-sm"
             // Nothing left to pay: the action is there but switched off, so the column still lines up.
-            disabled={parseFloat(s.due) <= 0}
+            disabled={parseFloat(s.due) <= 0 || s.price_pending}
             aria-label={parseFloat(s.due) <= 0 ? "Nothing due, nothing to record" : "Record payment"}
             title={parseFloat(s.due) <= 0 ? "Nothing due" : "Record payment"}
             onClick={(e) => {

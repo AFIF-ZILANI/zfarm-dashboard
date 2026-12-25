@@ -23,6 +23,8 @@ export type SaleItemLine = {
   /** What the stock on this line cost. null = unknown (never bought), shown as a dash, never as 0. A QR line grows as bottles are scanned. */
   cost_total: string | null;
   item: { id: string; name: string; category: string; unit: string };
+  /** detail only: saved without a price ("price later"); unit_price and total_price are 0 until it is priced */
+  price_pending?: boolean;
 };
 
 export type Sale = {
@@ -56,6 +58,8 @@ export type Sale = {
   customer: { id: string; company: string | null } | null;
   /** QR sales only (list): bottles the sale needs and how many are scanned out so far */
   scan?: { needed: number; scanned: number } | null;
+  /** Saved with lines still to price: total is the priced lines only, and money taken is the customer's advance. */
+  price_pending: boolean;
 };
 
 /** A bottle scanned out on a QR sale. size is in its item's unit. */
