@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { farmToday } from "@/lib/farm-day";
+import { farmInstant, farmToday } from "@/lib/farm-day";
 import { Loader2, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -82,8 +82,7 @@ export function FixUsageDialog({ consumption, onClose }: FixUsageDialogProps) {
   if (amountEditable && unit !== consumption.unit) body.unit = unit;
   if (newUnitId && newUnitUsable) body.stock_unit_id = newUnitId;
   if (day !== recordedDay)
-    // Today: now (noon could still be ahead). Another day: noon, so the day doesn't shift across UTC.
-    body.date = day === localDay(new Date()) ? new Date().toISOString() : new Date(`${day}T12:00:00`).toISOString();
+    body.date = farmInstant(day);
   const changed = Object.keys(body).length > 0;
   const canSave = changed && reason.trim().length > 0 && !closed && (!amountEditable || quantityNum > 0);
 
@@ -113,7 +112,7 @@ export function FixUsageDialog({ consumption, onClose }: FixUsageDialogProps) {
           <DialogTitle>Fix usage</DialogTitle>
           <DialogDescription>
             {formatEntered(consumption.quantity, consumption.unit, item, unitLabel)} {item.name} in {consumption.house.name}
-            {consumption.batch ? `, batch ${consumption.batch.batch_code}` : ""} on {formatDate(consumption.date)}.
+            {consumption.batch ? `, batch ${consumption.batch.batch_code}` : ""} on {formatDate(recordedDay)}.
             Enter what really happened; stock and the batch's cost follow.
           </DialogDescription>
         </DialogHeader>
@@ -199,7 +198,7 @@ export function FixUsageDialog({ consumption, onClose }: FixUsageDialogProps) {
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="fix-date">Date</Label>
-            <Input id="fix-date" type="date" max={localDay(new Date())} value={day} onChange={(e) => setDay(e.target.value)} />
+            <Input id="fix-date" type="date" max={localDay(new Date())} value={day} onChange={(e) => setDay(e.target.value || recordedDay)} />
           </div>
 
           <div className="flex flex-col gap-1.5">

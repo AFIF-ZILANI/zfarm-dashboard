@@ -1,3 +1,4 @@
+import { farmDayStart, farmToday } from "@/lib/farm-day";
 import { useUrlState } from "@/lib/use-url-state";
 import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
@@ -13,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { KPICard } from "@/components/shared/kpi-card";
 import { useGetData, type Paginated, useAllRows } from "@/lib/api";
-import { daysAgoMs, formatTk, formatDate } from "@/lib/utils";
+import { formatTk, formatDate } from "@/lib/utils";
 import type { ConsumptionByCategoryRow } from "@/pages/analytics/types";
 import type { Consumption, Item } from "@/pages/inventory/types";
 import type { Batch } from "@/pages/batches/types";
@@ -40,8 +41,9 @@ export function ConsumptionLogTab() {
   if (batchFilter !== "ALL") query.set("batch_id", batchFilter);
   if (houseFilter !== "ALL") query.set("house_id", houseFilter);
   if (itemFilter !== "ALL") query.set("item_id", itemFilter);
-  if (occurredFrom) query.set("occurred_from", occurredFrom);
-  if (occurredTo) query.set("occurred_to", occurredTo);
+  if (occurredFrom) query.set("occurred_from", farmDayStart(occurredFrom).toISOString());
+  // Up to the end of that farm day: the bare date means its midnight, which left the whole "to" day out.
+  if (occurredTo) query.set("occurred_to", new Date(farmDayStart(occurredTo, 1).getTime() - 1).toISOString());
   // Server-paged: these lists grow forever, and a 100-row cap hid everything older.
   const paging = usePaging(String(query));
   query.set("page", String(paging.page));
@@ -63,7 +65,7 @@ export function ConsumptionLogTab() {
 
   // KPIs ignore the table filters: lifetime total plus a fixed 30-day window. Draw counts come
   // from the API total (exact), the money from the costed category rollup.
-  const monthStart = new Date(daysAgoMs(30)).toISOString().slice(0, 10);
+  const monthStart = farmDayStart(farmToday(), -30).toISOString();
   const { data: allConsumptions, isLoading: allLoading } = useGetData<Paginated<Consumption>>(
     "/consumptions?limit=1",
     ["consumptions", "kpi", "all"]
@@ -83,7 +85,8 @@ export function ConsumptionLogTab() {
     {
       key: "date",
       header: "Date",
-      render: (c) => formatDate(c.date),
+      // The farm day it belongs to, the one picked in the form: 01:30 is still the day before.
+      render: (c) => formatDate(farmToday(new Date(c.date))),
       sortValue: (c) => new Date(c.date).getTime(),
     },
     {
