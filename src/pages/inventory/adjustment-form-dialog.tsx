@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
+import { requiredNumber } from "@/lib/zod-helpers";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -27,8 +29,8 @@ const adjustmentSchema = z
     item_id: z.string().min(1, "Select an item"),
     warehouse_id: z.string().optional(),
     house_id: z.string().optional(),
-    quantity_before: z.coerce.number().nonnegative("Must be 0 or more"),
-    quantity_after: z.coerce.number().nonnegative("Must be 0 or more"),
+    quantity_before: requiredNumber(z.coerce.number({ message: "Enter the quantity before" }).nonnegative("Must be 0 or more")),
+    quantity_after: requiredNumber(z.coerce.number({ message: "Enter the quantity after" }).nonnegative("Must be 0 or more")),
     reason: z.string().trim().min(1, "Reason is required"),
     note: z.string().optional(),
   })
@@ -66,12 +68,17 @@ export function AdjustmentFormDialog({ open, onOpenChange }: AdjustmentFormDialo
       item_id: "",
       warehouse_id: "",
       house_id: "",
-      quantity_before: undefined,
-      quantity_after: undefined,
+      quantity_before: "",
+      quantity_after: "",
       reason: "",
       note: "",
     },
   });
+
+  // Cleared as it opens, never inside the save: a reset there marks the blank form as already submitted.
+  useEffect(() => {
+    if (open) reset();
+  }, [open, reset]);
 
   const { data: items } = useAllRows<Item>("/items");
   const { data: warehouses } = useAllRows<Warehouse>("/warehouses");
@@ -129,7 +136,6 @@ export function AdjustmentFormDialog({ open, onOpenChange }: AdjustmentFormDialo
           void queryClient.invalidateQueries({ queryKey: ["stock-ledger"] });
           void queryClient.invalidateQueries({ queryKey: ["items"] });
           toast.success("Adjustment recorded");
-          reset();
           onOpenChange(false);
         },
         onError: (error) => {

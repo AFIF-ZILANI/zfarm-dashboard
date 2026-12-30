@@ -357,6 +357,12 @@ function ChangeStatusDialog({ unit, onOpenChange }: { unit: StockUnit | null; on
     ["stock-units"]
   );
 
+  // Every way out clears the pick, so the next code never opens with this one's status chosen.
+  const close = () => {
+    setStatus("");
+    onOpenChange(false);
+  };
+
   const handleSave = () => {
     if (!status) return;
     setStatusMut.mutate(
@@ -364,7 +370,7 @@ function ChangeStatusDialog({ unit, onOpenChange }: { unit: StockUnit | null; on
       {
         onSuccess: () => {
           toast.success("Status updated");
-          onOpenChange(false);
+          close();
         },
         onError: (error) => toast.error(error.message),
       }
@@ -374,10 +380,7 @@ function ChangeStatusDialog({ unit, onOpenChange }: { unit: StockUnit | null; on
   return (
     <Dialog
       open={!!unit}
-      onOpenChange={(open) => {
-        if (!open) setStatus("");
-        onOpenChange(open);
-      }}
+      onOpenChange={(open) => !open && close()}
     >
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
@@ -403,7 +406,7 @@ function ChangeStatusDialog({ unit, onOpenChange }: { unit: StockUnit | null; on
         </Select>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={close}>
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={!status || setStatusMut.isPending}>

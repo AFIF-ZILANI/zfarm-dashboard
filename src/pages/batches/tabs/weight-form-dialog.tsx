@@ -47,8 +47,8 @@ export function WeightFormDialog({ open, onOpenChange, batch }: WeightFormDialog
     resolver: zodResolver(weightSchema),
     defaultValues: {
       house_id: "",
-      average_wt_grams: undefined,
-      sample_size: undefined,
+      average_wt_grams: "",
+      sample_size: "",
       date: farmToday(),
       note: "",
     },
@@ -60,8 +60,8 @@ export function WeightFormDialog({ open, onOpenChange, batch }: WeightFormDialog
     if (open) {
       reset({
         house_id: "",
-        average_wt_grams: undefined,
-        sample_size: undefined,
+        average_wt_grams: "",
+        sample_size: "",
         date: farmToday(),
         note: "",
       });

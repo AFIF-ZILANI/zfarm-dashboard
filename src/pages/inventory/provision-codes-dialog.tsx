@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Loader2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -51,8 +51,13 @@ export function ProvisionCodesDialog({ open, onOpenChange, onProvisioned }: Prov
     formState: { errors, isSubmitting },
   } = useForm<ProvisionFormInput, unknown, ProvisionFormValues>({
     resolver: zodResolver(provisionSchema),
-    defaultValues: { amount: undefined },
+    defaultValues: { amount: "" },
   });
+
+  // Cleared as it opens, never inside the save: a reset there marks the blank form as already submitted.
+  useEffect(() => {
+    if (open) reset();
+  }, [open, reset]);
 
   const provision = usePostData<StockUnit[], { count: number }>("/stock-units", ["stock-units"]);
 
@@ -78,7 +83,6 @@ export function ProvisionCodesDialog({ open, onOpenChange, onProvisioned }: Prov
       {
         onSuccess: (units) => {
           toast.success(`${units.length} codes provisioned`);
-          reset();
           onOpenChange(false);
           onProvisioned(units);
         },
@@ -91,18 +95,13 @@ export function ProvisionCodesDialog({ open, onOpenChange, onProvisioned }: Prov
     );
   };
 
-  const handleClose = (nextOpen: boolean) => {
-    if (!nextOpen) reset();
-    onOpenChange(nextOpen);
-  };
-
   const switchMode = (next: Mode) => {
     setMode(next);
     clearErrors("amount");
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Provision blank codes</DialogTitle>
@@ -169,7 +168,7 @@ export function ProvisionCodesDialog({ open, onOpenChange, onProvisioned }: Prov
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleClose(false)}>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>

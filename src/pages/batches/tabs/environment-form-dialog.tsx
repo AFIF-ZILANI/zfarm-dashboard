@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { requiredNumber } from "@/lib/zod-helpers";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -22,11 +23,11 @@ import { TIME_PERIODS, type Batch, type EnvironmentRecord } from "@/pages/batche
 
 const environmentSchema = z.object({
   house_id: z.string().min(1, "Select a house"),
-  temperature_c: z.coerce.number(),
-  humidity_percent: z.coerce.number(),
-  ammonia_ppm: z.coerce.number(),
-  co2_ppm: z.coerce.number(),
-  air_pressure_hpa: z.coerce.number(),
+  temperature_c: requiredNumber(z.coerce.number({ message: "Enter the temperature" })),
+  humidity_percent: requiredNumber(z.coerce.number({ message: "Enter the humidity" })),
+  ammonia_ppm: requiredNumber(z.coerce.number({ message: "Enter the ammonia" })),
+  co2_ppm: requiredNumber(z.coerce.number({ message: "Enter the CO2" })),
+  air_pressure_hpa: requiredNumber(z.coerce.number({ message: "Enter the pressure" })),
   time_period: z.enum(TIME_PERIODS, "Select a time of day"),
 });
 
@@ -47,11 +48,11 @@ export function EnvironmentFormDialog({ open, onOpenChange, batch }: Environment
     resolver: zodResolver(environmentSchema),
     defaultValues: {
       house_id: "",
-      temperature_c: undefined,
-      humidity_percent: undefined,
-      ammonia_ppm: undefined,
-      co2_ppm: undefined,
-      air_pressure_hpa: undefined,
+      temperature_c: "",
+      humidity_percent: "",
+      ammonia_ppm: "",
+      co2_ppm: "",
+      air_pressure_hpa: "",
       time_period: undefined,
     },
   });
@@ -62,11 +63,11 @@ export function EnvironmentFormDialog({ open, onOpenChange, batch }: Environment
     if (open) {
       reset({
         house_id: "",
-        temperature_c: undefined,
-        humidity_percent: undefined,
-        ammonia_ppm: undefined,
-        co2_ppm: undefined,
-        air_pressure_hpa: undefined,
+        temperature_c: "",
+        humidity_percent: "",
+        ammonia_ppm: "",
+        co2_ppm: "",
+        air_pressure_hpa: "",
         time_period: undefined,
       });
     }

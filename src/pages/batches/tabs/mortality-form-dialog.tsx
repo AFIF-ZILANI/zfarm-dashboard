@@ -55,7 +55,7 @@ export function MortalityFormDialog({ open, onOpenChange, batch }: MortalityForm
     resolver: zodResolver(mortalitySchema),
     defaultValues: {
       house_id: "",
-      count_died: undefined,
+      count_died: "",
       cause_note: "",
       suspected_cause: "",
       disease_case_id: "",
@@ -69,7 +69,7 @@ export function MortalityFormDialog({ open, onOpenChange, batch }: MortalityForm
     if (open) {
       reset({
         house_id: "",
-        count_died: undefined,
+        count_died: "",
         cause_note: "",
         suspected_cause: "",
         disease_case_id: "",

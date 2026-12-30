@@ -66,7 +66,7 @@ function blankExpense(): ExpenseFormInput {
     batch_id: "",
     category: "",
     cost_type: undefined as unknown as ExpenseFormInput["cost_type"],
-    amount: undefined,
+    amount: "",
     date: farmToday(),
     remarks: "",
     // Most farm expenses are settled on the spot -- recorded and paid in one go.

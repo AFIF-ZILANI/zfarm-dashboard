@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -57,6 +57,11 @@ export function BindCodeDialog({ open, onOpenChange, scopedLots, unit }: BindCod
     defaultValues: { purchase_item_id: "" },
   });
 
+  // Cleared as it opens, never inside the save: a reset there marks the blank form as already submitted.
+  useEffect(() => {
+    if (open) reset();
+  }, [open, reset]);
+
   // id IS the QR payload -- look the unit up by id (getById). Skipped entirely
   // when a unit is pre-selected via the `unit` prop.
   const { data: foundUnit, isFetching: lookingUp } = useGetData<StockUnit>(
@@ -106,7 +111,6 @@ export function BindCodeDialog({ open, onOpenChange, scopedLots, unit }: BindCod
       setCode("");
       setLookupId(null);
       setItemFilter("");
-      reset();
     }
     onOpenChange(nextOpen);
   };
