@@ -73,11 +73,13 @@ export function PayoutDialog({ open, onOpenChange, employeeId, record = null, bo
   // the same one ItemFormPage and EmployeeFormPage use.
   const resetKey = open ? `${record?.id ?? bonus?.id ?? ""}:${activeAccounts[0]?.id ?? ""}` : null;
   const [lastResetKey, setLastResetKey] = useState<string | null>(null);
-  if (resetKey && resetKey !== lastResetKey) {
-    setLastResetKey(resetKey);
-    setAccountId(activeAccounts[0]?.id ?? "");
-    setTransactionRef("");
-    setFromInstrumentId("");
+  if (resetKey !== lastResetKey) {
+    setLastResetKey(resetKey); // null while closed, so reopening the same record starts clean too
+    if (resetKey) {
+      setAccountId(activeAccounts[0]?.id ?? "");
+      setTransactionRef("");
+      setFromInstrumentId("");
+    }
   }
 
   const { data: instruments } = useAllRows<PaymentInstrument>("/payment-instruments?is_active=true", { enabled: open });

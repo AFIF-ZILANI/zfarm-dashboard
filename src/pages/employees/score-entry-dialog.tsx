@@ -63,7 +63,7 @@ type ScoreEntryFormValues = z.output<typeof scoreEntrySchema>;
 function blankScoreEntry(): ScoreEntryFormInput {
   return {
     criterion: undefined as unknown as ScoreEntryFormInput["criterion"],
-    points: undefined,
+    points: "",
     reason: "",
     incident_date: farmToday(),
     approved_by_id: undefined,

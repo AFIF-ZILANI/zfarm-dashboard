@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { Loader2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -63,11 +64,16 @@ export function TransferFormDialog({ open, onOpenChange }: TransferFormDialogPro
       item_id: "",
       from_location: "",
       to_location: "",
-      quantity: undefined,
+      quantity: "",
       unit: "",
       note: "",
     },
   });
+
+  // Cleared as it opens, never inside the save: a reset there marks the blank form as already submitted.
+  useEffect(() => {
+    if (open) reset();
+  }, [open, reset]);
 
   const { data: allItems } = useAllRows<Item>("/items");
   // Move Stock is the aggregate-quantity mechanism -- an item tracked by QR code belongs in Stock
@@ -145,7 +151,6 @@ export function TransferFormDialog({ open, onOpenChange }: TransferFormDialogPro
           void queryClient.invalidateQueries({ queryKey: ["houses"] });
           void queryClient.invalidateQueries({ queryKey: ["stock-at-location"] });
           toast.success("Stock moved");
-          reset();
           onOpenChange(false);
         },
         onError: (error) => toast.error(error.message),

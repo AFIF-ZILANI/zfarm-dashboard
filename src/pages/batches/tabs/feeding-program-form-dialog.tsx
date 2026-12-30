@@ -45,13 +45,13 @@ export function FeedingProgramFormDialog({ open, onOpenChange, batchId }: Feedin
     formState: { errors, isSubmitting },
   } = useForm<FeedingProgramFormInput, unknown, FeedingProgramFormValues>({
     resolver: zodResolver(feedingProgramSchema),
-    defaultValues: { feed_type: undefined, item_id: "", start_day: undefined, end_day: "" },
+    defaultValues: { feed_type: undefined, item_id: "", start_day: "", end_day: "" },
   });
 
   // Dialog stays mounted between opens — without this, a second "Add row" would
   // start from whatever was left in the form after the previous submit.
   useEffect(() => {
-    if (open) reset({ feed_type: undefined, item_id: "", start_day: undefined, end_day: "" });
+    if (open) reset({ feed_type: undefined, item_id: "", start_day: "", end_day: "" });
   }, [open, reset]);
 
   // ponytail: "FEED" is a live ItemCategory.code a user can rename via

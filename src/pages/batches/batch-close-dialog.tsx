@@ -18,6 +18,12 @@ type BatchCloseDialogProps = { open: boolean; onOpenChange: (open: boolean) => v
 export function BatchCloseDialog({ open, onOpenChange, batch }: BatchCloseDialogProps) {
   // Sold is the usual end: the books stay open for late litter sales, bottles and bills.
   const [status, setStatus] = useState<Extract<BatchStatus, "CLOSED" | "SOLD">>("SOLD");
+  // Back to the usual choice on each open: "final" must never be left picked from an earlier try.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setStatus("SOLD");
+  }
   const remaining = liveBirdCount(batch);
   const settings = useGetData<{ settlement_days: number }>("/farm-settings", ["farm-settings"]);
   const days = settings.data?.settlement_days ?? 7;

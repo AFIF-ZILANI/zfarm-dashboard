@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { ArrowRight, Info, Loader2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -103,12 +103,17 @@ export function AssetCreateDialog({
     defaultValues: {
       stock_unit_id: "",
       name: "",
-      purchase_cost: undefined,
+      purchase_cost: "",
       purchase_date: "",
-      useful_life_months: undefined,
+      useful_life_months: "",
       farm_wide: false,
     },
   });
+
+  // Cleared as it opens, never inside the save: a reset there marks the blank form as already submitted.
+  useEffect(() => {
+    if (open) reset();
+  }, [open, reset]);
 
   // Eligible = an EQUIPMENT coded unit still on the farm (linked, used or not) that isn't an asset yet.
   // ponytail: "EQUIPMENT" is a live ItemCategory.code a user can rename via Settings, which silently
@@ -162,7 +167,6 @@ export function AssetCreateDialog({
 
   const close = (next: boolean) => {
     if (!next) {
-      reset();
       setFilled({});
     }
     onOpenChange(next);

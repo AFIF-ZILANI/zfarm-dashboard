@@ -50,6 +50,17 @@ const accountSchema = z
 
 type AccountFormValues = z.output<typeof accountSchema>;
 
+// Every field, so clearing the form clears the bank boxes too.
+const BLANK_ACCOUNT: AccountFormValues = {
+  method: undefined as unknown as PayoutMethod,
+  account_name: "",
+  account_number: "",
+  bank_name: "",
+  branch_name: "",
+  routing_number: "",
+  holder_relation: "",
+};
+
 type PayoutAccountDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -72,13 +83,13 @@ export function PayoutAccountDialog({
     formState: { errors, isSubmitting },
   } = useForm<AccountFormValues, unknown, AccountFormValues>({
     resolver: zodResolver(accountSchema),
-    defaultValues: { method: undefined as unknown as PayoutMethod, account_name: "", account_number: "" },
+    defaultValues: BLANK_ACCOUNT,
   });
 
   const [lastOpen, setLastOpen] = useState(false);
   if (open !== lastOpen) {
     setLastOpen(open);
-    if (open) reset({ method: undefined as unknown as PayoutMethod, account_name: "", account_number: "" });
+    if (open) reset(BLANK_ACCOUNT);
   }
 
   const method = useWatch({ control, name: "method" });

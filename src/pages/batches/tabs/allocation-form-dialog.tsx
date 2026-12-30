@@ -56,14 +56,14 @@ export function AllocationFormDialog({ open, onOpenChange, batchId }: Allocation
     formState: { errors, isSubmitting },
   } = useForm<AllocationFormInput, unknown, AllocationFormValues>({
     resolver: zodResolver(allocationSchema),
-    defaultValues: { from_house_id: "", to_house_id: "", quantity: undefined, reason: undefined },
+    defaultValues: { from_house_id: "", to_house_id: "", quantity: "", reason: undefined },
   });
 
   // Dialog stays mounted between opens — without this, a second allocation would
   // start from whatever was left in the form after the previous submit.
   useEffect(() => {
     if (open) {
-      reset({ from_house_id: "", to_house_id: "", quantity: undefined, reason: undefined, weight_baseline: undefined });
+      reset({ from_house_id: "", to_house_id: "", quantity: "", reason: undefined, weight_baseline: undefined });
     }
   }, [open, reset]);
 
