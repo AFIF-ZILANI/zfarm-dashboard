@@ -1,9 +1,6 @@
 export const BIRD_BREEDS = ["CLASSIC", "HIBREED", "PAKISTHANI", "KEDERNATH", "FAOMI", "TIGER"] as const;
 export type BirdBreed = (typeof BIRD_BREEDS)[number];
 
-export const PHASES = ["BROODER", "GROWER"] as const;
-export type Phase = (typeof PHASES)[number];
-
 export const BATCH_STATUSES = ["RUNNING", "CLOSED", "SOLD"] as const;
 export type BatchStatus = (typeof BATCH_STATUSES)[number];
 
@@ -29,7 +26,6 @@ export type Batch = {
   id: string;
   batch_code: string;
   breed: BirdBreed;
-  phase: Phase;
   status: BatchStatus;
   starting_date: string;
   expected_selling_date: string;
