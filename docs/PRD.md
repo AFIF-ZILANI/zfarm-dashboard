@@ -215,9 +215,9 @@ page.
 **Purpose.** The operational core — every bird's lifecycle from chick purchase to sale
 or death runs through a batch.
 
-**Layout — List view.** `DataTable`: `batch_code`, breed, phase, status badge, days
+**Layout — List view.** `DataTable`: `batch_code`, breed, status badge, days
 running, current bird count, mortality %. Filter bar: status (RUNNING/CLOSED/SOLD),
-breed, phase. Sort by starting date, days running, mortality rate. Row click → detail.
+breed. Sort by starting date, days running, mortality rate. Row click → detail.
 "+ Create batch" button top-right opens a form (modal or dedicated route — modal
 preferred, this form is short).
 
@@ -227,7 +227,7 @@ see Notes). Below the header, an 8-tab layout:
 
 | Tab | Content |
 | --- | --- |
-| Overview | Phase, live bird count, houses currently occupied, age, running mortality % — summary `KPICard` row |
+| Overview | Live bird count, houses currently occupied, age, running mortality % — summary `KPICard` row |
 | House Allocations | History table of `BatchHouseAllocation` (from/to house, quantity, reason, date); "+ Transfer" and "+ Adjustment" buttons |
 | Mortality | Log table (`count_died`, cause note, date, recorded by); cumulative mortality line chart above the table; "+ Log mortality" |
 | Weight | Sample weigh-in table (avg weight, sample size, house, date); growth curve chart; "+ Log weight" |

@@ -113,7 +113,7 @@ export function BatchDetailPage() {
                 <StatusBadge tone={STATUS_TONE[batch.status]} label={humanizeEnum(batch.status)} />
               </div>
               <p className="text-sm text-muted-foreground">
-                {humanizeEnum(batch.breed)} · {humanizeEnum(batch.phase)} phase · started {formatDate(batch.starting_date)}
+                {humanizeEnum(batch.breed)} · started {formatDate(batch.starting_date)}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

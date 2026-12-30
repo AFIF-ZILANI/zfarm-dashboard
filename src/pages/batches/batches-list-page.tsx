@@ -11,7 +11,7 @@ import { TruncatedText } from "@/components/shared/truncated-text";
 import { usePageTitle } from "@/components/layout/use-page-title";
 import { useGetData, useAllRows } from "@/lib/api";
 import { humanizeEnum } from "@/lib/utils";
-import { BATCH_STATUSES, BIRD_BREEDS, PHASES, liveBirdCount, type Batch, type BatchStatus, type BirdBreed, type Phase } from "@/pages/batches/types";
+import { BATCH_STATUSES, BIRD_BREEDS, liveBirdCount, type Batch, type BatchStatus, type BirdBreed } from "@/pages/batches/types";
 import type { BatchPerformance } from "@/pages/analytics/types";
 import { farmKpis } from "@/pages/analytics/farm-kpis";
 import { batchAge } from "@/pages/batches/cycle-day";
@@ -49,13 +49,11 @@ export function BatchesListPage() {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useUrlState<BatchStatus | "ALL">("status", "ALL");
   const [breedFilter, setBreedFilter] = useUrlState<BirdBreed | "ALL">("breed", "ALL");
-  const [phaseFilter, setPhaseFilter] = useUrlState<Phase | "ALL">("phase", "ALL");
   const [sortBy, setSortBy] = useUrlState<"starting_date" | "days_running" | "mortality_rate">("sort", "starting_date");
 
   const query = new URLSearchParams();
   if (statusFilter !== "ALL") query.set("status", statusFilter);
   if (breedFilter !== "ALL") query.set("breed", breedFilter);
-  if (phaseFilter !== "ALL") query.set("phase", phaseFilter);
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<Batch>(`/batches?${query}`);
 
   const performanceQuery = new URLSearchParams();
@@ -97,7 +95,6 @@ export function BatchesListPage() {
       sortValue: (b) => b.batch_code,
     },
     { key: "breed", header: "Breed", render: (b) => humanizeEnum(b.breed) },
-    { key: "phase", header: "Phase", render: (b) => humanizeEnum(b.phase) },
     { key: "days", header: "Day", render: (b) => batchAge(b), numeric: true, sortValue: (b) => batchAge(b) },
     { key: "live", header: "Live birds", render: (b) => liveBirdCount(b).toLocaleString(), numeric: true },
     {
@@ -195,19 +192,6 @@ export function BatchesListPage() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={phaseFilter} onValueChange={(v) => setPhaseFilter((v ?? "ALL") as Phase | "ALL")}>
-            <SelectTrigger className="w-36">
-              <SelectValue>{(v: Phase | "ALL" | "") => (v && v !== "ALL" ? humanizeEnum(v) : "All phases")}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All phases</SelectItem>
-              {PHASES.map((phase) => (
-                <SelectItem key={phase} value={phase}>
-                  {humanizeEnum(phase)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
           <Select value={sortBy} onValueChange={(v) => setSortBy((v ?? "starting_date") as typeof sortBy)}>
             <SelectTrigger className="w-44">
               <SelectValue>
@@ -238,8 +222,8 @@ export function BatchesListPage() {
         isLoading={isLoading}
         error={listError}
         onRetry={refetchList}
-        filtered={statusFilter !== "ALL" || breedFilter !== "ALL" || phaseFilter !== "ALL"}
-        onClearFilters={() => { setStatusFilter("ALL"); setBreedFilter("ALL"); setPhaseFilter("ALL"); }}
+        filtered={statusFilter !== "ALL" || breedFilter !== "ALL"}
+        onClearFilters={() => { setStatusFilter("ALL"); setBreedFilter("ALL"); }}
         noun="batches"
         onRowClick={(b) => navigate(`/batches/${b.id}`)}
         empty={{
