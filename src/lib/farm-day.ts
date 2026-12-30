@@ -17,6 +17,15 @@ export const farmDayNumber = (d: Date) =>
 /** Today's farm date as "YYYY-MM-DD", the default for a date field. */
 export const farmToday = (now: Date = new Date()) => new Date(farmDayNumber(now) * DAY_MS).toISOString().slice(0, 10);
 
+/** The instant a farm day ("2026-12-24") begins, for from/to filters on timestamps. `plusDays: 1` is where it ends. */
+export const farmDayStart = (day: string, plusDays = 0) =>
+  new Date(Date.parse(day) + plusDays * DAY_MS - (FARM_UTC_OFFSET_HOURS - dayStartHour) * 3_600_000);
+
+/** The instant to save for something done on a picked farm day: the time now for today (noon could still be
+ *  ahead), noon in Bangladesh for any other day, so it stays on that day whatever zone the browser is in. */
+export const farmInstant = (day: string, now: Date = new Date()) =>
+  (day === farmToday(now) ? now : new Date(`${day}T12:00:00+06:00`)).toISOString();
+
 /** A stored farm date ("2026-12-01T00:00:00Z" = that calendar day) as a farm day number. */
 const storedFarmDay = (iso: string) => Math.round(Date.parse(iso.slice(0, 10)) / DAY_MS);
 
