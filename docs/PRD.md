@@ -231,10 +231,10 @@ see Notes). Below the header, an 8-tab layout:
 | House Allocations | History table of `BatchHouseAllocation` (from/to house, quantity, reason, date); "+ Transfer" and "+ Adjustment" buttons |
 | Mortality | Log table (`count_died`, cause note, date, recorded by); cumulative mortality line chart above the table; "+ Log mortality" |
 | Weight | Sample weigh-in table (avg weight, sample size, house, date); growth curve chart; "+ Log weight" |
-| Feeding Program | `BatchFeedingProgram` table: feed type per day range (PRE_STARTER→STARTER→GROWER→FINISHER); actual vs. planned consumption chart; "+ Add program row" |
+| Feeding | Feed analytics: FCR, feed per bird, feed per extra kg between weighings, comparison with other batches, feed by type and house, days of feed left. The `BatchFeedingProgram` form was removed 2027-01-02 (table and API kept) |
 | Treatments | `Medications`/`Vaccinations` combined history table, each row linked to its source `Consumption` entry; "+ Log treatment" |
 | Environment | Readings table (temp/humidity/ammonia/CO2/pressure) filterable by house and time-of-day; "+ Log reading" |
-| Financials | Direct expenses, chick/feed purchase cost, bird sales, depreciation share, computed P&L — read-only summary, links out to Finance/Sales for detail |
+| Financials | The Finance statement for this batch (one set of figures), "if you sold the rest today" forecast, cost per kg at each weighing against the sale price, cost per chick against finished batches, its bird sales and direct expenses |
 
 **Create batch form fields.** `batch_code`, breed, `initial_chick_count`,
 `init_chicks_avg_wt`, `starting_date`, `expected_selling_date`, initial house picker.
