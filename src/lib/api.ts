@@ -137,7 +137,9 @@ export function useGetData<T>(endpoint: string, key: unknown[], options?: QueryO
   });
 }
 
-/** Shared mutation body — invalidates `key` on success so lists refetch. */
+/** Shared mutation body — on success refetches everything under `key`'s resource (its first part). The whole key is
+ *  too narrow: `["mortality-logs", batchId]` misses useAllRows' `["mortality-logs", "all-rows", …]`, and the list
+ *  behind a form stayed as it was. Only what is on screen refetches now; the rest does when next shown. */
 function useApiMutation<TData, TVars>(
   method: "POST" | "PATCH" | "DELETE",
   endpoint: string | ((vars: TVars) => string),
@@ -157,7 +159,7 @@ function useApiMutation<TData, TVars>(
       return method === "POST" ? sendOnce(`${url} ${body ?? ""}`, send) : send();
     },
     onSuccess: (...args) => {
-      void queryClient.invalidateQueries({ queryKey: key });
+      void queryClient.invalidateQueries({ queryKey: key.slice(0, 1) });
       onSuccess?.(...args);
     },
     ...rest,
