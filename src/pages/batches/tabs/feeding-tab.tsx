@@ -28,7 +28,7 @@ import {
   type Span,
 } from "@/pages/batches/tabs/feeding";
 import { FeedingCompareChart } from "@/pages/batches/tabs/feeding-compare-chart";
-import { toFeedPeriods, type FeedPeriod } from "@/pages/batches/tabs/weekly";
+import { toFeedPeriods, type FeedDay, type FeedPeriod } from "@/pages/batches/tabs/weekly";
 import type { Batch } from "@/pages/batches/types";
 import type { BatchPnl, Snapshot } from "@/pages/finance/types";
 import { formatStock } from "@/pages/inventory/stock-qty";
@@ -53,6 +53,34 @@ type HouseRow = { id: string; name: string; kg: number; rate: number | null; fcr
 
 const twoDp = (v: unknown) => Number(v).toFixed(2);
 const BAR_LABEL = "fill-muted-foreground text-xs tabular-nums";
+
+type FeedPoint = FeedPeriod & { label: string; amount: number };
+
+/** Feed used per period, for the whole batch or one house. `max` puts several charts on one scale. */
+function FeedUsedCard({ title, points, text, max }: { title: string; points: FeedPoint[]; text: (kg: number) => string; max?: number }) {
+  const total = points.reduce((s, p) => s + p.feed_kg, 0);
+  return (
+    <ChartCard title={title} description={total > 0 ? `${text(total)} in all` : undefined} empty={total > 0 ? null : "No feed used yet."}>
+      <BarChart data={points}>
+        <CartesianGrid {...chartGridProps} />
+        <XAxis dataKey="label" {...chartAxisProps} />
+        <YAxis {...chartAxisProps} domain={[0, max ?? "auto"]} />
+        <Tooltip
+          contentStyle={chartTooltipContentStyle}
+          labelFormatter={(_l, items) => {
+            const p = items[0]?.payload as FeedPoint | undefined;
+            return p ? daysLabel(p) : "";
+          }}
+          formatter={(_v, _name, entry) => {
+            const p = entry.payload as FeedPoint;
+            return [`${text(p.feed_kg)}${p.feed_g_per_bird === null ? "" : ` · ${p.feed_g_per_bird} g per bird per day`}`, "Feed"];
+          }}
+        />
+        <Bar dataKey="amount" fill={CATEGORICAL_COLORS[0]} radius={[4, 4, 0, 0]} maxBarSize={48} />
+      </BarChart>
+    </ChartCard>
+  );
+}
 
 /** Everything about this batch's feed: FCR, feed per bird, what each extra kg costs, and how it compares. */
 export function FeedingTab({ batch }: { batch: Batch }) {
@@ -122,11 +150,16 @@ export function FeedingTab({ batch }: { batch: Batch }) {
   );
   const extra = extraKg(weighings, daily, gaps, costKnown);
   const extraPoints = extra.filter((e) => e.feed_per_kg !== null).map((e) => ({ ...e, label: range(e) }));
-  const periods = toFeedPeriods(data.daily, FEED_VIEWS.find((v) => v.value === view)!.days).map((p) => ({
-    ...p,
-    label: range(p),
-    amount: Number((p.feed_kg / feed.size).toFixed(2)),
-  }));
+  const viewDays = FEED_VIEWS.find((v) => v.value === view)!.days;
+  const feedPoints = (days: FeedDay[]): FeedPoint[] =>
+    toFeedPeriods(days, viewDays).map((p) => ({ ...p, label: range(p), amount: Number((p.feed_kg / feed.size).toFixed(2)) }));
+  const housePoints = data.feed_by_house
+    .map((h) => ({ id: h.house_id, name: h.house_name, points: feedPoints(h.daily) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const highest = Math.max(...housePoints.flatMap((h) => h.points.map((p) => p.amount)));
+  // Up to a round number (56 to 60, 198 to 200), so the scale's top isn't an odd one.
+  const step = 10 ** Math.floor(Math.log10(highest)) / 2;
+  const houseMax = Math.ceil(highest / step) * step;
 
   // ── tables ──
   const feedRows: FeedRow[] = feedItems.flatMap((i) => {
@@ -355,10 +388,9 @@ export function FeedingTab({ batch }: { batch: Batch }) {
 
       <FeedingCompareChart batch={batch} />
 
-      <ChartCard
-        title={`Feed used (${feed.unit})`}
-        empty={totalKg > 0 ? null : "No feed used yet."}
-        action={
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-medium">Feed used ({feed.unit})</h3>
           <Tabs value={view} onValueChange={(v) => setView(v as FeedView)}>
             <TabsList>
               {FEED_VIEWS.map((v) => (
@@ -368,23 +400,19 @@ export function FeedingTab({ batch }: { batch: Batch }) {
               ))}
             </TabsList>
           </Tabs>
-        }
-      >
-        <BarChart data={periods}>
-          <CartesianGrid {...chartGridProps} />
-          <XAxis dataKey="label" {...chartAxisProps} />
-          <YAxis {...chartAxisProps} />
-          <Tooltip
-            contentStyle={chartTooltipContentStyle}
-            labelFormatter={(_l, items) => {
-              const p = items[0]?.payload as FeedPeriod | undefined;
-              return p ? daysLabel(p) : "";
-            }}
-            formatter={(_v, _name, entry) => [feed.text((entry.payload as FeedPeriod).feed_kg), "Feed"]}
-          />
-          <Bar dataKey="amount" fill={CATEGORICAL_COLORS[0]} radius={[4, 4, 0, 0]} maxBarSize={48} />
-        </BarChart>
-      </ChartCard>
+        </div>
+        <FeedUsedCard title="All houses" points={feedPoints(data.daily)} text={feed.text} />
+        {housePoints.length > 1 && (
+          <>
+            <p className="text-xs text-muted-foreground">Each house on the same scale, so the bars compare.</p>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {housePoints.map((h) => (
+                <FeedUsedCard key={h.id} title={h.name} points={h.points} text={feed.text} max={houseMax} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
 
       <div className="flex flex-col gap-3">
         <h3 className="text-sm font-medium">Feed by type</h3>
