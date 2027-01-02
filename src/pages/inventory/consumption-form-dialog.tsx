@@ -52,6 +52,7 @@ type ConsumptionBody = {
   unit: string;
   date: string;
   note?: string;
+  for_home?: true;
   idempotency_key: string;
 };
 
@@ -107,7 +108,7 @@ export function ConsumptionFormDialog({ open, onOpenChange }: ConsumptionFormDia
         <DialogHeader>
           <DialogTitle>Record consumption</DialogTitle>
           <DialogDescription>
-            Feed or supplies used in a house. It comes off that house's stock and is charged to the batch in it.
+            Feed or supplies used in a house. It comes off that house's stock.
           </DialogDescription>
         </DialogHeader>
         {/* A new form for every record, never one that is reset: resetting react-hook-form while its fields are on
@@ -136,6 +137,8 @@ function ConsumptionForm({ kept, error, onSubmit, onCancel }: ConsumptionFormPro
   // Fixed for the life of the form, so a double click or a retry sends exactly the same record.
   const [{ openedAt, key }] = useState(() => ({ openedAt: new Date(), key: crypto.randomUUID() }));
   const [again, setAgain] = useState(false);
+  // Always starts on the farm's birds, also after "add another": the wrong one here would skew a batch or hide its feed.
+  const [forHome, setForHome] = useState(false);
 
   const {
     control,
@@ -205,12 +208,12 @@ function ConsumptionForm({ kept, error, onSubmit, onCancel }: ConsumptionFormPro
 
   const send = (addAnother: boolean) =>
     handleSubmit((values) => {
-      if (batch.closed) return setFocus("date");
+      if (batch.closed && !forHome) return setFocus("date");
       if (!selected) return setError("item_id", { message: "This is no longer in the house. Pick another item" });
       if (tooMuch) return setFocus("quantity");
       setAgain(addAnother);
       const house = houses?.results.find((h) => h.id === values.house_id)?.name ?? "the house";
-      const label = `${formatEntered(values.quantity, values.unit, selected.item, unitLabel)} ${selected.item.name} in ${house}`;
+      const label = `${formatEntered(values.quantity, values.unit, selected.item, unitLabel)} ${selected.item.name} in ${house}${forHome ? ", for home animals" : ""}`;
       const note = values.note.trim();
       return onSubmit(
         {
@@ -220,6 +223,7 @@ function ConsumptionForm({ kept, error, onSubmit, onCancel }: ConsumptionFormPro
           unit: values.unit,
           date: farmInstant(values.date, openedAt),
           ...(note && { note }),
+          ...(forHome && { for_home: true as const }),
           idempotency_key: key,
         },
         label,
@@ -239,7 +243,26 @@ function ConsumptionForm({ kept, error, onSubmit, onCancel }: ConsumptionFormPro
       )}
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="consumption-house">House</Label>
+        <span id="consumption-for" className="text-sm leading-none font-medium">Used for</span>
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-labelledby="consumption-for">
+          {[false, true].map((home) => (
+            <Button
+              key={String(home)}
+              type="button"
+              role="radio"
+              aria-checked={forHome === home}
+              variant={forHome === home ? "outline" : "ghost"}
+              size="sm"
+              onClick={() => setForHome(home)}
+            >
+              {home ? "Home animals" : "Farm birds"}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="consumption-house">{forHome ? "Taken from house" : "House"}</Label>
         <Controller
           control={control}
           name="house_id"
@@ -267,8 +290,12 @@ function ConsumptionForm({ kept, error, onSubmit, onCancel }: ConsumptionFormPro
           )}
         />
         {errors.house_id && <p className="text-xs text-destructive">{errors.house_id.message}</p>}
-        {batch.note && (
-          <p className={batch.closed ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>{batch.note}</p>
+        {forHome ? (
+          <p className="text-xs text-muted-foreground">Your own use: no batch is charged, and it isn't a farm cost.</p>
+        ) : (
+          batch.note && (
+            <p className={batch.closed ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>{batch.note}</p>
+          )
         )}
       </div>
 

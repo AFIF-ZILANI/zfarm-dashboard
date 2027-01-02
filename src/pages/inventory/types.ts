@@ -264,6 +264,8 @@ export type Consumption = {
   house: House;
   item: Item;
   stock_unit: StockUnit | null;
+  /** Given to the owner's home animals: no batch is charged. */
+  for_home: boolean;
   /** Set by Fix usage: the record was corrected in place. */
   fixed_at: string | null;
   fix_reason: string | null;
