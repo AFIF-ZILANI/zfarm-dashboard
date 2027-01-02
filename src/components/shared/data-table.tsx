@@ -306,7 +306,7 @@ export function DataTable<T>({
               ? `${safePage * pageSize + 1}-${Math.min((safePage + 1) * pageSize, allSortedRows.length)} of ${allSortedRows.length.toLocaleString()}`
               : `${allSortedRows.length.toLocaleString()} ${allSortedRows.length === 1 ? "row" : "rows"}`}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {paged && (
               <>
                 <Select value={String(pageSize)} onValueChange={(v) => { setPageSize(Number(v)); setPage(0); }}>
