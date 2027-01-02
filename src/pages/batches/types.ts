@@ -4,8 +4,7 @@ export type BirdBreed = (typeof BIRD_BREEDS)[number];
 export const BATCH_STATUSES = ["RUNNING", "CLOSED", "SOLD"] as const;
 export type BatchStatus = (typeof BATCH_STATUSES)[number];
 
-export const ALLOCATION_REASONS = ["TRANSFER", "ADJUSTMENT"] as const;
-export type AllocationReason = (typeof ALLOCATION_REASONS)[number];
+export type AllocationReason = "TRANSFER" | "ADJUSTMENT";
 
 export const FEED_TYPES = ["PRE_STARTER", "STARTER", "GROWER", "FINISHER", "LAYER"] as const;
 export type FeedType = (typeof FEED_TYPES)[number];
