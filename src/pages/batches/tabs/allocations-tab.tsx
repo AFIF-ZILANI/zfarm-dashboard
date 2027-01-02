@@ -5,12 +5,19 @@ import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { SectionHeader } from "@/components/shared/section-header";
 import { useAllRows } from "@/lib/api";
-import { formatDate, humanizeEnum } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import type { Batch, BatchHouseAllocation } from "@/pages/batches/types";
-import { AllocationFormDialog } from "@/pages/batches/tabs/allocation-form-dialog";
+import { MoveBirdsDialog } from "@/pages/batches/tabs/move-birds-dialog";
+
+const REASON_LABEL: Record<BatchHouseAllocation["reason"], string> = {
+  INITIAL: "First placement",
+  TRANSFER: "Move",
+  ADJUSTMENT: "Count correction",
+};
 
 export function AllocationsTab({ batch }: { batch: Batch }) {
   const [formOpen, setFormOpen] = useState(false);
+  const canMove = batch.status === "RUNNING" && batch.houseBalances.some((b) => b.quantity > 0);
 
   const { data, isLoading, error: listError, refetch: refetchList } = useAllRows<BatchHouseAllocation>(`/batch-house-allocations?batch_id=${batch.id}`);
 
@@ -27,28 +34,31 @@ export function AllocationsTab({ batch }: { batch: Batch }) {
     {
       key: "movement",
       header: "Movement",
-      render: (a) => (
-        <span className="inline-flex items-center gap-2">
-          <span className={a.from_house_id ? undefined : "text-muted-foreground"}>{houseName(a.from_house_id)}</span>
-          <ArrowRight className="size-3 shrink-0 text-muted-foreground" />
-          <span className={a.to_house_id ? undefined : "text-muted-foreground"}>{houseName(a.to_house_id)}</span>
-        </span>
+      render: (a) =>
+        a.reason === "INITIAL" ? (
+          houseName(a.to_house_id)
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            <span className={a.from_house_id ? undefined : "text-muted-foreground"}>{houseName(a.from_house_id)}</span>
+            <ArrowRight className="size-3 shrink-0 text-muted-foreground" />
+            <span className={a.to_house_id ? undefined : "text-muted-foreground"}>{houseName(a.to_house_id)}</span>
+          </span>
       ),
     },
     { key: "quantity", header: "Birds", render: (a) => a.quantity.toLocaleString(), numeric: true, sortValue: (a) => a.quantity },
-    { key: "reason", header: "Reason", render: (a) => humanizeEnum(a.reason), sortValue: (a) => a.reason },
+    { key: "reason", header: "Reason", render: (a) => REASON_LABEL[a.reason], sortValue: (a) => a.reason },
   ];
 
   return (
     <div className="flex flex-col gap-3">
-      <SectionHeader title="House allocations" description="Every placement, transfer, and adjustment for this batch.">
-        {batch.status === "RUNNING" ? (
+      <SectionHeader title="House moves" description="Where this batch was placed, and every move between houses since.">
+        {canMove ? (
           <Button size="sm" onClick={() => setFormOpen(true)}>
             <Plus />
-            Record allocation
+            Move birds
           </Button>
         ) : (
-          <BatchReadOnly status={batch.status} />
+          batch.status !== "RUNNING" && <BatchReadOnly status={batch.status} />
         )}
       </SectionHeader>
 
@@ -59,17 +69,17 @@ export function AllocationsTab({ batch }: { batch: Batch }) {
         isLoading={isLoading}
         error={listError}
         onRetry={refetchList}
-        noun="house allocations"
+        noun="house moves"
         empty={{
           icon: ArrowLeftRight,
-          title: "No allocations beyond the initial placement",
+          title: "No moves yet",
           description: "Move birds between houses to see the history here.",
-          action: batch.status === "RUNNING" ? { label: "Record allocation", onClick: () => setFormOpen(true) } : undefined,
+          action: canMove ? { label: "Move birds", onClick: () => setFormOpen(true) } : undefined,
         }}
-        footer={data && data.total > data.results.length ? `Showing the latest ${data.results.length} of ${data.total} allocations.` : undefined}
+        footer={data && data.total > data.results.length ? `Showing the latest ${data.results.length} of ${data.total} moves.` : undefined}
       />
 
-      <AllocationFormDialog open={formOpen} onOpenChange={setFormOpen} batchId={batch.id} />
+      <MoveBirdsDialog open={formOpen} onOpenChange={setFormOpen} batch={batch} />
     </div>
   );
 }
