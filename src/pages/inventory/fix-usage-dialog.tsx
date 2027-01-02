@@ -112,8 +112,8 @@ export function FixUsageDialog({ consumption, onClose }: FixUsageDialogProps) {
           <DialogTitle>Fix usage</DialogTitle>
           <DialogDescription>
             {formatEntered(consumption.quantity, consumption.unit, item, unitLabel)} {item.name} in {consumption.house.name}
-            {consumption.batch ? `, batch ${consumption.batch.batch_code}` : ""} on {formatDate(recordedDay)}.
-            Enter what really happened; stock and the batch's cost follow.
+            {consumption.batch ? `, batch ${consumption.batch.batch_code}` : consumption.for_home ? ", for home animals" : ""} on {formatDate(recordedDay)}.
+            Enter what really happened; stock{consumption.for_home ? " follows" : " and the batch's cost follow"}.
           </DialogDescription>
         </DialogHeader>
 

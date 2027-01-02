@@ -4,7 +4,7 @@ import { useState } from "react";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { usePaging } from "@/lib/use-paging";
 import { TruncatedText } from "@/components/shared/truncated-text";
-import { CalendarDays, ChevronDown, Coins, ListTree, Pencil, Plus, QrCode, Tags, Wheat } from "lucide-react";
+import { CalendarDays, ChevronDown, Coins, House as HomeIcon, ListTree, Pencil, Plus, QrCode, Tags, Wheat } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -25,6 +25,11 @@ import { formatEntered } from "@/pages/inventory/stock-qty";
 import { FixUsageDialog } from "@/pages/inventory/fix-usage-dialog";
 import { useCategoryLabel, useUnitLabel } from "@/pages/inventory/use-unit-label";
 
+/** The batch filter's choice for use that belongs to no batch because the owner's home animals had it. */
+const HOME = "HOME";
+
+type HomeUse = Record<"this_month" | "last_month", { feed_kg: string; value: string }>;
+
 export function ConsumptionLogTab() {
   const categoryLabel = useCategoryLabel();
   const unitLabel = useUnitLabel();
@@ -38,7 +43,8 @@ export function ConsumptionLogTab() {
   const [fixing, setFixing] = useState<Consumption | null>(null);
 
   const query = new URLSearchParams();
-  if (batchFilter !== "ALL") query.set("batch_id", batchFilter);
+  if (batchFilter === HOME) query.set("for_home", "true");
+  else if (batchFilter !== "ALL") query.set("batch_id", batchFilter);
   if (houseFilter !== "ALL") query.set("house_id", houseFilter);
   if (itemFilter !== "ALL") query.set("item_id", itemFilter);
   if (occurredFrom) query.set("occurred_from", farmDayStart(occurredFrom).toISOString());
@@ -78,6 +84,10 @@ export function ConsumptionLogTab() {
     "/analytics/inventory/consumption-by-category?days=30",
     ["analytics", "inventory-kpi", "consumed", 30]
   );
+  const { data: homeUse, isLoading: homeLoading, isError: homeError } = useGetData<HomeUse>(
+    "/analytics/inventory/home-use",
+    ["analytics", "inventory-kpi", "home-use"]
+  );
   const monthValue = (byCategory ?? []).reduce((sum, r) => sum + Number(r.total), 0);
   const topCategory = byCategory?.[0];
 
@@ -110,7 +120,7 @@ export function ConsumptionLogTab() {
     },
     { key: "quantity", header: "Quantity", render: (c) => formatEntered(c.quantity, c.unit, c.item, unitLabel), numeric: true, sortValue: (c) => Number(c.base_quantity) },
     { key: "house", header: "House", render: (c) => c.house.name },
-    { key: "batch", header: "Batch", render: (c) => c.batch?.batch_code ?? "—" },
+    { key: "batch", header: "Batch", render: (c) => (c.for_home ? "Home animals" : (c.batch?.batch_code ?? "—")) },
     {
       key: "coded_unit",
       header: "Coded unit",
@@ -134,9 +144,17 @@ export function ConsumptionLogTab() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <KPICard label="Total draws" value={allConsumptions?.total ?? 0} hint="all time" icon={ListTree} isLoading={allLoading} />
         <KPICard label="Draws (30 days)" value={monthConsumptions?.total ?? 0} icon={CalendarDays} isLoading={monthLoading} />
-        <KPICard label="Value consumed" money={monthValue} hint="last 30 days, at avg purchase cost" icon={Coins} isLoading={categoryLoading} isError={categoryError} />
+        <KPICard label="Value consumed" money={monthValue} hint="by the farm, last 30 days, at avg purchase cost" icon={Coins} isLoading={categoryLoading} isError={categoryError} />
         <KPICard label="Avg per day" money={monthValue / 30} hint="consumption value" icon={Wheat} isLoading={categoryLoading} isError={categoryError} />
         <KPICard label="Top category" value={topCategory ? categoryLabel(topCategory.category) : "—"} hint={topCategory ? formatTk(topCategory.total) + ", last 30 days" : "no consumption yet"} icon={Tags} isLoading={categoryLoading} isError={categoryError} />
+        <KPICard
+          label="Home animals"
+          money={Number(homeUse?.this_month.value ?? 0)}
+          hint={homeUse && `${Number(homeUse.this_month.feed_kg).toLocaleString()} kg feed this month; last month ${Number(homeUse.last_month.feed_kg).toLocaleString()} kg, ${formatTk(homeUse.last_month.value)}`}
+          icon={HomeIcon}
+          isLoading={homeLoading}
+          isError={homeError}
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -144,12 +162,13 @@ export function ConsumptionLogTab() {
           <SelectTrigger className="w-40">
             <SelectValue>
               {(v: string) =>
-                v && v !== "ALL" ? batches?.results.find((b) => b.id === v)?.batch_code ?? "Batch" : "All batches"
+                v === HOME ? "Home animals" : v && v !== "ALL" ? batches?.results.find((b) => b.id === v)?.batch_code ?? "Batch" : "All batches"
               }
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">All batches</SelectItem>
+            <SelectItem value={HOME}>Home animals</SelectItem>
             {(batches?.results ?? []).map((b) => (
               <SelectItem key={b.id} value={b.id}>
                 {b.batch_code}
