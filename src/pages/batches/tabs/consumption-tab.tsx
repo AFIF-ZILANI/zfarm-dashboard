@@ -1,12 +1,11 @@
 import { useCategoryLabel } from "@/pages/inventory/use-unit-label";
 import { useState } from "react";
 import { Home, Package } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { TooltipValueType } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataTable, type Column } from "@/components/shared/data-table";
 import { KPICard } from "@/components/shared/kpi-card";
 import { SectionHeader } from "@/components/shared/section-header";
@@ -14,9 +13,10 @@ import { TruncatedText } from "@/components/shared/truncated-text";
 import { useGetData } from "@/lib/api";
 import { formatDate, formatTk, humanizeEnum, formatTkCompact } from "@/lib/utils";
 import type { Batch } from "@/pages/batches/types";
-import type { Item } from "@/pages/inventory/types";
-import { bagSize, formatStock } from "@/pages/inventory/stock-qty";
-import { toFeedPeriods, toWeeks, type DayRow, type FeedPeriod, type WeekRow } from "@/pages/batches/tabs/weekly";
+import { formatStock } from "@/pages/inventory/stock-qty";
+import { feedFormat, type Amounts, type BatchStock, type HouseRow, type ItemRow } from "@/pages/batches/tabs/batch-stock";
+import { ChartCard } from "@/pages/batches/tabs/chart-card";
+import { toWeeks, type WeekRow } from "@/pages/batches/tabs/weekly";
 import {
   CATEGORICAL_COLORS,
   CHART_HEIGHT,
@@ -27,41 +27,11 @@ import {
   SINGLE_SERIES_STROKE,
 } from "@/pages/analytics/chart-theme";
 
-type Amounts = { used: number; in_use: number; in_use_units: number; allocated: number; cost: number | null };
-type HouseRow = Amounts & { house_id: string; house_name: string };
-type ItemRow = Amounts & {
-  item_id: string;
-  item_name: string;
-  category: string;
-  unit: string;
-  itemUnits: Item["itemUnits"];
-  non_depleting: boolean;
-  unit_cost: number | null;
-  houses: HouseRow[];
-};
-/** "Week 3 (days 15–21)" -- feed is recorded weekly, so the charts read by week of the batch. */
+/** "Week 3 (days 15–21)" -- the cost chart reads by week of the batch. */
 const weekLabel = (w: number) => `Week ${w} (days ${(w - 1) * 7 + 1}–${w * 7})`;
-/** How the feed chart groups the batch's days. A month is 30 days of the batch, not a calendar month. */
-const FEED_VIEWS = [
-  { value: "daily", label: "Daily", days: 1 },
-  { value: "weekly", label: "Weekly", days: 7 },
-  { value: "ten_day", label: "10 days", days: 10 },
-  { value: "monthly", label: "Monthly", days: 30 },
-] as const;
-type FeedView = (typeof FEED_VIEWS)[number]["value"];
-const periodLabel = (p: Pick<FeedPeriod, "from" | "to">) => (p.from === p.to ? `${p.from}` : `${p.from}–${p.to}`);
-/** GET /analytics/batches/:id/stock */
-type BatchStock = {
-  items: ItemRow[];
-  stays: { house_id: string; house_name: string; from: string; to: string }[];
-  total_cost: number;
-  uncosted_items: string[];
-  daily: DayRow[];
-};
 
 /** Money on this page, in taka. */
 const tk = formatTk;
-const qty = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 3 });
 const muted = <span className="text-muted-foreground">—</span>;
 
 function costCell(r: { cost: number | null }, nonDepleting: boolean) {
@@ -78,28 +48,6 @@ function inUseCell(r: Amounts, item: ItemRow) {
         ({r.in_use_units} open)
       </span>
     </span>
-  );
-}
-
-function ChartCard({ title, empty, action, children }: { title: string; empty: string | null; action?: React.ReactNode; children: React.ReactElement }) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-        {action}
-      </CardHeader>
-      <CardContent>
-        {empty ? (
-          <div className="flex items-center justify-center text-sm text-muted-foreground" style={{ height: CHART_HEIGHT }}>
-            {empty}
-          </div>
-        ) : (
-          <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-            {children}
-          </ResponsiveContainer>
-        )}
-      </CardContent>
-    </Card>
   );
 }
 
@@ -249,7 +197,6 @@ function ItemHousesSheet({ item, stays, onClose }: { item: ItemRow | null; stays
 export function ConsumptionTab({ batch }: { batch: Batch }) {
   const categoryLabel = useCategoryLabel();
   const [selected, setSelected] = useState<ItemRow | null>(null);
-  const [feedView, setFeedView] = useState<FeedView>("weekly");
   const { data, isLoading, error: listError, refetch: refetchList, isError } = useGetData<BatchStock>(`/analytics/batches/${batch.id}/stock`, [
     "analytics",
     "batch-stock",
@@ -261,23 +208,13 @@ export function ConsumptionTab({ batch }: { batch: Batch }) {
   const items = data?.items ?? [];
   const daily = data?.daily ?? [];
   const feedKg = daily.reduce((s, d) => s + d.feed_kg, 0);
-  // Feed totals are kg across every feed item; they read in bags of this batch's feed (all 50 kg today).
-  const feedBag = items.find((i) => i.category === "FEED" && i.unit === "KG" && bagSize(i) > 0);
-  const feed = (kg: number) => (feedBag ? formatStock(Math.round(kg * 10) / 10, feedBag) : `${qty(Math.round(kg))} kg`);
+  const feed = feedFormat(items).text;
   const placed = batch.initial_chick_count;
   const openValue = items.reduce(
     (s, i) => s + (i.cost !== null && i.unit_cost !== null && !i.non_depleting ? i.in_use * i.unit_cost : 0),
     0,
   );
   const weeks = toWeeks(daily);
-  const feedPerBird = weeks.filter((w) => w.feed_g_per_bird !== null);
-  // Plotted in bags when the feed has a bag size (the tooltip still spells out bags + kg), else kg.
-  const feedUnit = feedBag ? bagSize(feedBag) : 1;
-  const feedPeriods = toFeedPeriods(daily, FEED_VIEWS.find((v) => v.value === feedView)!.days).map((p) => ({
-    ...p,
-    label: periodLabel(p),
-    amount: Number((p.feed_kg / feedUnit).toFixed(2)),
-  }));
   const houseCost = new Map<string, { house: string; cost: number }>();
   for (const i of items)
     for (const h of i.houses) {
@@ -420,69 +357,6 @@ export function ConsumptionTab({ batch }: { batch: Batch }) {
               <Bar dataKey="other_cost" name="Other" stackId="c" fill={CATEGORICAL_COLORS[3]} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ChartCard>
-
-          <ChartCard
-            title="Feed per live bird (g / day, weekly average)"
-            empty={feedPerBird.length ? null : "No feed with a weight unit used yet."}
-          >
-            <LineChart data={feedPerBird}>
-              <CartesianGrid {...chartGridProps} />
-              <XAxis dataKey="week" tickFormatter={(w) => `W${w}`} {...chartAxisProps} />
-              <YAxis {...chartAxisProps} allowDecimals={false} />
-              <Tooltip
-                contentStyle={chartTooltipContentStyle}
-                labelFormatter={(w) => weekLabel(Number(w))}
-                formatter={(v: TooltipValueType | undefined, _name, entry) => [
-                  `${v} g per bird per day · ${feed((entry.payload as WeekRow).feed_kg)} that week`,
-                  "Feed",
-                ]}
-              />
-              <Line
-                type="monotone"
-                dataKey="feed_g_per_bird"
-                stroke={SINGLE_SERIES_STROKE}
-                strokeWidth={2}
-                dot={{ r: 4, fill: SINGLE_SERIES_STROKE, stroke: "var(--color-card)", strokeWidth: 2 }}
-              />
-            </LineChart>
-          </ChartCard>
-
-          <div className="lg:col-span-2">
-            <ChartCard
-              title={`Feed used by day of the batch (${feedBag ? "bags" : "kg"})`}
-              empty={feedPeriods.some((p) => p.feed_kg > 0) ? null : "No feed used yet."}
-              action={
-                <Tabs value={feedView} onValueChange={(v) => setFeedView(v as FeedView)}>
-                  <TabsList>
-                    {FEED_VIEWS.map((v) => (
-                      <TabsTrigger key={v.value} value={v.value}>
-                        {v.label}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
-              }
-            >
-              <BarChart data={feedPeriods}>
-                <CartesianGrid {...chartGridProps} />
-                <XAxis dataKey="label" {...chartAxisProps} />
-                <YAxis {...chartAxisProps} />
-                <Tooltip
-                  contentStyle={chartTooltipContentStyle}
-                  labelFormatter={(_l, items) => {
-                    const p = items[0]?.payload as FeedPeriod | undefined;
-                    return p ? `${p.from === p.to ? "Day" : "Days"} ${periodLabel(p)}` : "";
-                  }}
-                  formatter={(_v, _name, entry) => {
-                    const p = entry.payload as FeedPeriod;
-                    const rate = p.feed_g_per_bird !== null ? ` · ${p.feed_g_per_bird} g per bird per day` : "";
-                    return [`${feed(p.feed_kg)}${rate}`, "Feed"];
-                  }}
-                />
-                <Bar dataKey="amount" fill={CATEGORICAL_COLORS[0]} radius={[4, 4, 0, 0]} maxBarSize={48} />
-              </BarChart>
-            </ChartCard>
-          </div>
 
           <ChartCard title="Stock cost by house" empty={byHouse.some((h) => h.cost > 0) ? null : "No costed stock used yet."}>
             <BarChart data={byHouse} layout="vertical" margin={{ left: 8 }}>

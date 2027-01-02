@@ -19,7 +19,7 @@ import { OverviewTab } from "@/pages/batches/tabs/overview-tab";
 import { AllocationsTab } from "@/pages/batches/tabs/allocations-tab";
 import { MortalityTab } from "@/pages/batches/tabs/mortality-tab";
 import { WeightTab } from "@/pages/batches/tabs/weight-tab";
-import { FeedingProgramTab } from "@/pages/batches/tabs/feeding-program-tab";
+import { FeedingTab } from "@/pages/batches/tabs/feeding-tab";
 import { EnvironmentTab } from "@/pages/batches/tabs/environment-tab";
 import { TreatmentsTab } from "@/pages/batches/tabs/treatments-tab";
 import { VaccineTab } from "@/pages/batches/tabs/vaccine-tab";
@@ -37,7 +37,7 @@ const SECTION_PAGES: Record<BatchSection, ComponentType<{ batch: Batch }>> = {
   allocations: AllocationsTab,
   mortality: MortalityTab,
   weight: WeightTab,
-  feeding: FeedingProgramTab,
+  feeding: FeedingTab,
   treatments: TreatmentsTab,
   vaccines: VaccineTab,
   diseases: DiseasesTab,

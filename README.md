@@ -43,7 +43,7 @@ The dashboard is where the farm's owner and admins run the business: buy and sel
 | Area | What you can do |
 | --- | --- |
 | **Analytics** | Farm-wide KPIs and trends: mortality, feed and FCR, stock, spend, sales and payroll cost |
-| **Batches** | Place a batch across houses and follow it section by section: houses, mortality, weight, feeding program, treatments, vaccine schedule, **disease cases**, environment, consumption, financials. A sold batch stays open for late costs and income, then is finalised (by hand or automatically) |
+| **Batches** | Place a batch across houses and follow it section by section: houses, mortality, weight, feeding (FCR, feed per bird, cost, comparison), treatments, vaccine schedule, **disease cases**, environment, consumption, financials. A sold batch stays open for late costs and income, then is finalised (by hand or automatically) |
 | **Houses** | Occupancy, turnaround phase, what stock each house holds, houses that share a drinking-water line |
 | **Inventory** | Item catalog with unit conversions, stock ledger, low stock, consumption log (by quantity or by QR code, with **Fix usage** to correct or remove a wrong record), adjustments, warehouses, organizations, assets and depreciation, stock analytics |
 | **QR-coded units** | Provision and print labels (A4 sheets), bind them to purchase lots, follow each bottle's location and status, reprint |
