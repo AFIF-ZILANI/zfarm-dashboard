@@ -6,9 +6,6 @@ export type BatchStatus = (typeof BATCH_STATUSES)[number];
 
 export type AllocationReason = "TRANSFER" | "ADJUSTMENT";
 
-export const FEED_TYPES = ["PRE_STARTER", "STARTER", "GROWER", "FINISHER", "LAYER"] as const;
-export type FeedType = (typeof FEED_TYPES)[number];
-
 export const TIME_PERIODS = ["MORNING", "NOON", "AFTERNOON", "EVENING", "NIGHT", "MIDNIGHT", "LATENIGHT"] as const;
 export type TimePeriod = (typeof TIME_PERIODS)[number];
 
@@ -83,15 +80,6 @@ export type WeightRecord = {
   date: string;
   measured_by_id: string;
   note: string | null;
-};
-
-export type BatchFeedingProgram = {
-  id: string;
-  batch_id: string;
-  feed_type: FeedType;
-  item_id: string;
-  start_day: number;
-  end_day: number | null;
 };
 
 export type EnvironmentRecord = {
